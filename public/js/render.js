@@ -1,0 +1,262 @@
+// Builds and removes chat rows in the DOM.
+import { config } from "./config.js";
+import { stv } from "./seventv.js";
+
+const chat = document.getElementById("chat");
+const statusEl = document.getElementById("status");
+
+// ---------- look ----------
+document.documentElement.style.setProperty("--font-size", config.size + "px");
+document.body.classList.toggle("hide-icons", !config.platformIcons);
+document.body.classList.toggle("hide-badges", !config.badges);
+document.body.classList.toggle("no-bg", !config.background);
+document.body.classList.toggle("show-status", config.status);
+
+// ---------- status ----------
+const status = {};
+export function setStatus(platform, text, isError = false) {
+  status[platform] = text;
+  statusEl.textContent = Object.entries(status).map(([p, t]) => `${p}: ${t}`).join("  ·  ");
+  if (isError) document.body.classList.add("show-status");
+  console.log(`[overlay] ${platform}: ${text}`);
+}
+
+// ---------- helpers ----------
+export const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+};
+
+const PALETTE = ["#ff7a7a", "#ffb86b", "#ffe66b", "#9cff7a", "#6bffd6", "#6bc7ff", "#9b8cff", "#e88cff", "#ff8cc6", "#c9f27a"];
+function fallbackColor(name) {
+  let h = 0;
+  for (const ch of name || "") h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return PALETTE[h % PALETTE.length];
+}
+// Lift very dark name colours so they stay readable on a dark background.
+function readable(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || "");
+  if (!m) return null;
+  const n = parseInt(m[1], 16);
+  let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  if (lum < 70) {
+    const k = 70 / Math.max(lum, 1);
+    r = Math.min(255, r * k + 50); g = Math.min(255, g * k + 50); b = Math.min(255, b * k + 50);
+  }
+  return `rgb(${r | 0},${g | 0},${b | 0})`;
+}
+
+function emoteImg(f) {
+  const img = el("img", "emote");
+  img.src = f.src;
+  if (f.srcset) img.srcset = f.srcset;
+  img.alt = f.name;
+  img.decoding = "async";
+  img.onerror = () => img.replaceWith(document.createTextNode(f.name));
+  return img;
+}
+
+// Renders fragments, stacking zero-width emotes on top of the emote before them.
+export function renderFragments(fragments) {
+  const out = document.createDocumentFragment();
+  let lastStack = null;      // the most recent emote stack
+  let pendingSpace = null;   // whitespace seen right after that stack
+
+  for (const f of fragments) {
+    if (f.type === "emote") {
+      if (f.zw && lastStack) {
+        if (pendingSpace) { pendingSpace.remove(); pendingSpace = null; }
+        const over = emoteImg(f);
+        over.classList.add("zw");
+        lastStack.append(over);
+        continue;
+      }
+      const stack = el("span", "emote-stack");
+      stack.append(emoteImg(f));
+      out.append(stack);
+      lastStack = stack;
+      pendingSpace = null;
+    } else {
+      const text = f.text;
+      if (!text) continue;
+      if (/^\s+$/.test(text) && lastStack) {
+        pendingSpace = document.createTextNode(text);
+        out.append(pendingSpace);
+        continue;
+      }
+      out.append(document.createTextNode(text));
+      lastStack = null;
+      pendingSpace = null;
+    }
+  }
+  return out;
+}
+
+function badgeEl(b) {
+  if (b.src) {
+    const img = el("img", "badge");
+    img.src = b.src;
+    if (b.srcset) img.srcset = b.srcset;
+    img.alt = img.title = b.title || "";
+    img.onerror = () => img.remove();
+    return img;
+  }
+  return el("span", `badge pill ${b.cls || ""}`, b.label);
+}
+
+// Adds or refreshes the 7TV paint and badge on one row.
+export function applyCosmetics(row) {
+  const key = row.dataset.user;
+  if (!key || !config.sevenTV) return;
+  const name = row.querySelector(":scope > .line .name, :scope > .name-line .name");
+  const badges = row.querySelector(":scope > .line .badges, :scope > .name-line .badges");
+  const c = stv.cosmeticsFor(key);
+
+  if (name && config.paints) {
+    const css = c.paint ? stv.paintStyle(c.paint) : null;
+    if (css) {
+      name.classList.add("painted");
+      name.style.backgroundImage = css.backgroundImage;
+      name.style.backgroundSize = css.backgroundSize || "";
+      name.style.filter = css.filter || "";
+    } else {
+      name.classList.remove("painted");
+      name.style.backgroundImage = name.style.backgroundSize = name.style.filter = "";
+    }
+  }
+  if (badges && config.stvBadges) {
+    badges.querySelector(".stv-badge")?.remove();
+    if (c.badge) {
+      const img = badgeEl({ src: c.badge.src, srcset: c.badge.srcset, title: c.badge.title });
+      img.classList.add("stv-badge");
+      badges.append(img);
+    }
+  }
+}
+
+export function refreshUser(key) {
+  chat.querySelectorAll(`.msg[data-user="${CSS.escape(key)}"]`).forEach(applyCosmetics);
+}
+
+// ---------- rows ----------
+const deletedIds = new Set(); // deletions that arrive before their message renders
+
+function trim() {
+  while (chat.children.length > config.max) chat.firstElementChild.remove();
+}
+function scheduleFade(row) {
+  if (config.fade > 0) setTimeout(() => removeRow(row), config.fade * 1000);
+}
+
+function nameLine(m, cls) {
+  const line = el("span", cls);
+  line.append(el("span", `plat ${m.platform}`, m.platform === "twitch" ? "T" : "K"));
+  const badges = el("span", "badges");
+  for (const b of m.badges || []) badges.append(badgeEl(b));
+  line.append(badges);
+  const name = el("span", "name", m.user);
+  line.append(name);
+  return line;
+}
+
+/**
+ * m = { platform, id, userKey, user, color, badges, fragments, action,
+ *       highlight, reply: {user, text}, note }
+ */
+export function addMessage(m) {
+  if (m.id && deletedIds.has(m.id)) return;
+  if (config.ignore.has((m.login || m.user || "").toLowerCase())) return;
+  if (config.hideCommands) {
+    const first = m.fragments.find((f) => f.type !== "text" || f.text.trim());
+    if (first && first.type === "text" && first.text.trimStart().startsWith("!")) return;
+  }
+
+  const row = el("div", `msg ${m.platform}`);
+  if (m.action) row.classList.add("action");
+  if (m.highlight) row.classList.add("hl", "hl-" + m.highlight);
+  row.dataset.id = m.id || "";
+  row.dataset.user = m.userKey || "";
+  row.style.setProperty("--name-color", readable(m.color) || fallbackColor(m.user));
+
+  if (m.note) row.append(el("div", "note", m.note));
+  if (m.reply && config.replies) {
+    const r = el("div", "reply");
+    r.append(el("span", "reply-arrow", "↪ "), el("span", "reply-user", "@" + m.reply.user), document.createTextNode(" " + (m.reply.text || "")));
+    row.append(r);
+  }
+
+  const line = el("div", "line");
+  const head = nameLine(m, "meta");
+  line.append(...head.childNodes);
+  line.append(el("span", "sep", m.action ? " " : ": "));
+  const text = el("span", "text");
+  text.append(renderFragments(m.fragments));
+  line.append(text);
+  row.append(line);
+
+  applyCosmetics(row);
+  chat.append(row);
+  trim();
+  scheduleFade(row);
+}
+
+/**
+ * n = { platform, kind, text, fragments?, user?, userKey?, color?, badges? }
+ * A system notice, optionally followed by the user's own message.
+ */
+export function addSystem(n) {
+  if (!config.system) return;
+  const row = el("div", `msg sys ${n.platform} kind-${n.kind || "notice"}`);
+  row.dataset.id = n.id || "";
+  row.dataset.user = n.userKey || "";
+  row.style.setProperty("--name-color", readable(n.color) || fallbackColor(n.user || n.text));
+
+  const top = el("div", "sys-text");
+  top.append(el("span", `plat ${n.platform}`, n.platform === "twitch" ? "T" : "K"));
+  top.append(el("span", "sys-icon", ICONS[n.kind] || "★"));
+  top.append(document.createTextNode(n.text));
+  row.append(top);
+
+  if (n.fragments && n.fragments.length && n.fragments.some((f) => f.type === "emote" || f.text.trim())) {
+    const line = el("div", "name-line");
+    const head = nameLine(n, "meta");
+    line.append(...head.childNodes);
+    line.append(el("span", "sep", ": "));
+    const text = el("span", "text");
+    text.append(renderFragments(n.fragments));
+    line.append(text);
+    row.append(line);
+  }
+  applyCosmetics(row);
+  chat.append(row);
+  trim();
+  scheduleFade(row);
+}
+
+const ICONS = {
+  sub: "★", resub: "★", subgift: "🎁", submysterygift: "🎁", giftpaidupgrade: "★",
+  anongiftpaidupgrade: "★", primepaidupgrade: "★", raid: "⚑", host: "⚑",
+  viewermilestone: "🔥", announcement: "📣", bitsbadgetier: "◆", kicks: "◆",
+  redeem: "✦", communitypayforward: "🎁", standardpayforward: "🎁",
+};
+
+export function removeRow(row) {
+  if (!row.isConnected || row.classList.contains("out")) return;
+  row.classList.add("out");
+  setTimeout(() => row.remove(), 450);
+}
+export function removeById(id) {
+  if (!id) return;
+  deletedIds.add(id);
+  if (deletedIds.size > 500) deletedIds.delete(deletedIds.values().next().value);
+  chat.querySelectorAll(`.msg[data-id="${CSS.escape(id)}"]`).forEach(removeRow);
+}
+export function removeByUser(key) {
+  chat.querySelectorAll(`.msg[data-user="${CSS.escape(key)}"]:not(.sys)`).forEach(removeRow);
+}
+export function clearPlatform(p) {
+  chat.querySelectorAll(`.msg.${p}`).forEach(removeRow);
+}

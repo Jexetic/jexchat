@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>JexChat · Twitch + Kick chat overlay</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/css/setup.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>JexChat</h1>
+    <p>One chat overlay for Twitch and Kick, with 7TV emotes, zero-width emotes, paints and badges. Fill in your channels, copy the URL, and add it to OBS as a Browser Source.</p>
+  </header>
+
+  <section class="card">
+    <h2>Channels</h2>
+    <div class="grid">
+      <label>Twitch channel <small>blank to skip</small>
+        <input type="text" id="twitch" placeholder="yourname" autocomplete="off"></label>
+      <label>Kick channel <small>blank to skip</small>
+        <input type="text" id="kick" placeholder="yourname" autocomplete="off"></label>
+    </div>
+    <details>
+      <summary>Kick won't connect?</summary>
+      <p class="hint">If the overlay shows "couldn't look up", Kick blocked the lookup. Open <code>kick.com/api/v2/channels/YOURNAME</code> in a browser and copy these numbers: <code>chatroom.id</code>, <code>id</code> and <code>user_id</code>.</p>
+      <div class="grid three">
+        <label>Chatroom ID <input type="text" id="kickchatroom" placeholder="chatroom.id"></label>
+        <label>Channel ID <small>for subs/gifts</small><input type="text" id="kickchannel" placeholder="id"></label>
+        <label>User ID <small>for 7TV</small><input type="text" id="kickuser" placeholder="user_id"></label>
+      </div>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>Look</h2>
+    <div class="grid three">
+      <label>Font size (px) <input type="number" id="size" value="18" min="10" max="60"></label>
+      <label>Max messages <input type="number" id="max" value="40" min="1" max="200"></label>
+      <label>Hide after (sec, 0 = never) <input type="number" id="fade" value="0" min="0" max="3600"></label>
+    </div>
+    <div class="checks">
+      <label><input type="checkbox" id="icons" checked> Platform icon</label>
+      <label><input type="checkbox" id="badges" checked> Badges</label>
+      <label><input type="checkbox" id="bg" checked> Message background</label>
+      <label><input type="checkbox" id="replies" checked> Reply context</label>
+      <label><input type="checkbox" id="status"> Connection status</label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>7TV</h2>
+    <div class="checks">
+      <label><input type="checkbox" id="7tv" checked> 7TV emotes</label>
+      <label><input type="checkbox" id="personal" checked> Personal emotes</label>
+      <label><input type="checkbox" id="paints" checked> Name paints</label>
+      <label><input type="checkbox" id="7tvbadges" checked> 7TV badges</label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Filters</h2>
+    <div class="checks">
+      <label><input type="checkbox" id="system" checked> Subs, gifts, raids, watch streaks</label>
+      <label><input type="checkbox" id="shared" checked> Twitch shared chat</label>
+      <label><input type="checkbox" id="hidecmds"> Hide !commands</label>
+    </div>
+    <label class="wide">Ignore users <small>comma separated</small>
+      <input type="text" id="ignore" placeholder="nightbot, streamelements, botrix"></label>
+  </section>
+
+  <section class="card url">
+    <h2>Your overlay URL</h2>
+    <div class="urlbox">
+      <input type="text" id="url" readonly placeholder="Enter a channel above">
+      <button id="copy">Copy</button>
+      <button id="open" class="secondary">Open</button>
+    </div>
+    <p class="hint">In OBS: <b>Sources → + → Browser</b>, paste the URL, and set a size such as 450 × 800. The background is transparent.</p>
+  </section>
+
+  <section class="card">
+    <h2>Preview <small>sample messages</small></h2>
+    <iframe id="preview" title="Overlay preview"></iframe>
+  </section>
+</main>
+<script type="module" src="/js/setup.js"></script>
+</body>
+</html>

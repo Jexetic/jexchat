@@ -1,0 +1,406 @@
+// 7TV: global, channel and personal emotes, zero-width emotes, paints, badges,
+// and live updates through the 7TV EventAPI.
+import { config } from "./config.js";
+
+const V3 = "https://7tv.io/v3";
+const GQL3 = "https://7tv.io/v3/gql";
+const GQL4 = "https://7tv.io/v4/gql";
+const EVENTS = "wss://events.7tv.io/v3";
+const CDN = "https://cdn.7tv.app";
+
+const PLATFORM = { twitch: "TWITCH", kick: "KICK" };
+
+// ---------- emote maps ----------
+const globalEmotes = new Map();                       // name -> emote
+const channelEmotes = { twitch: new Map(), kick: new Map() };
+const channelSet = { twitch: null, kick: null };     // emote set id per platform
+const channelUser = { twitch: null, kick: null };    // 7TV user id per platform
+const channelPlatformId = { twitch: null, kick: null };
+const setOwner = new Map();                          // emote set id -> Map to update
+
+const listeners = new Set(); // called with a user key when cosmetics change
+export const onUserChange = (fn) => listeners.add(fn);
+const notify = (key) => listeners.forEach((fn) => fn(key));
+
+function urls(base) {
+  return {
+    src: `${base}/1x.webp`,
+    srcset: `${base}/1x.webp 1x, ${base}/2x.webp 2x, ${base}/3x.webp 3x, ${base}/4x.webp 4x`,
+  };
+}
+
+// v3 "active emote" object -> our emote
+function fromV3(e) {
+  const host = e.data?.host?.url;
+  const base = host ? (host.startsWith("//") ? "https:" + host : host) : `${CDN}/emote/${e.id}`;
+  return {
+    type: "emote",
+    provider: "7tv",
+    id: e.id,
+    name: e.name,
+    zw: !!((e.flags ?? 0) & 1) || !!((e.data?.flags ?? 0) & 256),
+    ...urls(base),
+  };
+}
+// v4 EmoteSetEmote -> our emote
+function fromV4(item) {
+  return {
+    type: "emote",
+    provider: "7tv",
+    id: item.emote.id,
+    name: item.alias || item.emote.defaultName,
+    zw: !!item.flags?.zeroWidth || !!item.emote.flags?.defaultZeroWidth,
+    ...urls(`${CDN}/emote/${item.emote.id}`),
+  };
+}
+
+function fillMap(map, emotes, from) {
+  map.clear();
+  for (const e of emotes || []) {
+    const em = from(e);
+    if (em.name) map.set(em.name, em);
+  }
+}
+
+async function getJSON(url, opts) {
+  const res = await fetch(url, opts);
+  if (!res.ok) throw new Error(`${res.status} ${url}`);
+  return res.json();
+}
+const gql = (url, query) =>
+  getJSON(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query }) });
+
+// ---------- loading ----------
+async function loadGlobal() {
+  try {
+    const set = await getJSON(`${V3}/emote-sets/global`);
+    fillMap(globalEmotes, set.emotes, fromV3);
+    setOwner.set(set.id, globalEmotes);
+    events.sub("emote_set.update", { object_id: set.id });
+    console.log(`[7tv] ${globalEmotes.size} global emotes`);
+  } catch (e) {
+    console.warn("[7tv] global emotes failed", e);
+  }
+}
+
+async function loadChannel(platform, platformUserId) {
+  if (!config.sevenTV || !platformUserId) return;
+  channelPlatformId[platform] = String(platformUserId);
+  const ctx = { ctx: "channel", platform: PLATFORM[platform], id: String(platformUserId) };
+  events.sub("cosmetic.*", ctx);
+  events.sub("entitlement.*", ctx);
+  try {
+    const data = await getJSON(`${V3}/users/${platform}/${platformUserId}`);
+    const set = data.emote_set;
+    if (channelSet[platform]) setOwner.delete(channelSet[platform]);
+    fillMap(channelEmotes[platform], set?.emotes, fromV3);
+    channelSet[platform] = set?.id || null;
+    if (set?.id) {
+      setOwner.set(set.id, channelEmotes[platform]);
+      events.sub("emote_set.update", { object_id: set.id });
+    }
+    if (data.user?.id && channelUser[platform] !== data.user.id) {
+      channelUser[platform] = data.user.id;
+      events.sub("user.update", { object_id: data.user.id });
+    }
+    console.log(`[7tv] ${channelEmotes[platform].size} ${platform} channel emotes`);
+  } catch (e) {
+    console.warn(`[7tv] no 7TV channel for ${platform} ${platformUserId}`, e.message);
+  }
+}
+
+// ---------- users & cosmetics ----------
+// key "twitch:123" -> { paintId, badgeId, personal: Map, stvId, ready: Promise }
+const users = new Map();
+const paints = new Map();
+const badges = new Map();
+let queue = [];
+let flushTimer = null;
+const wanted = new Set();   // cosmetic ids we still need definitions for
+let cosTimer = null;
+
+export function ensureUser(key) {
+  if (!config.sevenTV) return Promise.resolve();
+  let u = users.get(key);
+  if (u) return u.ready;
+  let resolve;
+  u = { paintId: null, badgeId: null, personal: null, stvId: null, ready: new Promise((r) => (resolve = r)) };
+  u.resolve = resolve;
+  users.set(key, u);
+  queue.push(key);
+  if (!flushTimer) flushTimer = setTimeout(flushUsers, 150);
+  return u.ready;
+}
+
+async function flushUsers() {
+  flushTimer = null;
+  const batch = queue.splice(0, 25);
+  if (queue.length) flushTimer = setTimeout(flushUsers, 150);
+  if (!batch.length) return;
+
+  const personal = config.personal
+    ? "personalEmoteSet{id emotes(page:1,perPage:1000){items{alias flags{zeroWidth} emote{id defaultName flags{defaultZeroWidth}}}}}"
+    : "";
+  const parts = batch.map((key, i) => {
+    const [platform, id] = key.split(":");
+    return `u${i}:userByConnection(platform:${PLATFORM[platform]},platformId:${JSON.stringify(id)}){id style{activePaintId activeBadgeId} ${personal}}`;
+  });
+  let data = {};
+  try {
+    const res = await gql(GQL4, `{users{${parts.join(" ")}}}`);
+    data = res.data?.users || {};
+  } catch (e) {
+    console.warn("[7tv] user lookup failed", e);
+  }
+  batch.forEach((key, i) => {
+    const u = users.get(key);
+    const r = data["u" + i];
+    if (r) {
+      u.stvId = r.id;
+      u.paintId = r.style?.activePaintId || null;
+      u.badgeId = r.style?.activeBadgeId || null;
+      const items = r.personalEmoteSet?.emotes?.items;
+      if (items?.length) {
+        u.personal = new Map();
+        fillMap(u.personal, items, fromV4);
+        setOwner.set(r.personalEmoteSet.id, u.personal);
+        events.sub("emote_set.update", { object_id: r.personalEmoteSet.id });
+      }
+      if (u.paintId && !paints.has(u.paintId)) wanted.add(u.paintId);
+      if (u.badgeId && !badges.has(u.badgeId)) wanted.add(u.badgeId);
+    }
+    u.resolve();
+  });
+  if (wanted.size) {
+    await loadCosmetics();
+  }
+  batch.forEach((key) => notify(key));
+}
+
+async function loadCosmetics() {
+  const ids = [...wanted];
+  wanted.clear();
+  try {
+    const res = await gql(
+      GQL3,
+      `{cosmetics(list:${JSON.stringify(ids)}){paints{id name function color angle shape image_url repeat stops{at color} shadows{x_offset y_offset radius color}} badges{id name tooltip host{url files{name format}}}}}`
+    );
+    for (const p of res.data?.cosmetics?.paints || []) paints.set(p.id, p);
+    for (const b of res.data?.cosmetics?.badges || []) badges.set(b.id, b);
+  } catch (e) {
+    console.warn("[7tv] cosmetics failed", e);
+  }
+}
+function needCosmetic(id) {
+  if (!id || paints.has(id) || badges.has(id)) return;
+  wanted.add(id);
+  clearTimeout(cosTimer);
+  cosTimer = setTimeout(async () => {
+    await loadCosmetics();
+    for (const [key, u] of users) if (u.paintId || u.badgeId) notify(key);
+  }, 200);
+}
+
+function badgeInfo(b) {
+  if (!b) return null;
+  const host = b.host?.url || `//cdn.7tv.app/badge/${b.id}`;
+  const base = host.startsWith("//") ? "https:" + host : host;
+  return { src: `${base}/1x.webp`, srcset: `${base}/1x.webp 1x, ${base}/2x.webp 2x, ${base}/3x.webp 3x`, title: b.tooltip || b.name };
+}
+
+export const stv = {
+  cosmeticsFor(key) {
+    const u = users.get(key);
+    if (!u) return {};
+    return { paint: paints.get(u.paintId) || null, badge: config.stvBadges ? badgeInfo(badges.get(u.badgeId)) : null };
+  },
+
+  // 7TV paint -> CSS for a text-clipped name.
+  paintStyle(p) {
+    const color = (c) => {
+      if (c == null) return "transparent";
+      const n = c >>> 0;
+      return `rgba(${(n >>> 24) & 255},${(n >>> 16) & 255},${(n >>> 8) & 255},${((n & 255) / 255).toFixed(3)})`;
+    };
+    const stops = (p.stops || []).map((s) => `${color(s.color)} ${(s.at * 100).toFixed(1)}%`).join(", ");
+    let bg = null;
+    let size = "";
+    if (p.function === "LINEAR_GRADIENT" && stops) {
+      bg = `${p.repeat ? "repeating-" : ""}linear-gradient(${p.angle || 0}deg, ${stops})`;
+    } else if (p.function === "RADIAL_GRADIENT" && stops) {
+      bg = `${p.repeat ? "repeating-" : ""}radial-gradient(${p.shape || "circle"}, ${stops})`;
+    } else if (p.function === "URL" && p.image_url) {
+      bg = `url("${p.image_url}")`;
+      size = "cover";
+    }
+    if (!bg) return null;
+    const filter = (p.shadows || [])
+      .map((s) => `drop-shadow(${s.x_offset}px ${s.y_offset}px ${s.radius}px ${color(s.color)})`)
+      .join(" ");
+    // Solid base colour under the paint, if the paint has one.
+    if (p.color != null) bg = `${bg}, linear-gradient(${color(p.color)}, ${color(p.color)})`;
+    return { backgroundImage: bg, backgroundSize: size, filter };
+  },
+
+  // Splits text fragments into words and swaps 7TV emote names for emotes.
+  // Priority: the sender's personal emotes, then channel, then global.
+  tokenize(fragments, platform, userKey) {
+    if (!config.sevenTV) return fragments;
+    const personal = config.personal ? users.get(userKey)?.personal : null;
+    const channel = channelEmotes[platform];
+    const out = [];
+    for (const f of fragments) {
+      if (f.type !== "text") { out.push(f); continue; }
+      for (const word of f.text.split(/(\s+)/)) {
+        if (!word) continue;
+        const em = personal?.get(word) || channel.get(word) || globalEmotes.get(word);
+        out.push(em ? { ...em } : { type: "text", text: word });
+      }
+    }
+    // merge adjacent text
+    const merged = [];
+    for (const f of out) {
+      const last = merged[merged.length - 1];
+      if (f.type === "text" && last?.type === "text") last.text += f.text;
+      else merged.push(f);
+    }
+    return merged;
+  },
+
+  // Lets the demo page give a fake user a real paint and badge.
+  async demoUser(key, paintId, badgeId, emotes = []) {
+    const personal = new Map();
+    for (const e of emotes) personal.set(e.name, { type: "emote", provider: "7tv", id: e.id, name: e.name, zw: !!e.zw, ...urls(`${CDN}/emote/${e.id}`) });
+    users.set(key, { paintId, badgeId, personal, ready: Promise.resolve() });
+    if (paintId) wanted.add(paintId);
+    if (badgeId) wanted.add(badgeId);
+    await loadCosmetics();
+    notify(key);
+  },
+
+  loadGlobal,
+  loadChannel,
+  ensureUser,
+};
+
+// ---------- EventAPI ----------
+const events = (() => {
+  const subs = new Map(); // json -> {type, condition}
+  let ws = null;
+  let ready = false;
+  let attempt = 0;
+
+  function send(type, condition) {
+    if (ws && ready) ws.send(JSON.stringify({ op: 35, d: { type, condition } }));
+  }
+  function connect() {
+    if (!config.sevenTV) return;
+    ws = new WebSocket(EVENTS);
+    ws.onmessage = (ev) => {
+      let msg;
+      try { msg = JSON.parse(ev.data); } catch { return; }
+      if (msg.op === 1) {
+        ready = true;
+        attempt = 0;
+        for (const s of subs.values()) send(s.type, s.condition);
+      } else if (msg.op === 0) {
+        handle(msg.d?.type, msg.d?.body || {});
+      } else if (msg.op === 4) {
+        ws.close();
+      } else if (msg.op === 6) {
+        console.warn("[7tv events] error", msg.d);
+      }
+    };
+    ws.onclose = (ev) => {
+      ready = false;
+      const wait = ev.code === 4007 ? 300000 : Math.min(60000, 1000 * 2 ** attempt++);
+      setTimeout(connect, wait + Math.random() * 1000);
+    };
+  }
+  setTimeout(connect, 0);
+
+  return {
+    sub(type, condition) {
+      const k = JSON.stringify([type, condition]);
+      if (subs.has(k)) return;
+      subs.set(k, { type, condition });
+      send(type, condition);
+    },
+  };
+})();
+
+function keyForConnections(conns) {
+  const keys = [];
+  for (const c of conns || []) {
+    const p = c.platform === "TWITCH" ? "twitch" : c.platform === "KICK" ? "kick" : null;
+    if (p) keys.push(`${p}:${c.id}`);
+  }
+  return keys;
+}
+
+function handle(type, body) {
+  switch (type) {
+    case "emote_set.update": {
+      const map = setOwner.get(body.id);
+      if (!map) return;
+      for (const f of body.pushed || []) if (f.key === "emotes" && f.value) { const e = fromV3(f.value); map.set(e.name, e); }
+      for (const f of body.pulled || []) if (f.key === "emotes" && f.old_value) map.delete(f.old_value.name);
+      for (const f of body.updated || []) {
+        if (f.key !== "emotes") continue;
+        if (f.old_value) map.delete(f.old_value.name);
+        if (f.value) { const e = fromV3(f.value); map.set(e.name, e); }
+      }
+      break;
+    }
+    case "user.update": {
+      // The channel may have switched its active emote set; reload it.
+      for (const p of ["twitch", "kick"]) {
+        if (channelUser[p] === body.id && channelPlatformId[p]) loadChannel(p, channelPlatformId[p]);
+      }
+      break;
+    }
+    case "cosmetic.create": {
+      const o = body.object;
+      if (!o?.data) return;
+      if (o.kind === "PAINT") paints.set(o.data.id || o.id, { ...o.data, id: o.data.id || o.id });
+      if (o.kind === "BADGE") badges.set(o.data.id || o.id, { ...o.data, id: o.data.id || o.id });
+      break;
+    }
+    case "entitlement.create":
+    case "entitlement.delete": {
+      const o = body.object;
+      if (!o) return;
+      const create = type === "entitlement.create";
+      for (const key of keyForConnections(o.user?.connections)) {
+        let u = users.get(key);
+        if (!u) {
+          if (!create) continue;
+          u = { paintId: null, badgeId: null, personal: null, ready: Promise.resolve() };
+          users.set(key, u);
+        }
+        if (o.kind === "PAINT") {
+          if (create) { u.paintId = o.ref_id; needCosmetic(o.ref_id); }
+          else if (u.paintId === o.ref_id) u.paintId = null;
+        } else if (o.kind === "BADGE") {
+          if (create) { u.badgeId = o.ref_id; needCosmetic(o.ref_id); }
+          else if (u.badgeId === o.ref_id) u.badgeId = null;
+        } else if (o.kind === "EMOTE_SET" && config.personal) {
+          if (create) {
+            // Fetch the set, then follow it.
+            getJSON(`${V3}/emote-sets/${o.ref_id}`).then((set) => {
+              u.personal = u.personal || new Map();
+              for (const e of set.emotes || []) { const em = fromV3(e); u.personal.set(em.name, em); }
+              setOwner.set(set.id, u.personal);
+              events.sub("emote_set.update", { object_id: set.id });
+            }).catch(() => {});
+          } else {
+            const map = setOwner.get(o.ref_id);
+            if (map && map === u.personal) u.personal = null;
+          }
+        }
+        notify(key);
+      }
+      break;
+    }
+  }
+}

@@ -1,0 +1,44 @@
+// Reads overlay settings from the URL query string.
+// Every option has a default, so /overlay.html?twitch=name is enough to start.
+
+const p = new URLSearchParams(location.search);
+
+const bool = (key, def) => {
+  const v = p.get(key);
+  if (v === null) return def;
+  return v === "1" || v === "true";
+};
+const int = (key, def) => {
+  const n = parseInt(p.get(key) ?? "", 10);
+  return Number.isFinite(n) ? n : def;
+};
+const list = (key) =>
+  (p.get(key) || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+
+export const config = {
+  twitch: (p.get("twitch") || "").trim().toLowerCase().replace(/^#/, ""),
+  kick: (p.get("kick") || "").trim().toLowerCase(),
+
+  // Manual Kick ids, for when the channel lookup is blocked.
+  kickChatroom: (p.get("kickchatroom") || "").trim(),
+  kickChannel: (p.get("kickchannel") || "").trim(),
+  kickUser: (p.get("kickuser") || "").trim(),
+
+  size: int("size", 18),          // font size in px
+  max: int("max", 40),            // messages kept on screen
+  fade: int("fade", 0),           // seconds before a message hides, 0 = never
+  platformIcons: bool("icons", true),
+  badges: bool("badges", true),
+  background: bool("bg", true),
+  hideCommands: bool("hidecmds", false),
+  ignore: new Set(list("ignore")),
+  system: bool("system", true),   // subs, gifts, raids, watch streaks…
+  replies: bool("replies", true),
+  sevenTV: bool("7tv", true),
+  paints: bool("paints", true),
+  stvBadges: bool("7tvbadges", true),
+  personal: bool("personal", true),
+  sharedChat: bool("shared", true), // show messages from Twitch shared chat partners
+  status: bool("status", false),
+  demo: bool("demo", false),
+};

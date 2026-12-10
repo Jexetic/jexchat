@@ -1,0 +1,68 @@
+// Setup page: builds the overlay URL and drives the live preview.
+const $ = (id) => document.getElementById(id);
+
+const TEXT = ["twitch", "kick", "kickchatroom", "kickchannel", "kickuser", "ignore"];
+const NUM = { size: 18, max: 40, fade: 0 };
+const BOOL = {
+  icons: true, badges: true, bg: true, replies: true, status: false,
+  "7tv": true, personal: true, paints: true, "7tvbadges": true,
+  system: true, shared: true, hidecmds: false,
+};
+const LOOK = ["size", "icons", "badges", "bg", "replies", "7tv", "personal", "paints", "7tvbadges", "system", "hidecmds"];
+
+const STORE = "jexchat-setup";
+
+function read() {
+  const p = new URLSearchParams();
+  for (const k of TEXT) {
+    const v = $(k).value.trim().replace(/^.*(twitch\.tv|kick\.com)\//i, "").replace(/\/.*$/, "");
+    if (v) p.set(k, k === "ignore" ? $(k).value.replace(/\s+/g, "") : v);
+  }
+  for (const [k, def] of Object.entries(NUM)) {
+    const v = parseInt($(k).value, 10);
+    if (Number.isFinite(v) && v !== def) p.set(k, String(v));
+  }
+  for (const [k, def] of Object.entries(BOOL)) {
+    const v = $(k).checked;
+    if (v !== def) p.set(k, v ? "1" : "0");
+  }
+  return p;
+}
+
+let previewTimer = null;
+let lastPreview = "";
+function update() {
+  const p = read();
+  const base = new URL("overlay.html", location.href).href;
+  const hasChannel = p.has("twitch") || p.has("kick") || p.has("kickchatroom");
+  $("url").value = hasChannel ? `${base}?${p.toString().replace(/%2C/gi, ",")}` : "";
+
+  const look = new URLSearchParams({ demo: "1" });
+  for (const k of LOOK) if (p.has(k)) look.set(k, p.get(k));
+  const src = `overlay.html?${look}`;
+  if (src !== lastPreview) {
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(() => { $("preview").src = src; lastPreview = src; }, 300);
+  }
+  try { localStorage.setItem(STORE, p.toString()); } catch { /* private mode */ }
+}
+
+function restore() {
+  let saved;
+  try { saved = new URLSearchParams(localStorage.getItem(STORE) || ""); } catch { return; }
+  for (const k of TEXT) if (saved.has(k)) $(k).value = saved.get(k);
+  for (const k of Object.keys(NUM)) if (saved.has(k)) $(k).value = saved.get(k);
+  for (const k of Object.keys(BOOL)) if (saved.has(k)) $(k).checked = saved.get(k) === "1";
+}
+
+restore();
+document.querySelectorAll("input").forEach((i) => i.addEventListener("input", update));
+$("copy").onclick = async () => {
+  const v = $("url").value;
+  if (!v) return;
+  try { await navigator.clipboard.writeText(v); } catch { $("url").select(); document.execCommand("copy"); }
+  $("copy").textContent = "Copied";
+  setTimeout(() => ($("copy").textContent = "Copy"), 1200);
+};
+$("open").onclick = () => $("url").value && window.open($("url").value, "_blank");
+update();

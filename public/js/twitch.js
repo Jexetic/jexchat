@@ -1,0 +1,225 @@
+// Twitch chat through anonymous, read-only IRC over WebSocket.
+import { config } from "./config.js";
+import { addMessage, addSystem, removeById, removeByUser, clearPlatform, setStatus } from "./render.js";
+import { stv } from "./seventv.js";
+import { enqueue } from "./pipeline.js";
+import { loadTwitchBadges, twitchBadges } from "./twitch-badges.js";
+
+const unescapeTag = (v) =>
+  v.replace(/\\(.)/g, (_, c) => ({ s: " ", ":": ";", "\\": "\\", r: "\r", n: "\n" })[c] ?? c);
+
+export function parseIrc(line) {
+  const out = { tags: {}, prefix: "", command: "", params: [] };
+  let i = 0;
+  if (line[0] === "@") {
+    const sp = line.indexOf(" ");
+    for (const kv of line.slice(1, sp).split(";")) {
+      const eq = kv.indexOf("=");
+      out.tags[eq < 0 ? kv : kv.slice(0, eq)] = eq < 0 ? "" : unescapeTag(kv.slice(eq + 1));
+    }
+    i = sp + 1;
+  }
+  if (line[i] === ":") {
+    const sp = line.indexOf(" ", i);
+    out.prefix = line.slice(i + 1, sp);
+    i = sp + 1;
+  }
+  const rest = line.slice(i);
+  const t = rest.indexOf(" :");
+  const head = t >= 0 ? rest.slice(0, t) : rest;
+  const parts = head.split(" ").filter(Boolean);
+  out.command = parts.shift() || "";
+  out.params = parts;
+  if (t >= 0) out.params.push(rest.slice(t + 2));
+  return out;
+}
+
+// Splits text into text and Twitch emote fragments.
+// Twitch emote positions count Unicode code points, not UTF-16 units.
+export function twitchFragments(text, emotesTag) {
+  const chars = Array.from(text);
+  const ranges = [];
+  for (const group of (emotesTag || "").split("/")) {
+    const [id, pos] = group.split(":");
+    if (!pos) continue;
+    for (const r of pos.split(",")) {
+      const [s, e] = r.split("-").map(Number);
+      ranges.push({ s, e, id });
+    }
+  }
+  ranges.sort((a, b) => a.s - b.s);
+  const out = [];
+  let cur = 0;
+  for (const r of ranges) {
+    if (r.s < cur) continue;
+    if (r.s > cur) out.push({ type: "text", text: chars.slice(cur, r.s).join("") });
+    const base = `https://static-cdn.jtvnw.net/emoticons/v2/${r.id}/default/dark`;
+    out.push({
+      type: "emote",
+      provider: "twitch",
+      name: chars.slice(r.s, r.e + 1).join(""),
+      src: `${base}/1.0`,
+      srcset: `${base}/1.0 1x, ${base}/2.0 2x, ${base}/3.0 4x`,
+    });
+    cur = r.e + 1;
+  }
+  if (cur < chars.length) out.push({ type: "text", text: chars.slice(cur).join("") });
+  return out;
+}
+
+let roomId = null;
+
+function handlePrivmsg(m) {
+  const t = m.tags;
+  if (t["source-room-id"] && roomId && t["source-room-id"] !== roomId && !config.sharedChat) return;
+
+  let text = m.params[1] || "";
+  let action = false;
+  const am = /^\u0001ACTION (.*)\u0001$/.exec(text);
+  if (am) { text = am[1]; action = true; }
+
+  const login = m.prefix.split("!")[0];
+  const userKey = t["user-id"] ? "twitch:" + t["user-id"] : "";
+  let reply = null;
+  if (t["reply-parent-display-name"]) {
+    reply = { user: t["reply-parent-display-name"], text: t["reply-parent-msg-body"] || "" };
+    // Twitch puts "@name " at the start of replies; the reply line already shows it.
+    const prefix = "@" + (t["reply-parent-user-login"] || t["reply-parent-display-name"]) + " ";
+    if (text.toLowerCase().startsWith(prefix.toLowerCase()) && !t.emotes) text = text.slice(prefix.length);
+  }
+
+  let highlight = null;
+  let note = null;
+  if (t.bits) { highlight = "bits"; note = `Cheered ${t.bits} bits`; }
+  else if (t["msg-id"] === "highlighted-message") { highlight = "highlighted"; note = "Highlighted message"; }
+  else if (t["first-msg"] === "1") { highlight = "first"; note = "First time chatting"; }
+
+  const native = twitchFragments(text, t.emotes);
+  enqueue(userKey, () =>
+    addMessage({
+      platform: "twitch",
+      id: t.id,
+      userKey,
+      login,
+      user: t["display-name"] || login,
+      color: t.color,
+      badges: twitchBadges(t.badges),
+      fragments: stv.tokenize(native, "twitch", userKey),
+      action,
+      highlight,
+      note,
+      reply,
+    })
+  );
+}
+
+function handleUsernotice(m) {
+  const t = m.tags;
+  let kind = t["msg-id"] || "notice";
+  if (kind === "sharedchatnotice") {
+    if (!config.sharedChat) return;
+    kind = t["source-msg-id"] || kind;
+  }
+  const userKey = t["user-id"] ? "twitch:" + t["user-id"] : "";
+  const login = t.login || "";
+  const text = m.params[1] || "";
+  const sys = t["system-msg"] || "";
+
+  if (kind === "announcement") {
+    enqueue(userKey, () =>
+      addMessage({
+        platform: "twitch",
+        id: t.id,
+        userKey,
+        login,
+        user: t["display-name"] || login,
+        color: t.color,
+        badges: twitchBadges(t.badges),
+        fragments: stv.tokenize(twitchFragments(text, t.emotes), "twitch", userKey),
+        highlight: "announcement",
+        note: "Announcement",
+      })
+    );
+    return;
+  }
+
+  enqueue(userKey, () =>
+    addSystem({
+      platform: "twitch",
+      kind,
+      id: t.id,
+      userKey,
+      text: sys || `${t["display-name"] || login} ${kind}`,
+      user: t["display-name"] || login,
+      color: t.color,
+      badges: twitchBadges(t.badges),
+      fragments: text ? stv.tokenize(twitchFragments(text, t.emotes), "twitch", userKey) : [],
+    })
+  );
+}
+
+export function connectTwitch(channel) {
+  loadTwitchBadges(channel);
+  let attempt = 0;
+
+  const open = () => {
+    setStatus("Twitch", "connecting…");
+    const ws = new WebSocket("wss://irc-ws.chat.twitch.tv:443");
+    let pingTimer = null;
+
+    ws.onopen = () => {
+      ws.send("CAP REQ :twitch.tv/tags twitch.tv/commands");
+      ws.send("PASS SCHMOOPIIE");
+      ws.send("NICK justinfan" + Math.floor(10000 + Math.random() * 80000));
+      ws.send("JOIN #" + channel);
+      // Our own ping, so a silently dead socket gets noticed.
+      pingTimer = setInterval(() => ws.readyState === 1 && ws.send("PING :keepalive"), 60000);
+    };
+    ws.onmessage = (ev) => {
+      for (const line of ev.data.split("\r\n")) {
+        if (!line) continue;
+        const m = parseIrc(line);
+        switch (m.command) {
+          case "PING": ws.send("PONG :" + (m.params[0] || "tmi.twitch.tv")); break;
+          case "RECONNECT": ws.close(); break;
+          case "ROOMSTATE":
+            if (m.tags["room-id"] && m.tags["room-id"] !== roomId) {
+              roomId = m.tags["room-id"];
+              stv.loadChannel("twitch", roomId);
+            }
+            attempt = 0;
+            setStatus("Twitch", "connected to #" + channel);
+            break;
+          case "PRIVMSG": handlePrivmsg(m); break;
+          case "USERNOTICE": handleUsernotice(m); break;
+          case "CLEARMSG": removeById(m.tags["target-msg-id"]); break;
+          case "CLEARCHAT":
+            // With a target user: a timeout or ban. Without: /clear.
+            if (m.tags["target-user-id"]) removeByUser("twitch:" + m.tags["target-user-id"]);
+            else clearPlatform("twitch");
+            break;
+          case "NOTICE":
+            if (/msg_channel_suspended|msg_banned/.test(m.tags["msg-id"] || "")) setStatus("Twitch", m.params[1] || "notice", true);
+            break;
+        }
+      }
+    };
+    ws.onclose = () => {
+      clearInterval(pingTimer);
+      const wait = Math.min(30000, 1000 * 2 ** attempt++);
+      setStatus("Twitch", `disconnected, retrying in ${Math.round(wait / 1000)}s`);
+      setTimeout(open, wait);
+    };
+    ws.onerror = () => ws.close();
+  };
+  open();
+}
+
+// Lets the demo feed raw IRC lines through the real handlers.
+export function feedTwitchLine(line) {
+  const m = parseIrc(line);
+  if (m.command === "PRIVMSG") handlePrivmsg(m);
+  else if (m.command === "USERNOTICE") handleUsernotice(m);
+  else if (m.command === "CLEARMSG") removeById(m.tags["target-msg-id"]);
+  else if (m.command === "CLEARCHAT") removeByUser("twitch:" + m.tags["target-user-id"]);
+}

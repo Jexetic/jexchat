@@ -1,0 +1,75 @@
+# JexChat
+
+A single chat overlay for **Twitch** and **Kick**, built for OBS browser sources and hosted on Cloudflare Pages.
+
+## Features
+
+- **Twitch** chat through anonymous read-only IRC (no login, no keys)
+- **Kick** chat through Kick's public chat WebSocket
+- **7TV**
+  - global, channel and personal emotes
+  - zero-width emotes stacked on the emote before them
+  - name paints (gradients, radial gradients and image paints, with shadows)
+  - 7TV badges
+  - live updates: emotes added or removed on 7TV show up without a reload, and paint or badge changes apply to existing messages
+- **Twitch badges** as images (global and the channel's own sub and bits badges)
+- **Kick badges**, with the channel's custom subscriber badges as images
+- **System messages**: subs, resubs, gifted subs, raids and hosts, watch streaks, announcements, bits, Kick gifts and redemptions
+- **Moderation**: messages are removed when deleted, and all of a user's messages are removed on a timeout or ban, on both platforms
+- Replies, first-time chatters, highlighted messages and Twitch shared chat
+
+## Use it
+
+1. Open the site's front page.
+2. Enter your Twitch and/or Kick channel and pick your options. The preview updates as you go.
+3. Copy the URL, then in OBS add **Sources → + → Browser** and paste it. 450 × 800 is a good start.
+
+All settings live in the overlay URL, so you can keep several overlays with different looks.
+
+### URL options
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `twitch` | | Twitch channel name |
+| `kick` | | Kick channel name |
+| `kickchatroom`, `kickchannel`, `kickuser` | | Manual Kick ids, only if the channel lookup is blocked |
+| `size` | 18 | Font size in px |
+| `max` | 40 | Messages kept on screen |
+| `fade` | 0 | Seconds before a message hides (0 = never) |
+| `icons`, `badges`, `bg`, `replies` | 1 | Platform icon, badges, message background, reply line |
+| `7tv`, `personal`, `paints`, `7tvbadges` | 1 | 7TV features |
+| `system` | 1 | Subs, gifts, raids, watch streaks… |
+| `shared` | 1 | Show Twitch shared chat messages |
+| `hidecmds` | 0 | Hide messages starting with `!` |
+| `ignore` | | Comma separated user names to hide |
+| `status` | 0 | Show connection status in the corner |
+| `demo` | 0 | Sample messages instead of live chat |
+
+## Deploy on Cloudflare Pages
+
+1. In Cloudflare: **Workers & Pages → Create → Pages → Connect to Git**, pick this repo.
+2. Build settings: framework preset **None**, build command empty, build output directory **`public`**.
+3. Deploy. The `functions/` folder is picked up automatically.
+
+Optional: set `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` (from [dev.twitch.tv/console](https://dev.twitch.tv/console)) under **Settings → Variables and Secrets** to enable a backup source for Twitch badges. The overlay works without them.
+
+## How it's put together
+
+```
+public/
+  index.html        setup page (URL builder + live preview)
+  overlay.html      the overlay OBS loads
+  js/config.js      reads URL options
+  js/render.js      builds rows, paints, zero-width stacking, removals
+  js/seventv.js     7TV emotes, cosmetics, EventAPI live updates
+  js/twitch.js      Twitch IRC
+  js/twitch-badges.js
+  js/kick.js        Kick Pusher chat
+  js/pipeline.js    keeps order while 7TV user data loads
+  js/demo.js        sample messages for the preview
+functions/api/
+  kick/[slug].js    Kick channel lookup fallback
+  twitch/badges.js  Twitch badge fallback (optional keys)
+```
+
+Data sources: Twitch IRC, Kick's Pusher chat and channel API, 7TV REST/GraphQL/EventAPI, and api.ivr.fi for Twitch badges.
