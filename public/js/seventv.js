@@ -8,7 +8,9 @@ const GQL4 = "https://7tv.io/v4/gql";
 const EVENTS = "wss://events.7tv.io/v3";
 const CDN = "https://cdn.7tv.app";
 
-const PLATFORM = { twitch: "TWITCH", kick: "KICK", youtube: "YOUTUBE" };
+// 7TV only looks up Twitch and Kick accounts (YouTube lookups return "invalid platform"),
+// so YouTube chat gets 7TV global emotes only.
+const PLATFORM = { twitch: "TWITCH", kick: "KICK" };
 
 // ---------- emote maps ----------
 const globalEmotes = new Map();                       // name -> emote
@@ -84,7 +86,7 @@ async function loadGlobal() {
 }
 
 async function loadChannel(platform, platformUserId) {
-  if (!config.sevenTV || !platformUserId) return;
+  if (!config.sevenTV || !platformUserId || !PLATFORM[platform]) return;
   channelPlatformId[platform] = String(platformUserId);
   const ctx = { ctx: "channel", platform: PLATFORM[platform], id: String(platformUserId) };
   events.sub("cosmetic.*", ctx);
@@ -120,7 +122,7 @@ const wanted = new Set();   // cosmetic ids we still need definitions for
 let cosTimer = null;
 
 export function ensureUser(key) {
-  if (!config.sevenTV) return Promise.resolve();
+  if (!config.sevenTV || !PLATFORM[String(key).split(":")[0]]) return Promise.resolve();
   let u = users.get(key);
   if (u) return u.ready;
   let resolve;

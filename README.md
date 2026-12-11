@@ -6,7 +6,7 @@ A single chat overlay for **Twitch**, **Kick** and **YouTube**, built for OBS br
 
 - **Twitch** chat through anonymous read-only IRC (no login, no keys)
 - **Kick** chat through Kick's chat socket, via a small relay on the site (`functions/api/kick/`) because Kick only accepts connections from kick.com
-- **YouTube** live chat through YouTube's web chat feed, read by a relay on the site (`functions/api/youtube/`). Messages, channel emojis, member badges, Super Chats and Stickers, memberships and gifted memberships, deletions and bans. Waits for the channel to go live and reconnects when a new stream starts
+- **YouTube** live chat through YouTube's web chat feed, read by a relay on the site (`functions/api/youtube/`). Messages, channel emojis, member badges, Super Chats and Stickers, memberships and gifted memberships, deletions and bans. Waits for the channel to go live and reconnects when a new stream starts. 7TV global emotes work in YouTube chat; 7TV channel emotes and cosmetics don't, because 7TV doesn't look up YouTube accounts
 - **7TV**
   - global, channel and personal emotes
   - zero-width emotes stacked on the emote before them
