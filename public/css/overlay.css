@@ -36,9 +36,9 @@ body {
 /* Animations (off unless chosen in the URL). */
 .msg.enter { animation-duration: var(--anim-ms, 300ms); animation-timing-function: ease-out; animation-fill-mode: both; }
 .in-fade .msg.enter { animation-name: in-fade; }
-.in-slideup .msg.enter { animation-name: in-slideup; }
-.in-slideleft .msg.enter { animation-name: in-slideleft; }
-.in-slideright .msg.enter { animation-name: in-slideright; }
+.in-slideup .msg.enter { animation-name: in-slideup; animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+.in-slideleft .msg.enter { animation-name: in-slideleft; animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+.in-slideright .msg.enter { animation-name: in-slideright; animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
 .in-pop .msg.enter { animation-name: in-pop; animation-timing-function: cubic-bezier(.2, 1.4, .4, 1); }
 @keyframes in-fade { from { opacity: 0; } }
 @keyframes in-slideup { from { opacity: 0; transform: translateY(100%); } }
