@@ -26,8 +26,8 @@
       <p class="hint">If the overlay shows "couldn't look up", Kick blocked the lookup. Open <code>kick.com/api/v2/channels/YOURNAME</code> in a browser and copy these numbers: <code>chatroom.id</code>, <code>id</code> and <code>user_id</code>.</p>
       <div class="grid three">
         <label>Chatroom ID <input autocomplete="off" type="text" id="kickchatroom" placeholder="chatroom.id"></label>
-        <label>Channel ID <small>for subs/gifts</small><input autocomplete="off" type="text" id="kickchannel" placeholder="id"></label>
-        <label>User ID <small>for 7TV</small><input autocomplete="off" type="text" id="kickuser" placeholder="user_id"></label>
+        <label>Channel ID <input autocomplete="off" type="text" id="kickchannel" placeholder="id"><small>for subs/gifts</small></label>
+        <label>User ID <input autocomplete="off" type="text" id="kickuser" placeholder="user_id"><small>for 7TV</small></label>
       </div>
     </details>
   </section>
@@ -36,11 +36,11 @@
     <h2>Look</h2>
     <div class="grid three">
       <label>Font size (px) <input autocomplete="off" type="number" id="size" value="20" min="10" max="60"></label>
-      <label>Emote scale <small>1 = normal, 2 = double</small><input autocomplete="off" type="number" id="emotescale" value="1" min="0.5" max="4" step="0.25"></label>
-      <label>Outline thickness (px, 0 = none) <input autocomplete="off" type="number" id="outline" value="1" min="0" max="10"></label>
+      <label>Emote scale <input autocomplete="off" type="number" id="emotescale" value="1" min="0.5" max="4" step="0.25"><small>1 = normal, 2 = double</small></label>
+      <label>Outline (px) <input autocomplete="off" type="number" id="outline" value="1" min="0" max="10"><small>0 = none</small></label>
       <label>Max messages <input autocomplete="off" type="number" id="max" value="40" min="1" max="200"></label>
-      <label>Keep events on screen (sec) <small>subs, bits, streaks… 0 = off</small><input autocomplete="off" type="number" id="pintime" value="10" min="0" max="600"></label>
-      <label>Hide after (sec, 0 = never) <small>fades out</small><input autocomplete="off" type="number" id="fade" value="30" min="0" max="3600"></label>
+      <label>Keep events on screen (sec) <input autocomplete="off" type="number" id="pintime" value="10" min="0" max="600"><small>subs, bits, streaks… 0 = off</small></label>
+      <label>Hide messages after (sec) <input autocomplete="off" type="number" id="fade" value="30" min="0" max="3600"><small>fades out, 0 = never</small></label>
       <label>GIF max height (px) <input autocomplete="off" type="number" id="gifheight" value="140" min="40" max="600"></label>
     </div>
     <div class="checks">
