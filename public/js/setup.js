@@ -1,37 +1,24 @@
 // Setup page: builds the overlay URL and drives the live preview.
 const $ = (id) => document.getElementById(id);
 
-const TEXT = ["twitch", "kick", "youtube", "kickchatroom", "kickchannel", "kickuser", "ignore"];
+const TEXT = ["twitch", "kick", "kickchatroom", "kickchannel", "kickuser", "ignore"];
 const NUM = { size: 18, emotescale: 1, outline: 3, max: 40, fade: 0, gifheight: 140, animspeed: 600 };
 const SELECT = { animin: "none", animout: "none" };
 const BOOL = {
-  twitchicon: true, kickicon: true, youtubeicon: true, badges: true, bg: false, shadow: true, replies: true, status: false,
+  twitchicon: true, kickicon: true, badges: true, bg: false, shadow: true, replies: true, status: false,
   "7tv": true, personal: true, paints: true, "7tvbadges": true,
   bttv: true, ffz: true, modifiers: true, extbadges: true,
   system: true, shared: true, hidecmds: false, combo: true, gifs: true,
   smooth: false, combobump: false, pronouns: false,
 };
-const LOOK = ["size", "emotescale", "outline", "shadow", "bg", "twitchicon", "kickicon", "youtubeicon", "badges", "bg", "replies", "7tv", "personal", "paints", "7tvbadges", "bttv", "ffz", "modifiers", "extbadges", "system", "hidecmds", "combo", "gifs", "gifheight", "fade", "animin", "animout", "animspeed", "smooth", "combobump", "pronouns"];
+const LOOK = ["size", "emotescale", "outline", "shadow", "bg", "twitchicon", "kickicon", "badges", "bg", "replies", "7tv", "personal", "paints", "7tvbadges", "bttv", "ffz", "modifiers", "extbadges", "system", "hidecmds", "combo", "gifs", "gifheight", "fade", "animin", "animout", "animspeed", "smooth", "combobump", "pronouns"];
 
 const STORE = "jexchat-setup";
-
-// Accepts @handle, a bare handle, a channel/video URL or a channel ID (UC…).
-function youtubeInput(raw) {
-  const v = raw.trim();
-  if (!v) return "";
-  const handle = v.match(/@([\w.-]+)/);
-  if (handle) return "@" + handle[1];
-  const chan = v.match(/(UC[\w-]{22})/);
-  if (chan) return chan[1];
-  const vid = v.match(/(?:v=|youtu\.be\/|\/live\/)([\w-]{11})/);
-  if (vid) return vid[1];
-  return "@" + v.replace(/^.*youtube\.com\//i, "").replace(/\/.*$/, "");
-}
 
 function read() {
   const p = new URLSearchParams();
   for (const k of TEXT) {
-    const v = k === "youtube" ? youtubeInput($(k).value) : $(k).value.trim().replace(/^.*(twitch\.tv|kick\.com)\//i, "").replace(/\/.*$/, "");
+    const v = $(k).value.trim().replace(/^.*(twitch\.tv|kick\.com)\//i, "").replace(/\/.*$/, "");
     if (v) p.set(k, k === "ignore" ? $(k).value.replace(/\s+/g, "") : (k === "twitch" || k === "kick") ? v.toLowerCase() : v);
   }
   for (const [k, def] of Object.entries(NUM)) {
@@ -53,7 +40,7 @@ let lastPreview = "";
 function update() {
   const p = read();
   const base = new URL("overlay.html", location.href).href;
-  const hasChannel = p.has("twitch") || p.has("kick") || p.has("kickchatroom") || p.has("youtube");
+  const hasChannel = p.has("twitch") || p.has("kick") || p.has("kickchatroom");
   $("url").value = hasChannel ? `${base}?${p.toString().replace(/%2C/gi, ",")}` : "";
 
   const look = new URLSearchParams({ demo: "1" });

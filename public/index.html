@@ -10,18 +10,16 @@
 <main>
   <header>
     <h1>JexChat</h1>
-    <p>One chat overlay for Twitch, Kick and YouTube, with 7TV emotes, zero-width emotes, paints and badges. Fill in your channels, copy the URL, and add it to OBS as a Browser Source.</p>
+    <p>One chat overlay for Twitch and Kick, with 7TV emotes, zero-width emotes, paints and badges. Fill in your channels, copy the URL, and add it to OBS as a Browser Source.</p>
   </header>
 
   <section class="card">
     <h2>Channels</h2>
-    <div class="grid three">
+    <div class="grid">
       <label>Twitch channel <small>blank to skip</small>
         <input type="text" id="twitch" placeholder="yourname" autocomplete="off"></label>
       <label>Kick channel <small>blank to skip</small>
         <input type="text" id="kick" placeholder="yourname" autocomplete="off"></label>
-      <label>YouTube channel <small>@handle, blank to skip</small>
-        <input type="text" id="youtube" placeholder="@yourname" autocomplete="off"></label>
     </div>
     <details>
       <summary>Kick won't connect?</summary>
@@ -47,7 +45,6 @@
     <div class="checks">
       <label><input type="checkbox" id="twitchicon" checked> Twitch logo</label>
       <label><input type="checkbox" id="kickicon" checked> Kick logo</label>
-      <label><input type="checkbox" id="youtubeicon" checked> YouTube logo</label>
       <label><input type="checkbox" id="badges" checked> Badges</label>
       <label><input type="checkbox" id="shadow" checked> Drop shadow</label>
       <label><input type="checkbox" id="bg"> Box behind messages</label>

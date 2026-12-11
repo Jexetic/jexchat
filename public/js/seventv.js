@@ -8,16 +8,14 @@ const GQL4 = "https://7tv.io/v4/gql";
 const EVENTS = "wss://events.7tv.io/v3";
 const CDN = "https://cdn.7tv.app";
 
-// 7TV only looks up Twitch and Kick accounts (YouTube lookups return "invalid platform"),
-// so YouTube chat gets 7TV global emotes only.
 const PLATFORM = { twitch: "TWITCH", kick: "KICK" };
 
 // ---------- emote maps ----------
 const globalEmotes = new Map();                       // name -> emote
-const channelEmotes = { twitch: new Map(), kick: new Map(), youtube: new Map() };
-const channelSet = { twitch: null, kick: null, youtube: null };     // emote set id per platform
-const channelUser = { twitch: null, kick: null, youtube: null };    // 7TV user id per platform
-const channelPlatformId = { twitch: null, kick: null, youtube: null };
+const channelEmotes = { twitch: new Map(), kick: new Map() };
+const channelSet = { twitch: null, kick: null };     // emote set id per platform
+const channelUser = { twitch: null, kick: null };    // 7TV user id per platform
+const channelPlatformId = { twitch: null, kick: null };
 const setOwner = new Map();                          // emote set id -> Map to update
 
 const listeners = new Set(); // called with a user key when cosmetics change
@@ -86,7 +84,7 @@ async function loadGlobal() {
 }
 
 async function loadChannel(platform, platformUserId) {
-  if (!config.sevenTV || !platformUserId || !PLATFORM[platform]) return;
+  if (!config.sevenTV || !platformUserId) return;
   channelPlatformId[platform] = String(platformUserId);
   const ctx = { ctx: "channel", platform: PLATFORM[platform], id: String(platformUserId) };
   events.sub("cosmetic.*", ctx);
@@ -122,7 +120,7 @@ const wanted = new Set();   // cosmetic ids we still need definitions for
 let cosTimer = null;
 
 export function ensureUser(key) {
-  if (!config.sevenTV || !PLATFORM[String(key).split(":")[0]]) return Promise.resolve();
+  if (!config.sevenTV) return Promise.resolve();
   let u = users.get(key);
   if (u) return u.ready;
   let resolve;
@@ -324,7 +322,7 @@ const events = (() => {
 function keyForConnections(conns) {
   const keys = [];
   for (const c of conns || []) {
-    const p = { TWITCH: "twitch", KICK: "kick", YOUTUBE: "youtube" }[c.platform] || null;
+    const p = c.platform === "TWITCH" ? "twitch" : c.platform === "KICK" ? "kick" : null;
     if (p) keys.push(`${p}:${c.id}`);
   }
   return keys;

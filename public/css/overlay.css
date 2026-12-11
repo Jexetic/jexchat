@@ -5,7 +5,6 @@
   --bg: rgba(12, 12, 16, 0.6);
   --text: #f4f4f6;
   --twitch: #9146ff;
-  --youtube: #ff0000;
   --kick: #53fc18;
 }
 * { box-sizing: border-box; }
@@ -33,7 +32,6 @@ body {
   font-weight: 600;
 }
 .msg.twitch { border-left-color: var(--twitch); }
-.msg.youtube { border-left-color: var(--youtube); }
 .msg.kick { border-left-color: var(--kick); }
 /* Animations (off unless chosen in the URL). */
 .msg.enter { animation-duration: var(--anim-ms, 600ms); animation-timing-function: ease-out; animation-fill-mode: both; }
@@ -119,7 +117,7 @@ body .msg.out.expire { animation: out-fade var(--anim-ms, 600ms) ease-in both; }
 body.no-bg .msg:not(.sys):not(.hl) { background: transparent; border-left-color: transparent; }
 body.no-bg .msg { padding: 2px 4px; }
 body.no-bg #chat { gap: 4px; }
-body.hide-twitch-icon .plat.twitch, body.hide-kick-icon .plat.kick, body.hide-youtube-icon .plat.youtube { display: none; }
+body.hide-twitch-icon .plat.twitch, body.hide-kick-icon .plat.kick { display: none; }
 body.hide-badges .badges { display: none; }
 
 #status {
@@ -180,8 +178,6 @@ body.show-status #status { display: block; }
   padding: 4px 8px;
 }
 .msg.sys.kick { --accent: 83, 252, 24; }
-.msg.sys.youtube { --accent: 255, 0, 0; }
-.msg.sys.youtube.kind-member { --accent: 43, 166, 64; }
 .msg.kind-subgift, .msg.kind-submysterygift, .msg.kind-communitypayforward, .msg.kind-standardpayforward { --accent: 255, 105, 180; }
 .msg.kind-raid, .msg.kind-host { --accent: 255, 140, 0; }
 .msg.kind-viewermilestone { --accent: 255, 120, 40; }

@@ -13,7 +13,6 @@ document.documentElement.style.setProperty("--emote-scale", String(config.emoteS
 document.documentElement.style.setProperty("--gif-h", config.gifHeight + "px");
 document.body.classList.toggle("hide-twitch-icon", !config.twitchIcon);
 document.body.classList.toggle("hide-kick-icon", !config.kickIcon);
-document.body.classList.toggle("hide-youtube-icon", !config.youtubeIcon);
 document.body.classList.toggle("hide-badges", !config.badges);
 document.body.classList.toggle("no-bg", !config.background);
 document.body.classList.toggle("show-status", config.status);
@@ -247,7 +246,7 @@ function scheduleFade(row) {
 function platIcon(platform) {
   const img = el("img", `plat ${platform}`);
   img.src = `/img/${platform}.svg`;
-  img.alt = { twitch: "Twitch", kick: "Kick", youtube: "YouTube" }[platform] || platform;
+  img.alt = platform === "twitch" ? "Twitch" : "Kick";
   return img;
 }
 
@@ -404,7 +403,6 @@ export function addSystem(n) {
   row.dataset.id = n.id || "";
   row.dataset.user = n.userKey || "";
   row.style.setProperty("--name-color", readable(n.color) || fallbackColor(n.user || n.text));
-  if (n.accent) row.style.setProperty("--accent", n.accent);
 
   const top = el("div", "sys-text");
   top.append(platIcon(n.platform));
@@ -434,7 +432,6 @@ const ICONS = {
   anongiftpaidupgrade: "★", primepaidupgrade: "★", raid: "⚑", host: "⚑",
   viewermilestone: "🔥", announcement: "📣", bitsbadgetier: "◆", kicks: "◆",
   redeem: "✦", communitypayforward: "🎁", standardpayforward: "🎁",
-  superchat: "$", member: "★",
 };
 
 // expired = hidden by the "hide after" timer: always fades out, whatever the animation settings.
