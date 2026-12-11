@@ -185,6 +185,7 @@ body.show-status #status { display: block; }
 .msg.kind-redeem { --accent: 0, 200, 220; }
 .msg.hl-first { --accent: 255, 105, 180; }
 .msg.hl-highlighted { --accent: 117, 94, 188; }
+.msg.hl-redeem { --accent: 0, 200, 220; }
 .msg.hl-announcement { --accent: 145, 70, 255; }
 
 /* Twitch chat GIFs */

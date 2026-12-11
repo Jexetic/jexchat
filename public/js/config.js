@@ -46,6 +46,7 @@ export const config = {
   ignore: new Set(list("ignore")),
   system: bool("system", true),   // subs, gifts, raids, watch streaks…
   replies: bool("replies", true),
+  redeems: bool("redeems", true),  // highlight channel point redemptions that come with text
   combo: bool("combo", true),     // collapse repeated emote-only messages into a counter
   gifs: bool("gifs", true),       // Twitch chat GIFs (Tier 2/3 subs)
   gifHeight: int("gifheight", 140), // max GIF height in px

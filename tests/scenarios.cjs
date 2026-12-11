@@ -129,6 +129,18 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   });
   ok('Reply shows context and strips @mention', r.reply?.includes('question?') && !r.replyText?.startsWith('@orig'), `${r.reply} / ${r.replyText}`);
   ok('/me action', r.action);
+  r = await E(pg, () => {
+    T.msg(42, 'redeemer', 'do a flip', { tags: ';custom-reward-id=abc-123' });
+    const red = T.rows().pop();
+    T.msg(43, 'hilite', 'look at me', { tags: ';msg-id=highlighted-message' });
+    const hi = T.rows().pop();
+    T.msg(44, 'normal', 'just chatting');
+    const norm = T.rows().pop();
+    return { red: red.className + '|' + red.querySelector('.note')?.textContent, hi: hi.className + '|' + hi.querySelector('.note')?.textContent, norm: norm.className };
+  });
+  ok('Channel point redeem with text is highlighted', r.red.includes('hl-redeem') && r.red.includes('Redeemed a reward'), r.red);
+  ok('Highlighted message is labelled', r.hi.includes('hl-highlighted') && r.hi.includes('Highlighted message'), r.hi);
+  ok('Normal message is not highlighted', !r.norm.includes('hl'), r.norm);
   await pg.close();
 
   // 7. Combos
