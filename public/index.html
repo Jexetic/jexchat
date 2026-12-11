@@ -7,7 +7,8 @@
 <link rel="stylesheet" href="/css/setup.css">
 <style>
   main { max-width: 640px; padding-top: 80px; }
-  header p { margin-bottom: 20px; }
+  header p { margin-bottom: 10px; }
+  ul.feats { margin: 0 0 24px; padding-left: 20px; color: #a0a2ab; line-height: 1.7; }
   a.button {
     display: inline-block; font-weight: 600; padding: 10px 18px; border-radius: 8px;
     background: #7c6cff; color: #fff; text-decoration: none;
@@ -23,7 +24,13 @@
 <main>
   <header>
     <h1>JexChat</h1>
-    <p>The chat overlay used on Jexetic's streams. It shows Twitch and Kick chat together in one place, with 7TV, BetterTTV and FrankerFaceZ emotes, 7TV paints and badges, subs, raids and other events, and messages removed as soon as they're deleted or the user is timed out or banned.</p>
+    <p>The chat overlay used on Jexetic's streams.</p>
+    <ul class="feats">
+      <li>Twitch and Kick chat in one overlay</li>
+      <li>7TV, BTTV and FFZ emotes, plus 7TV paints and badges</li>
+      <li>Subs, raids and other events</li>
+      <li>Deleted messages and bans removed instantly</li>
+    </ul>
   </header>
   <a class="button" href="/create">Create your overlay</a>
   <p class="mine"><a id="copy" href="https://chat.jexetic.com/overlay.html?twitch=jexetic&amp;kick=jexetic&amp;size=20&amp;emotescale=1.1&amp;outline=1&amp;max=50&amp;fade=30&amp;pintime=10&amp;animspeed=250&amp;animin=fade&amp;twitchicon=0&amp;kickicon=1&amp;combobump=1">Copy Jexetic's overlay URL</a> <span id="copied" hidden>Copied!</span></p>
