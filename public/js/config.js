@@ -61,7 +61,7 @@ export const config = {
   // Animations, all off by default.
   animIn: pick("animin", ["none", "fade", "slideup", "slideleft", "slideright", "pop"], "none"),
   animOut: pick("animout", ["none", "fade", "slideleft", "slideright", "shrink"], "none"),
-  animSpeed: Math.min(3000, Math.max(50, int("animspeed", 300))), // ms
+  animSpeed: Math.min(3000, Math.max(50, int("animspeed", 600))), // ms
   smooth: bool("smooth", false),        // older messages glide up instead of jumping
   comboBump: bool("combobump", false),  // combo counter pops when it goes up
   pronouns: bool("pronouns", false),   // Twitch pronouns from pronouns.alejo.io

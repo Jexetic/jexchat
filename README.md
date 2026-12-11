@@ -57,7 +57,7 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `gifheight` | 140 | Max GIF height in px |
 | `animin` | none | New message animation: `none`, `fade`, `slideup`, `slideleft`, `slideright`, `pop` |
 | `animout` | none | Removed message animation: `none`, `fade`, `slideleft`, `slideright`, `shrink` |
-| `animspeed` | 300 | Animation length in ms |
+| `animspeed` | 600 | Animation length in ms |
 | `smooth` | 0 | Older messages glide up when a new one arrives |
 | `combobump` | 0 | Combo counter pops when it goes up |
 | `pronouns` | 0 | Show Twitch users' pronouns from [pronouns.alejo.io](https://pr.alejo.io/) |

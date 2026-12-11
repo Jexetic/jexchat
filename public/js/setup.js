@@ -2,7 +2,7 @@
 const $ = (id) => document.getElementById(id);
 
 const TEXT = ["twitch", "kick", "kickchatroom", "kickchannel", "kickuser", "ignore"];
-const NUM = { size: 18, emotescale: 1, outline: 3, max: 40, fade: 0, gifheight: 140, animspeed: 300 };
+const NUM = { size: 18, emotescale: 1, outline: 3, max: 40, fade: 0, gifheight: 140, animspeed: 600 };
 const SELECT = { animin: "none", animout: "none" };
 const BOOL = {
   twitchicon: true, kickicon: true, badges: true, bg: false, shadow: true, replies: true, status: false,
