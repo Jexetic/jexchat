@@ -12,6 +12,34 @@ document.body.classList.toggle("hide-badges", !config.badges);
 document.body.classList.toggle("no-bg", !config.background);
 document.body.classList.toggle("show-status", config.status);
 
+let paintOutline = "";
+// Thick outline: text-shadows in a ring around the glyphs, plus a drop shadow.
+{
+  const r = Math.max(0, config.outline);
+  const ring = [];
+  if (r > 0) {
+    const steps = Math.max(8, Math.round(r * 8));
+    for (let i = 0; i < steps; i++) {
+      const a = (i / steps) * Math.PI * 2;
+      ring.push(`${(Math.cos(a) * r).toFixed(2)}px ${(Math.sin(a) * r).toFixed(2)}px 0 #000`);
+    }
+  }
+  const d = r + 1;
+  if (config.shadow) ring.push(`${d}px ${d}px ${d + 1}px rgba(0,0,0,.85)`);
+  document.documentElement.style.setProperty("--text-outline", ring.length ? ring.join(", ") : "none");
+
+  // Painted names can't use text-shadow (their text is transparent), so they
+  // get an outline from stacked drop-shadow filters instead.
+  const f = [];
+  if (r > 0) {
+    const q = (r * 0.75).toFixed(2);
+    f.push(`drop-shadow(${q}px 0 0 #000)`, `drop-shadow(-${q}px 0 0 #000)`, `drop-shadow(0 ${q}px 0 #000)`, `drop-shadow(0 -${q}px 0 #000)`);
+  }
+  if (config.shadow) f.push(`drop-shadow(${d}px ${d}px ${d}px rgba(0,0,0,.8))`);
+  paintOutline = f.join(" ");
+  document.documentElement.style.setProperty("--paint-outline", paintOutline || "none");
+}
+
 // ---------- status ----------
 const status = {};
 export function setStatus(platform, text, isError = false) {
@@ -121,7 +149,7 @@ export function applyCosmetics(row) {
       name.classList.add("painted");
       name.style.backgroundImage = css.backgroundImage;
       name.style.backgroundSize = css.backgroundSize || "";
-      name.style.filter = css.filter || "";
+      name.style.filter = [css.filter, paintOutline].filter(Boolean).join(" ");
     } else {
       name.classList.remove("painted");
       name.style.backgroundImage = name.style.backgroundSize = name.style.filter = "";

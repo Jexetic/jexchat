@@ -51,7 +51,14 @@ const PILL = {
   verified: "✓", staff: "Staff", sub_gifter: "Gifter", trainwreckstv: "TW", sidekick: "Sidekick",
 };
 
-function kickBadges(list) {
+function kickBadges(list, v2) {
+  // Newer Kick messages carry badge images (badges_v2); use them when present.
+  if (v2?.length) {
+    return v2
+      .filter((b) => b.image_url)
+      .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+      .map((b) => ({ src: b.image_url, title: b.name }));
+  }
   const out = [];
   for (const b of list || []) {
     if (b.type === "subscriber") {
@@ -82,7 +89,7 @@ function handleChat(d) {
       login: s.slug || s.username,
       user: s.username || "?",
       color: ident.color,
-      badges: kickBadges(ident.badges),
+      badges: kickBadges(ident.badges, ident.badges_v2),
       fragments: stv.tokenize(native, "kick", userKey),
       reply,
     })

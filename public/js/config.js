@@ -29,7 +29,9 @@ export const config = {
   fade: int("fade", 0),           // seconds before a message hides, 0 = never
   platformIcons: bool("icons", true),
   badges: bool("badges", true),
-  background: bool("bg", true),
+  background: bool("bg", false),         // box behind each message
+  outline: int("outline", 3),           // text outline thickness in px, 0 = none
+  shadow: bool("shadow", true),         // drop shadow under text
   hideCommands: bool("hidecmds", false),
   ignore: new Set(list("ignore")),
   system: bool("system", true),   // subs, gifts, raids, watch streaks…
