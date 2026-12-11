@@ -381,6 +381,55 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('dedupe=0 keeps every copy', r === 2, String(r));
   await pg.close();
 
+  // 14d. Gift bombs, single gifts, event bursts
+  const gift = (id, gifter, recip, giftId) => `@badges=;color=;display-name=${gifter};emotes=;id=${id};login=${gifter.toLowerCase()};msg-id=subgift;msg-param-recipient-display-name=${recip};msg-param-sub-plan=1000;${giftId ? `msg-param-community-gift-id=${giftId};` : ''}system-msg=${gifter}\\sgifted\\sa\\sTier\\s1\\ssub\\sto\\s${recip}!;room-id=1;user-id=30 :tmi.twitch.tv USERNOTICE #chan`;
+  const mystery = (id, gifter, count, giftId) => `@badges=;color=;display-name=${gifter};emotes=;id=${id};login=${gifter.toLowerCase()};msg-id=submysterygift;msg-param-mass-gift-count=${count};msg-param-community-gift-id=${giftId};msg-param-sub-plan=1000;system-msg=${gifter}\\sis\\sgifting\\s${count}\\sTier\\s1\\sSubs!;room-id=1;user-id=30 :tmi.twitch.tv USERNOTICE #chan`;
+  pg = await open('twitch=x&pintime=10&max=40', { width: 400, height: 600 });
+  const bombLines = [mystery('gb0', 'Santa', 50, 'G1'), ...Array.from({ length: 50 }, (_, i) => gift('gb' + (i + 1), 'Santa', 'r' + i, 'G1'))];
+  const laterLines = [gift('single1', 'Elf', 'lucky', ''), gift('single2', 'Elf', 'lucky2', 'UNSEEN'), mystery('one0', 'Solo', 1, 'G2'), gift('one1', 'Solo', 'onlyone', 'G2')];
+  r = await E(pg, async ({ bombLines, laterLines }) => {
+    const all = () => [...document.querySelectorAll('#chat .msg.sys:not(.out), #pins .msg.sys:not(.out)')].map((x) => x.textContent);
+    bombLines.forEach((l) => T.feed(l));
+    for (let i = 0; i < 20; i++) T.msg(100 + i, 'chatter' + i, 'thanks santa ' + i);
+    await T.wait(600);
+    const bomb = { lines: all().length, summary: all().some((x) => x.includes('gifting 50')), chat: T.rows().filter((x) => x.textContent.includes('thanks santa')).length };
+    laterLines.forEach((l) => T.feed(l));
+    await T.wait(100);
+    const t = all().join('|');
+    return { bomb, single: t.includes('to lucky!'), unseen: t.includes('to lucky2!'), one: t.includes('to onlyone!') && !t.includes('gifting 1 ') };
+  }, { bombLines, laterLines });
+  ok('Gift bomb shows one summary line, not one per recipient', r.bomb.lines === 1 && r.bomb.summary, JSON.stringify(r));
+  ok('Chat after a gift bomb is kept', r.bomb.chat === 20, JSON.stringify(r.bomb));
+  ok('A single gift on its own is shown', r.single, JSON.stringify(r));
+  ok('A gift whose summary never arrived is shown', r.unseen, JSON.stringify(r));
+  ok('A "gifting 1" shows the recipient line instead', r.one, JSON.stringify(r));
+  await pg.close();
+
+  pg = await open('twitch=x&pintime=30&max=15', { width: 400, height: 600 });
+  r = await E(pg, async () => {
+    for (let i = 0; i < 12; i++) T.feed(`@badges=;color=;display-name=S${i};emotes=;id=sb${i};login=s${i};msg-id=sub;msg-param-sub-plan=1000;system-msg=S${i}\\ssubscribed!;room-id=1;user-id=${700 + i} :tmi.twitch.tv USERNOTICE #chan`);
+    for (let i = 0; i < 10; i++) T.msg(800 + i, 'c' + i, 'after subs ' + i);
+    await T.wait(600);
+    return T.rows().filter((x) => x.textContent.includes('after subs')).length;
+  });
+  ok('A burst of events never pushes out newer chat', r === 10, String(r));
+  await pg.close();
+
+  pg = await open('twitch=x');
+  r = await E(pg, () => {
+    T.feed('@badges=;color=#000000;display-name=Black;emotes=;id=bk1;room-id=1;user-id=17 :black!x@x PRIVMSG #chan :dark');
+    const [cr, cg, cb] = T.rows().pop().style.getPropertyValue('--name-color').match(/\d+/g).map(Number);
+    const lum = 0.2126 * cr + 0.7152 * cg + 0.0722 * cb;
+    T.feed('@badges=;color=#0f0;display-name=Replier;emotes=25:10-14;id=rp1;reply-parent-display-name=Alice;reply-parent-msg-body=hi\\sthere;reply-parent-user-login=alice;room-id=1;user-id=11 :replier!x@x PRIVMSG #chan :@alice hi Kappa');
+    const rr = T.rows().pop();
+    T.kmsg(50, 'k', 'hello once', { id: 'sameid' }); T.msg(51, 'other', 'between'); T.kmsg(50, 'k', 'hello once', { id: 'sameid' });
+    return { lum: Math.round(lum), body: rr.querySelector('.text').textContent, emote: rr.querySelector('.text img.emote')?.alt, dupId: T.rows().filter((x) => x.dataset.id === 'sameid').length };
+  });
+  ok('Black names are brightened enough to read', r.lum >= 100, JSON.stringify(r));
+  ok('Reply with an emote drops the @name and keeps the emote', r.body.trim() === 'hi' && r.emote === 'Kappa', JSON.stringify(r));
+  ok('A message delivered twice shows once', r.dupId === 1, JSON.stringify(r));
+  await pg.close();
+
   // 15. Generator round trip
   pg = await browser.newPage();
   pg.on('pageerror', (e) => errors.push('setup: ' + e.message));

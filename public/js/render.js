@@ -75,9 +75,10 @@ function readable(hex) {
   const n = parseInt(m[1], 16);
   let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
   const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  if (lum < 70) {
-    const k = 70 / Math.max(lum, 1);
-    r = Math.min(255, r * k + 50); g = Math.min(255, g * k + 50); b = Math.min(255, b * k + 50);
+  if (lum < 110) {
+    // Too dark to read against a black outline: mix in white until it's bright enough.
+    const f = (110 - lum) / (255 - lum);
+    r += (255 - r) * f; g += (255 - g) * f; b += (255 - b) * f;
   }
   return `rgb(${r | 0},${g | 0},${b | 0})`;
 }
@@ -247,10 +248,13 @@ const pinned = (row) => Number(row.dataset.pinUntil || 0) > Date.now();
 
 function trim() {
   // Oldest first, but events still inside their keep-on-screen time are skipped.
+  // Only as many events as can be pinned (PIN_MAX) are spared, so a burst of
+  // events can never push out the chat messages that came after it.
   let extra = chat.children.length - config.max;
+  let spared = pins ? pins.querySelectorAll(".msg:not(.out)").length : 0;
   for (const row of [...chat.children]) {
     if (extra <= 0) break;
-    if (pinned(row)) continue;
+    if (pinned(row) && !row.classList.contains("out") && spared < PIN_MAX) { spared++; continue; }
     row.remove();
     extra--;
   }
@@ -353,8 +357,19 @@ function nameLine(m, cls) {
  * m = { platform, id, userKey, user, color, badges, fragments, action,
  *       highlight, reply: {user, text}, note }
  */
+// Message ids already shown, so a message delivered twice (e.g. after a reconnect) shows once.
+const seenIds = new Set();
+function firstSighting(id) {
+  if (!id) return true;
+  if (seenIds.has(id)) return false;
+  seenIds.add(id);
+  if (seenIds.size > 2000) seenIds.delete(seenIds.values().next().value);
+  return true;
+}
+
 export function addMessage(m) {
   if (m.id && deletedIds.has(m.id)) return;
+  if (!firstSighting(m.id)) return;
   if (config.ignore.has((m.login || m.user || "").toLowerCase())) return;
   if (config.hideCommands) {
     const first = m.fragments.find((f) => f.type !== "text" || f.text.trim());
@@ -483,6 +498,7 @@ function pruneCombos(test) {
  */
 export function addSystem(n) {
   if (!config.system) return;
+  if (!firstSighting(n.id)) return;
   const row = el("div", `msg sys ${n.platform} kind-${n.kind || "notice"}`);
   row.dataset.id = n.id || "";
   row.dataset.user = n.userKey || "";

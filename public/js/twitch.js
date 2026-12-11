@@ -101,9 +101,6 @@ function handlePrivmsg(m) {
   let reply = null;
   if (t["reply-parent-display-name"]) {
     reply = { user: t["reply-parent-display-name"], text: t["reply-parent-msg-body"] || "" };
-    // Twitch puts "@name " at the start of replies; the reply line already shows it.
-    const prefix = "@" + (t["reply-parent-user-login"] || t["reply-parent-display-name"]) + " ";
-    if (text.toLowerCase().startsWith(prefix.toLowerCase()) && !t.emotes) text = text.slice(prefix.length);
   }
 
   let highlight = null;
@@ -115,6 +112,16 @@ function handlePrivmsg(m) {
   else if (t["first-msg"] === "1") { highlight = "first"; note = "First time chatting"; }
 
   const native = twitchFragments(text, t.emotes, t.gifs);
+  if (reply) {
+    // Twitch puts "@name " at the start of replies; the reply line already shows it.
+    // Stripped after the emotes are placed, because their positions count it.
+    const prefix = ("@" + (t["reply-parent-user-login"] || t["reply-parent-display-name"]) + " ").toLowerCase();
+    const first = native[0];
+    if (first && first.type === "text" && first.text.toLowerCase().startsWith(prefix)) {
+      first.text = first.text.slice(prefix.length);
+      if (!first.text) native.shift();
+    }
+  }
   enqueue(userKey, () =>
     addMessage({
       platform: "twitch",
@@ -133,6 +140,8 @@ function handlePrivmsg(m) {
   );
 }
 
+const massGifts = new Set(); // community gift ids of multi-gifts already shown
+
 function handleUsernotice(m) {
   const t = m.tags;
   let kind = t["msg-id"] || "notice";
@@ -144,6 +153,18 @@ function handleUsernotice(m) {
   const login = t.login || "";
   const text = m.params[1] || "";
   const sys = t["system-msg"] || "";
+
+  // A multi-gift ("X is gifting 5 subs") is followed by one "gifted a sub to Y"
+  // per recipient, all carrying the same community gift id. Show the one
+  // summary line and drop the per-recipient lines. A single gift on its own
+  // (or one whose summary we never saw) is still shown.
+  const giftId = t["msg-param-community-gift-id"] || t["msg-param-origin-id"] || "";
+  if (kind === "submysterygift" && giftId) {
+    if ((+t["msg-param-mass-gift-count"] || 0) <= 1) return; // the single "gifted to Y" line says more
+    massGifts.add(giftId);
+    if (massGifts.size > 50) massGifts.delete(massGifts.values().next().value);
+  }
+  if ((kind === "subgift" || kind === "anonsubgift") && giftId && massGifts.has(giftId)) return;
 
   if (kind === "announcement") {
     enqueue(userKey, () =>
