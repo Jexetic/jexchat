@@ -66,7 +66,8 @@ export async function loadThirdPartyGlobal() {
   const jobs = [];
   if (config.bttv) jobs.push(getJSON(`${BTTV_API}/emotes/global`).then((l) => fill(bttv.global, l, bttvEmote)));
   if (config.ffz) jobs.push(getJSON(`${FFZ_API}/set/global`).then((d) => {
-    const list = (d.default_sets || []).flatMap((id) => d.sets[id]?.emoticons || []);
+    // Every global set, including the effect sets (ffzSpin, ffzRainbow, …).
+    const list = Object.values(d.sets || {}).flatMap((set) => set.emoticons || []);
     fill(ffz.global, list, ffzEmote);
   }));
   if (config.extBadges) {
