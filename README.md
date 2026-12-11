@@ -54,7 +54,7 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `shared` | 1 | Show Twitch shared chat messages |
 | `combo` | 1 | Collapse back-to-back emote-only messages from different people into a combo counter |
 | `gifs` | 1 | Show Twitch chat GIFs |
-| `redeems` | 1 | Highlight channel point redemptions that come with text, labelled "Redeemed a reward" (the reward name needs a login, so it isn't shown) |
+| `redeems` | 1 | Highlight channel point redemptions that come with text |
 | `gifheight` | 140 | Max GIF height in px |
 | `animin` | none | New message animation: `none`, `fade`, `slideup`, `slideleft`, `slideright`, `pop` |
 | `animout` | none | Removed message animation: `none`, `fade`, `slideleft`, `slideright`, `shrink` |

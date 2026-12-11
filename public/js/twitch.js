@@ -110,8 +110,8 @@ function handlePrivmsg(m) {
   let note = null;
   if (t.bits) { highlight = "bits"; note = `Cheered ${t.bits} bits`; }
   else if (t["msg-id"] === "highlighted-message") { highlight = "highlighted"; note = "Highlighted message"; }
-  // Channel point rewards that ask for text. The reward's name needs a login to look up, so it's generic.
-  else if (t["custom-reward-id"] && config.redeems) { highlight = "redeem"; note = "Redeemed a reward"; }
+  // Channel point rewards that ask for text: highlighted only (the reward name needs a login to look up).
+  else if (t["custom-reward-id"] && config.redeems) highlight = "redeem";
   else if (t["first-msg"] === "1") { highlight = "first"; note = "First time chatting"; }
 
   const native = twitchFragments(text, t.emotes, t.gifs);
