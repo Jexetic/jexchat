@@ -26,6 +26,8 @@ body {
   position: absolute; inset: 0; top: var(--pins-h, 0px);
   display: flex; flex-direction: column; justify-content: flex-end;
   padding: 4px; gap: 6px;
+  /* emotes hang 0.35em past their line (see .emote-stack margin); leave room so the last one isn't cut off */
+  padding-bottom: calc(2px + 0.35em);
 }
 
 .msg {
