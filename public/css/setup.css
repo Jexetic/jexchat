@@ -27,6 +27,7 @@ summary { cursor: pointer; color: #a0a2ab; font-size: 13px; }
 .hint { font-size: 13px; color: #8d8f99; line-height: 1.55; }
 .hint code { background: #22232a; padding: 1px 5px; border-radius: 4px; color: #d6d7dd; }
 .urlbox { display: flex; gap: 8px; }
+.urlbox.load { margin-top: 10px; }
 .urlbox input { margin: 0; font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
 button {
   font: inherit; font-weight: 600; padding: 9px 16px; border-radius: 8px; border: 0;

@@ -47,6 +47,12 @@ function update() {
   try { localStorage.setItem(STORE, p.toString()); } catch { /* private mode */ }
 }
 
+function apply(saved) {
+  for (const k of TEXT) $(k).value = saved.get(k) || "";
+  for (const [k, def] of Object.entries(NUM)) $(k).value = saved.get(k) ?? def;
+  for (const [k, def] of Object.entries(BOOL)) $(k).checked = saved.has(k) ? saved.get(k) === "1" : def;
+}
+
 function restore() {
   let saved;
   try { saved = new URLSearchParams(localStorage.getItem(STORE) || ""); } catch { return; }
@@ -56,7 +62,18 @@ function restore() {
 }
 
 restore();
-document.querySelectorAll("input").forEach((i) => i.addEventListener("input", update));
+document.querySelectorAll("input:not(#load)").forEach((i) => i.addEventListener("input", update));
+$("loadbtn").onclick = () => {
+  const raw = $("load").value.trim();
+  if (!raw) return;
+  try {
+    apply(new URL(raw, location.href).searchParams);
+    $("load").value = "";
+    update();
+  } catch {
+    $("load").value = "That doesn't look like a URL";
+  }
+};
 $("copy").onclick = async () => {
   const v = $("url").value;
   if (!v) return;
