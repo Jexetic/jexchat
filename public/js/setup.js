@@ -50,7 +50,6 @@ function update() {
     clearTimeout(previewTimer);
     previewTimer = setTimeout(() => { $("preview").src = src; lastPreview = src; }, 300);
   }
-  try { localStorage.setItem(STORE, p.toString()); } catch { /* private mode */ }
 }
 
 function apply(saved) {
@@ -60,16 +59,16 @@ function apply(saved) {
   for (const [k, def] of Object.entries(BOOL)) $(k).checked = saved.has(k) ? saved.get(k) === "1" : def;
 }
 
-function restore() {
-  let saved;
-  try { saved = new URLSearchParams(localStorage.getItem(STORE) || ""); } catch { return; }
-  for (const k of TEXT) if (saved.has(k)) $(k).value = saved.get(k);
-  for (const k of Object.keys(NUM)) if (saved.has(k)) $(k).value = saved.get(k);
-  for (const k of Object.keys(SELECT)) if (saved.has(k)) $(k).value = saved.get(k);
-  for (const k of Object.keys(BOOL)) if (saved.has(k)) $(k).checked = saved.get(k) === "1";
+// The form always starts from the defaults: nothing is remembered between visits.
+function reset() {
+  apply(new URLSearchParams());
+  $("load").value = "";
 }
 
-restore();
+try { localStorage.removeItem(STORE); } catch { /* private mode */ } // clear what older versions saved
+reset();
+// Coming back with the Back button can restore the old page from cache; reset that too.
+addEventListener("pageshow", (e) => { if (e.persisted) { reset(); update(); } });
 document.querySelectorAll("input:not(#load), select").forEach((i) => i.addEventListener("input", update));
 $("loadbtn").onclick = () => {
   const raw = $("load").value.trim();

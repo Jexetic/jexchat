@@ -402,6 +402,10 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   await pg.fill('#load', url); await pg.click('#loadbtn'); await pg.waitForTimeout(200);
   const url2 = await pg.inputValue('#url');
   ok('Load box restores a URL exactly', url2 === url, url2);
+  await pg.fill('#size', '33'); await pg.uncheck('#combo'); await pg.dispatchEvent('#size', 'input');
+  await pg.reload(); await pg.waitForTimeout(200);
+  const fresh = { size: await pg.inputValue('#size'), combo: await pg.isChecked('#combo'), twitch: await pg.inputValue('#twitch'), stored: await pg.evaluate(() => localStorage.length) };
+  ok('Create page resets to defaults on reload', fresh.size === '20' && fresh.combo && fresh.twitch === '' && fresh.stored === 0, JSON.stringify(fresh));
   await pg.close();
 
   ok('No page errors', errors.length === 0, errors.join(' || '));
