@@ -18,33 +18,6 @@ export function json(body, status = 200, maxAge = 0) {
   });
 }
 
-// Pulls a JSON object assigned in a page script, e.g. `var ytInitialData = {...};`
-export function extractJson(html, marker) {
-  const i = html.indexOf(marker);
-  if (i < 0) return null;
-  const start = html.indexOf("{", i);
-  if (start < 0) return null;
-  let depth = 0, inStr = false, esc = false;
-  for (let k = start; k < html.length; k++) {
-    const c = html[k];
-    if (inStr) {
-      if (esc) esc = false;
-      else if (c === "\\") esc = true;
-      else if (c === '"') inStr = false;
-      continue;
-    }
-    if (c === '"') inStr = true;
-    else if (c === "{") depth++;
-    else if (c === "}") {
-      depth--;
-      if (depth === 0) {
-        try { return JSON.parse(html.slice(start, k + 1)); } catch { return null; }
-      }
-    }
-  }
-  return null;
-}
-
 export function continuationOf(lcc) {
   const c = lcc?.continuations?.[0] || {};
   const d = c.invalidationContinuationData || c.timedContinuationData || c.reloadContinuationData;

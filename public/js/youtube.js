@@ -161,8 +161,11 @@ export function connectYouTube(channel) {
     attempt = 0;
     setStatus("YouTube", "connected to " + label);
     let continuation = info.continuation;
-    let wait = info.timeoutMs || 1500;
+    // YouTube suggests ~10s between polls (its own page also gets pushes). Poll every 2s
+    // so messages show quickly: about 1,800 relay requests per hour of stream.
+    const POLL_MS = 2000;
     let failures = 0;
+    let skip = !!info.skipFirst;
 
     const poll = async () => {
       try {
@@ -180,15 +183,16 @@ export function connectYouTube(channel) {
         }
         failures = 0;
         continuation = d.continuation;
-        wait = d.timeoutMs || 1500;
-        handleActions(d.actions);
+        if (skip) skip = false; // recent history from before the overlay connected
+        else handleActions(d.actions);
         setStatus("YouTube", "connected to " + label);
       } catch (e) {
         if (++failures >= 5) { setTimeout(start, 5000); return; }
-        wait = 3000;
         console.warn("[youtube] poll failed", e.message);
+        setTimeout(poll, 5000);
+        return;
       }
-      setTimeout(poll, Math.min(5000, Math.max(1000, wait)));
+      setTimeout(poll, POLL_MS);
     };
     poll();
   };
