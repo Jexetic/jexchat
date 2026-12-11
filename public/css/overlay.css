@@ -84,7 +84,6 @@ body {
   background-color: var(--name-color);
   background-repeat: no-repeat;
   text-shadow: none;
-  filter: var(--paint-outline);
 }
 .sep { color: var(--name-color, #fff); }
 .action .sep { display: none; }
