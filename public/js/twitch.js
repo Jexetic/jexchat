@@ -39,9 +39,18 @@ export function parseIrc(line) {
 
 // Splits text into text and Twitch emote fragments.
 // Twitch emote positions count Unicode code points, not UTF-16 units.
-export function twitchFragments(text, emotesTag) {
+// GIFs from Twitch's built-in GIF picker (Tier 2/3 subs) arrive in a "gifs"
+// tag: "start-end|giphyId|url", comma separated. The text in that range is the
+// GIF's title in brackets, e.g. "[Trump Wow GIF by The Daily Show]".
+export function twitchFragments(text, emotesTag, gifsTag) {
   const chars = Array.from(text);
   const ranges = [];
+  if (config.gifs && gifsTag) {
+    for (const g of gifsTag.split(/,(?=\d+-\d+\|)/)) {
+      const m = /^(\d+)-(\d+)\|([^|]*)\|(.+)$/.exec(g);
+      if (m) ranges.push({ s: +m[1], e: +m[2], gif: { id: m[3], url: m[4] } });
+    }
+  }
   for (const group of (emotesTag || "").split("/")) {
     const [id, pos] = group.split(":");
     if (!pos) continue;
@@ -56,6 +65,12 @@ export function twitchFragments(text, emotesTag) {
   for (const r of ranges) {
     if (r.s < cur) continue;
     if (r.s > cur) out.push({ type: "text", text: chars.slice(cur, r.s).join("") });
+    if (r.gif) {
+      const title = chars.slice(r.s, r.e + 1).join("").replace(/^\[|\]$/g, "");
+      out.push({ type: "gif", src: r.gif.url, name: title, id: r.gif.id });
+      cur = r.e + 1;
+      continue;
+    }
     const base = `https://static-cdn.jtvnw.net/emoticons/v2/${r.id}/default/dark`;
     out.push({
       type: "emote",
@@ -97,7 +112,7 @@ function handlePrivmsg(m) {
   else if (t["msg-id"] === "highlighted-message") { highlight = "highlighted"; note = "Highlighted message"; }
   else if (t["first-msg"] === "1") { highlight = "first"; note = "First time chatting"; }
 
-  const native = twitchFragments(text, t.emotes);
+  const native = twitchFragments(text, t.emotes, t.gifs);
   enqueue(userKey, () =>
     addMessage({
       platform: "twitch",

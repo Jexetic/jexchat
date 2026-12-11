@@ -9,6 +9,7 @@ const statusEl = document.getElementById("status");
 // ---------- look ----------
 document.documentElement.style.setProperty("--font-size", config.size + "px");
 document.documentElement.style.setProperty("--emote-scale", String(config.emoteScale));
+document.documentElement.style.setProperty("--gif-h", config.gifHeight + "px");
 document.body.classList.toggle("hide-twitch-icon", !config.twitchIcon);
 document.body.classList.toggle("hide-kick-icon", !config.kickIcon);
 document.body.classList.toggle("hide-badges", !config.badges);
@@ -100,6 +101,17 @@ export function renderFragments(fragments) {
   let pendingSpace = null;   // whitespace seen right after that stack
 
   for (const f of fragments) {
+    if (f.type === "gif") {
+      const img = el("img", "gif");
+      img.src = f.src;
+      img.alt = img.title = f.name || "GIF";
+      img.decoding = "async";
+      img.onerror = () => img.replaceWith(document.createTextNode(`[${f.name || "GIF"}]`));
+      out.append(img);
+      lastStack = null;
+      pendingSpace = null;
+      continue;
+    }
     if (f.type === "emote") {
       if (f.zw && lastStack) {
         if (pendingSpace) { pendingSpace.remove(); pendingSpace = null; }
@@ -281,6 +293,7 @@ function emoteOnly(frags) {
   const stacks = [];
   for (const f of frags) {
     if (f.type === "text") { if (f.text.trim()) return null; continue; }
+    if (f.type !== "emote") return null;
     if (f.zw && stacks.length) stacks[stacks.length - 1].push(f);
     else stacks.push([f]);
   }

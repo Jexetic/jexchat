@@ -166,3 +166,11 @@ body.show-status #status { display: block; }
 .msg.hl-first { --accent: 255, 105, 180; }
 .msg.hl-highlighted { --accent: 117, 94, 188; }
 .msg.hl-announcement { --accent: 145, 70, 255; }
+
+/* Twitch chat GIFs */
+.gif {
+  display: block; margin: 4px 0 2px;
+  max-height: var(--gif-h, 140px); max-width: 100%; width: auto;
+  border-radius: 6px;
+  filter: drop-shadow(2px 2px 3px rgba(0, 0, 0, .8));
+}

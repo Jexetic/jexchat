@@ -42,7 +42,9 @@ export const config = {
   ignore: new Set(list("ignore")),
   system: bool("system", true),   // subs, gifts, raids, watch streaks…
   replies: bool("replies", true),
-  combo: bool("combo", true),     // collapse repeated emote-only messages into a counter
+  combo: bool("combo", true),
+  gifs: bool("gifs", true),       // Twitch chat GIFs (Tier 2/3 subs)
+  gifHeight: int("gifheight", 140), // max GIF height in px     // collapse repeated emote-only messages into a counter
   sevenTV: bool("7tv", true),
   paints: bool("paints", true),
   stvBadges: bool("7tvbadges", true),
