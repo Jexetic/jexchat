@@ -513,7 +513,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     const b = img.getBoundingClientRect();
     return { w: Math.round(b.width), h: Math.round(b.height) };
   });
-  ok('Very wide emotes shrink to 2:1-emote width, keeping their shape, with no empty space', r.w >= 69 && r.w <= 71 && r.h >= 6 && r.h <= 8, JSON.stringify(r));
+  ok('Very wide emotes shrink to 3:1-emote width, keeping their shape, with no empty space', r.w >= 104 && r.w <= 106 && r.h >= 10 && r.h <= 11, JSON.stringify(r));
   await pg.close();
 
   // 15. Generator round trip
