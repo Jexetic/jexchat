@@ -306,17 +306,14 @@ function spamSig(m) {
   return (m.action ? "/me " : "") + (m.reply ? "@" + String(m.reply.user).toLowerCase() + " " : "") + body;
 }
 function findDuplicate(m, sig) {
+  // Only a repeat of the line right above counts: if anything else was shown
+  // in between (another person, an event), the repeat gets a new line.
   const key = m.userKey || "";
   if (!key) return null;
-  // Only a copy that can still be seen counts: once it has scrolled off the
-  // top (it may still be in the page, clipped), a repeat gets a new line.
-  const top = chat.getBoundingClientRect().top;
-  for (const r of allRows(`.msg[data-user="${CSS.escape(key)}"]:not(.sys):not(.out)`)) {
-    if (r._sig !== sig) continue;
-    if (r.parentElement === chat && r.getBoundingClientRect().bottom <= top + 1) continue;
-    return r;
-  }
-  return null;
+  let last = chat.lastElementChild;
+  while (last && last.classList.contains("out")) last = last.previousElementSibling;
+  if (!last || last.classList.contains("sys") || last.dataset.user !== key || last._sig !== sig) return null;
+  return last;
 }
 function pulseRow(row, id) {
   if (id) row.dataset.ids = ((row.dataset.ids || "") + " " + id).trim();
