@@ -42,8 +42,8 @@ body {
 .in-pop .msg.enter { animation-name: in-pop; animation-timing-function: cubic-bezier(.2, 1.4, .4, 1); }
 @keyframes in-fade { from { opacity: 0; } }
 @keyframes in-slideup { from { opacity: 0; transform: translateY(100%); } }
-@keyframes in-slideleft { from { opacity: 0; transform: translateX(60px); } }
-@keyframes in-slideright { from { opacity: 0; transform: translateX(-60px); } }
+@keyframes in-slideleft { from { transform: translateX(calc(100% + 20px)); } }
+@keyframes in-slideright { from { transform: translateX(calc(-100% - 20px)); } }
 @keyframes in-pop { from { opacity: 0; transform: scale(.6); } }
 
 .msg.out { animation: var(--anim-ms, 300ms) ease-in both; pointer-events: none; }
