@@ -358,6 +358,16 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Other users / other text still add rows', r.others, JSON.stringify(r));
   ok('Deleting a collapsed duplicate removes the row', r.gone, JSON.stringify(r));
   await pg.close();
+  pg = await open('twitch=x&max=40', { width: 400, height: 200 });
+  r = await E(pg, async () => {
+    T.msg(80, 'waiter', 'same old line');
+    for (let i = 0; i < 15; i++) T.msg(200 + i, 'filler' + i, 'filler message ' + i);
+    await T.wait(100);
+    T.msg(80, 'waiter', 'same old line');
+    return T.rows().filter((x) => x.textContent.includes('same old line')).length;
+  });
+  ok('Duplicate of a line scrolled off screen gets a new line', r === 2, String(r));
+  await pg.close();
   pg = await open('twitch=x&dedupe=0');
   r = await E(pg, () => { T.msg(70, 'spammer', 'hi'); T.msg(70, 'spammer', 'hi'); return T.rows().length; });
   ok('dedupe=0 keeps every copy', r === 2, String(r));

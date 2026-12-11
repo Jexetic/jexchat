@@ -308,8 +308,13 @@ function spamSig(m) {
 function findDuplicate(m, sig) {
   const key = m.userKey || "";
   if (!key) return null;
+  // Only a copy that can still be seen counts: once it has scrolled off the
+  // top (it may still be in the page, clipped), a repeat gets a new line.
+  const top = chat.getBoundingClientRect().top;
   for (const r of allRows(`.msg[data-user="${CSS.escape(key)}"]:not(.sys):not(.out)`)) {
-    if (r._sig === sig) return r;
+    if (r._sig !== sig) continue;
+    if (r.parentElement === chat && r.getBoundingClientRect().bottom <= top + 1) continue;
+    return r;
   }
   return null;
 }
