@@ -516,6 +516,19 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Very wide emotes shrink to 3:1-emote width, keeping their shape, with no empty space', r.w >= 104 && r.w <= 106 && r.h >= 10 && r.h <= 11, JSON.stringify(r));
   await pg.close();
 
+  // 14h. Smooth scroll: older messages slide all the way out before they're cut off
+  pg = await open('twitch=x&smooth=1&animspeed=2000&max=40', { width: 300, height: 300 });
+  r = await E(pg, async () => {
+    for (let i = 0; i < 20; i++) T.msg(600 + i, 'f' + i, 'filler line ' + i);
+    await T.wait(2200);
+    T.msg(700, 'tall', 'a much longer message that wraps over several lines so the list has to move up quite a long way when it arrives in the chat');
+    await T.wait(300); // mid-animation
+    const hit = document.elementFromPoint(150, 6);
+    return { topIsMessage: !!hit?.closest('.msg') };
+  });
+  ok('Smooth scroll keeps old lines visible until they leave the top', r.topIsMessage, JSON.stringify(r));
+  await pg.close();
+
   // 15. Generator round trip
   pg = await browser.newPage();
   pg.on('pageerror', (e) => errors.push('setup: ' + e.message));

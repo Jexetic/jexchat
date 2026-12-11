@@ -22,9 +22,14 @@ body {
   padding: 4px 4px 0;
 }
 #pins:empty { padding: 0; }
-#chat {
+/* The box that clips the chat stays still; the list inside it moves (smooth
+   scroll), so messages scroll all the way out of view before they're cut off. */
+#chatbox {
   position: absolute; inset: 0; top: var(--pins-h, 0px); z-index: 1;
   overflow-y: clip; /* older messages go under the pinned events, not over them */
+}
+#chat {
+  position: absolute; inset: 0;
   display: flex; flex-direction: column; justify-content: flex-end;
   padding: 4px; gap: 6px;
   /* emotes hang 0.35em past their line (see .emote-stack margin); leave room so the last one isn't cut off */
