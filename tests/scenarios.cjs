@@ -125,7 +125,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     const reply = T.rows().pop();
     T.feed(`@badges=;color=#00f;display-name=Actor;emotes=;id=act1;room-id=1;user-id=41 :actor!x@x PRIVMSG #chan :\u0001ACTION dances\u0001`);
     const act = T.rows().pop();
-    return { reply: reply.querySelector('.reply')?.textContent, replyText: reply.querySelector('.text')?.textContent, action: act.classList.contains('action') && act.textContent.includes('dances') && !act.textContent.includes('ACTION') };
+    return { reply: reply.querySelector('.reply')?.textContent, replyText: reply.querySelector('.text')?.textContent, action: act.classList.contains('action') && act.innerText.includes('Actor dances') && !act.textContent.includes('ACTION') };
   });
   ok('Reply shows context and strips @mention', r.reply?.includes('question?') && !r.replyText?.startsWith('@orig'), `${r.reply} / ${r.replyText}`);
   ok('/me action', r.action);

@@ -112,7 +112,6 @@ body .msg.out.expire { animation: out-fade var(--anim-ms, 600ms) ease-in both; }
   text-shadow: none;
 }
 .sep { color: var(--name-color, #fff); }
-.action .sep { display: none; }
 
 /* emotes, with zero-width emotes stacked on the emote before them */
 .emote-stack {
