@@ -42,6 +42,40 @@ export function parseIrc(line) {
 // GIFs from Twitch's built-in GIF picker (Tier 2/3 subs) arrive in a "gifs"
 // tag: "start-end|giphyId|url", comma separated. The text in that range is the
 // GIF's title in brackets, e.g. "[Trump Wow GIF by The Daily Show]".
+// Twitch's built-in cheermotes ("Cheer100", "Kappa500" …) in messages that
+// carry bits. Their images live at a fixed address; a channel's own custom
+// cheermotes would need the Twitch API, so they stay as text (as does any
+// prefix whose image fails to load).
+const CHEER_PREFIXES = new Set([
+  "cheer", "doodlecheer", "biblethump", "cheerwhal", "corgo", "uni", "showlove", "party", "seemsgood",
+  "pride", "kappa", "frankerz", "heyguys", "dansgame", "elegiggle", "trihard", "kreygasm", "4head",
+  "swiftrage", "notlikethis", "failfish", "vohiyo", "pjsalt", "mrdestructoid", "bday", "ripcheer", "shamrock",
+]);
+const CHEER_TIERS = [ // lowest bits for each tier, and its colour
+  [10000, "#f43021"], [5000, "#0099fe"], [1000, "#1db2a5"], [100, "#9c3ee8"], [1, "#979797"],
+];
+export function cheerFragments(frags) {
+  const out = [];
+  for (const f of frags) {
+    if (f.type !== "text") { out.push(f); continue; }
+    for (const word of f.text.split(/(\s+)/)) {
+      const m = /^([a-z0-9]+?)(\d+)$/i.exec(word);
+      const bits = m ? +m[2] : 0;
+      if (!m || bits < 1 || !CHEER_PREFIXES.has(m[1].toLowerCase())) {
+        if (word) {
+          const last = out[out.length - 1];
+          if (last && last.type === "text") last.text += word; else out.push({ type: "text", text: word });
+        }
+        continue;
+      }
+      const [tier, color] = CHEER_TIERS.find(([min]) => bits >= min);
+      const base = `https://d3aqoihi2n8ty8.cloudfront.net/actions/${m[1].toLowerCase()}/dark/animated/${tier}`;
+      out.push({ type: "cheer", name: word, bits, color, src: `${base}/1.gif`, srcset: `${base}/1.gif 1x, ${base}/2.gif 2x, ${base}/4.gif 4x` });
+    }
+  }
+  return out;
+}
+
 export function twitchFragments(text, emotesTag, gifsTag) {
   const chars = Array.from(text);
   const ranges = [];
@@ -111,7 +145,8 @@ function handlePrivmsg(m) {
   else if (t["custom-reward-id"] && config.redeems) highlight = "redeem";
   else if (t["first-msg"] === "1") { highlight = "first"; note = "First time chatting"; }
 
-  const native = twitchFragments(text, t.emotes, t.gifs);
+  let native = twitchFragments(text, t.emotes, t.gifs);
+  if (t.bits) native = cheerFragments(native);
   if (reply) {
     // Twitch puts "@name " at the start of replies; the reply line already shows it.
     // Stripped after the emotes are placed, because their positions count it.

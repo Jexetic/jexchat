@@ -125,6 +125,23 @@ export function renderFragments(fragments) {
       pendingSpace = null;
       continue;
     }
+    if (f.type === "cheer") {
+      // Twitch cheermote: the animated gem, then the amount in the tier colour.
+      const c = el("span", "cheer");
+      const img = el("img", "cheer-img");
+      img.src = f.src;
+      img.srcset = f.srcset;
+      img.alt = img.title = f.name;
+      img.decoding = "async";
+      img.onerror = () => c.replaceWith(document.createTextNode(f.name));
+      const amount = el("span", "cheer-bits", String(f.bits));
+      amount.style.color = f.color;
+      c.append(img, amount);
+      out.append(c);
+      lastStack = null;
+      pendingSpace = null;
+      continue;
+    }
     if (f.type === "emote") {
       if (f.zw && lastStack) {
         if (pendingSpace) { pendingSpace.remove(); pendingSpace = null; }

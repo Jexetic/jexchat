@@ -122,6 +122,10 @@ body .msg.out.expire { animation: out-fade var(--anim-ms, 600ms) ease-in both; }
 .emote { height: var(--emote-h); width: auto; max-width: 100%; object-fit: contain; vertical-align: middle; }
 .emote-stack { max-width: 100%; }
 .emote.zw { pointer-events: none; }
+/* Twitch cheermotes: animated gem + amount in the tier colour */
+.cheer { white-space: nowrap; }
+.cheer-img { height: var(--emote-h); width: auto; vertical-align: middle; margin: calc(-0.35em * min(var(--emote-scale), 1)) 1px; }
+.cheer-bits { font-weight: 900; margin-left: 1px; }
 
 /* options */
 body.no-bg .msg:not(.sys):not(.hl) { background: transparent; border-left-color: transparent; }

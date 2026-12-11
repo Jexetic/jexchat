@@ -64,7 +64,7 @@ export function tokenize(fragments, platform, userKey) {
   };
 
   for (const f of fragments) {
-    if (f.type === "gif") { flushPending(); out.push(f); continue; }
+    if (f.type === "gif" || f.type === "cheer") { flushPending(); out.push(f); continue; }
     if (f.type !== "text") { pushEmote({ ...f }); continue; }
     for (const word of f.text.split(/(\s+)/)) {
       if (!word) continue;

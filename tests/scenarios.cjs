@@ -430,6 +430,24 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('A message delivered twice shows once', r.dupId === 1, JSON.stringify(r));
   await pg.close();
 
+  // 14e. Cheermotes
+  pg = await open('twitch=x');
+  r = await E(pg, async () => {
+    T.feed('@badges=;bits=1600;color=#ff0;display-name=Cheery;emotes=;id=ch1;room-id=1;user-id=13 :cheery!x@x PRIVMSG #chan :Cheer100 nice Kappa1500 myCustom5 cheer');
+    const row = T.rows().pop();
+    const cheers = [...row.querySelectorAll('.cheer')].map((c) => ({ src: c.querySelector('img').getAttribute('src'), bits: c.textContent, color: c.querySelector('.cheer-bits').style.color }));
+    const text = row.querySelector('.text').textContent;
+    T.msg(14, 'nobits', 'Cheer100 without bits');
+    const plain = T.rows().pop().querySelectorAll('.cheer').length;
+    await T.wait(1500); // images can't load here, so they fall back to text
+    return { cheers, text, plain, fallback: row.querySelector('.text').textContent };
+  });
+  ok('Cheermotes in a bits message become images with the tier colour',
+    r.cheers.length === 2 && r.cheers[0].src.endsWith('/actions/cheer/dark/animated/100/1.gif') && r.cheers[0].color === 'rgb(156, 62, 232)' && r.cheers[1].src.includes('/kappa/dark/animated/1000/') && r.text.includes('myCustom5') && / cheer$/.test(r.text), JSON.stringify(r));
+  ok('"Cheer100" without bits stays text', r.plain === 0, JSON.stringify(r));
+  ok('A cheermote whose image fails falls back to text', r.fallback.includes('Cheer100') && r.fallback.includes('Kappa1500'), JSON.stringify(r));
+  await pg.close();
+
   // 15. Generator round trip
   pg = await browser.newPage();
   pg.on('pageerror', (e) => errors.push('setup: ' + e.message));
