@@ -2,14 +2,16 @@
 const $ = (id) => document.getElementById(id);
 
 const TEXT = ["twitch", "kick", "kickchatroom", "kickchannel", "kickuser", "ignore"];
-const NUM = { size: 18, emotescale: 1, outline: 3, max: 40, fade: 0, gifheight: 140 };
+const NUM = { size: 18, emotescale: 1, outline: 3, max: 40, fade: 0, gifheight: 140, animspeed: 300 };
+const SELECT = { animin: "none", animout: "none" };
 const BOOL = {
   twitchicon: true, kickicon: true, badges: true, bg: false, shadow: true, replies: true, status: false,
   "7tv": true, personal: true, paints: true, "7tvbadges": true,
   bttv: true, ffz: true, modifiers: true, extbadges: true,
   system: true, shared: true, hidecmds: false, combo: true, gifs: true,
+  smooth: false, combobump: false,
 };
-const LOOK = ["size", "emotescale", "outline", "shadow", "bg", "twitchicon", "kickicon", "badges", "bg", "replies", "7tv", "personal", "paints", "7tvbadges", "bttv", "ffz", "modifiers", "extbadges", "system", "hidecmds", "combo", "gifs", "gifheight"];
+const LOOK = ["size", "emotescale", "outline", "shadow", "bg", "twitchicon", "kickicon", "badges", "bg", "replies", "7tv", "personal", "paints", "7tvbadges", "bttv", "ffz", "modifiers", "extbadges", "system", "hidecmds", "combo", "gifs", "gifheight", "fade", "animin", "animout", "animspeed", "smooth", "combobump"];
 
 const STORE = "jexchat-setup";
 
@@ -22,6 +24,9 @@ function read() {
   for (const [k, def] of Object.entries(NUM)) {
     const v = k === "emotescale" ? Math.round(parseFloat($(k).value) * 100) / 100 : parseInt($(k).value, 10);
     if (Number.isFinite(v) && v !== def) p.set(k, String(v));
+  }
+  for (const [k, def] of Object.entries(SELECT)) {
+    if ($(k).value !== def) p.set(k, $(k).value);
   }
   for (const [k, def] of Object.entries(BOOL)) {
     const v = $(k).checked;
@@ -51,6 +56,7 @@ function update() {
 function apply(saved) {
   for (const k of TEXT) $(k).value = saved.get(k) || "";
   for (const [k, def] of Object.entries(NUM)) $(k).value = saved.get(k) ?? def;
+  for (const [k, def] of Object.entries(SELECT)) $(k).value = saved.get(k) ?? def;
   for (const [k, def] of Object.entries(BOOL)) $(k).checked = saved.has(k) ? saved.get(k) === "1" : def;
 }
 
@@ -59,11 +65,12 @@ function restore() {
   try { saved = new URLSearchParams(localStorage.getItem(STORE) || ""); } catch { return; }
   for (const k of TEXT) if (saved.has(k)) $(k).value = saved.get(k);
   for (const k of Object.keys(NUM)) if (saved.has(k)) $(k).value = saved.get(k);
+  for (const k of Object.keys(SELECT)) if (saved.has(k)) $(k).value = saved.get(k);
   for (const k of Object.keys(BOOL)) if (saved.has(k)) $(k).checked = saved.get(k) === "1";
 }
 
 restore();
-document.querySelectorAll("input:not(#load)").forEach((i) => i.addEventListener("input", update));
+document.querySelectorAll("input:not(#load), select").forEach((i) => i.addEventListener("input", update));
 $("loadbtn").onclick = () => {
   const raw = $("load").value.trim();
   if (!raw) return;

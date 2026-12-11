@@ -15,6 +15,9 @@ document.body.classList.toggle("hide-kick-icon", !config.kickIcon);
 document.body.classList.toggle("hide-badges", !config.badges);
 document.body.classList.toggle("no-bg", !config.background);
 document.body.classList.toggle("show-status", config.status);
+document.documentElement.style.setProperty("--anim-ms", config.animSpeed + "ms");
+if (config.animIn !== "none") document.body.classList.add("in-" + config.animIn);
+if (config.animOut !== "none") document.body.classList.add("out-" + config.animOut);
 
 // Thick outline: text-shadows in a ring around the glyphs, plus a drop shadow.
 {
@@ -211,6 +214,23 @@ export function refreshUser(key) {
 // ---------- rows ----------
 const deletedIds = new Set(); // deletions that arrive before their message renders
 
+// Adds a row at the bottom, with the entry and smooth-scroll animations if they're on.
+function insertRow(row) {
+  if (config.animIn !== "none") {
+    row.classList.add("enter");
+    row.addEventListener("animationend", () => row.classList.remove("enter"), { once: true });
+  }
+  chat.append(row);
+  if (config.smooth && chat.animate) {
+    const gap = parseFloat(getComputedStyle(chat).rowGap) || 0;
+    const h = row.getBoundingClientRect().height + gap;
+    chat.animate(
+      [{ transform: `translateY(${h}px)` }, { transform: "translateY(0)" }],
+      { duration: config.animSpeed, easing: "ease-out", composite: "add" },
+    );
+  }
+}
+
 function trim() {
   while (chat.children.length > config.max) chat.firstElementChild.remove();
 }
@@ -276,7 +296,7 @@ export function addMessage(m) {
   row.append(line);
 
   applyCosmetics(row);
-  chat.append(row);
+  insertRow(row);
   trim();
   scheduleFade(row);
   current = sig ? { ...sig, firstRow: row, row: null, members: new Map([[m.id || row, m.userKey || m.user]]), platforms: new Set([m.platform]) } : null;
@@ -338,9 +358,11 @@ function joinCombo(sig, m) {
 function drawCombo(c) {
   c.icons.replaceChildren(...[...c.platforms].sort().map(platIcon));
   c.count.textContent = "×" + c.members.size;
-  c.count.classList.remove("bump");
-  void c.count.offsetWidth; // restart the pop animation
-  c.count.classList.add("bump");
+  if (config.comboBump) {
+    c.count.classList.remove("bump");
+    void c.count.offsetWidth; // restart the pop animation
+    c.count.classList.add("bump");
+  }
   clearTimeout(c.fadeTimer);
   if (config.fade > 0) c.fadeTimer = setTimeout(() => removeRow(c.row), config.fade * 1000);
 }
@@ -385,7 +407,7 @@ export function addSystem(n) {
     row.append(line);
   }
   applyCosmetics(row);
-  chat.append(row);
+  insertRow(row);
   current = null;
   trim();
   scheduleFade(row);
@@ -401,7 +423,8 @@ const ICONS = {
 export function removeRow(row) {
   if (!row.isConnected || row.classList.contains("out")) return;
   row.classList.add("out");
-  setTimeout(() => row.remove(), 450);
+  if (config.animOut === "none") row.remove();
+  else setTimeout(() => row.remove(), config.animSpeed + 50);
 }
 export function removeById(id) {
   if (!id) return;

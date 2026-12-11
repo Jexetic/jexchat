@@ -55,6 +55,11 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `combo` | 1 | Collapse back-to-back emote-only messages from different people into a combo counter |
 | `gifs` | 1 | Show Twitch chat GIFs |
 | `gifheight` | 140 | Max GIF height in px |
+| `animin` | none | New message animation: `none`, `fade`, `slideup`, `slideleft`, `slideright`, `pop` |
+| `animout` | none | Removed message animation: `none`, `fade`, `slideleft`, `slideright`, `shrink` |
+| `animspeed` | 300 | Animation length in ms |
+| `smooth` | 0 | Older messages glide up when a new one arrives |
+| `combobump` | 0 | Combo counter pops when it goes up |
 | `hidecmds` | 0 | Hide messages starting with `!` |
 | `ignore` | | Comma separated user names to hide |
 | `status` | 0 | Show connection status in the corner |

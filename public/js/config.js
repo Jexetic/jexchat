@@ -16,6 +16,10 @@ const num = (key, def) => {
   const n = parseFloat(p.get(key) ?? "");
   return Number.isFinite(n) && n > 0 ? n : def;
 };
+const pick = (key, options, def) => {
+  const v = (p.get(key) || "").toLowerCase();
+  return options.includes(v) ? v : def;
+};
 const list = (key) =>
   (p.get(key) || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 
@@ -42,9 +46,9 @@ export const config = {
   ignore: new Set(list("ignore")),
   system: bool("system", true),   // subs, gifts, raids, watch streaks…
   replies: bool("replies", true),
-  combo: bool("combo", true),
+  combo: bool("combo", true),     // collapse repeated emote-only messages into a counter
   gifs: bool("gifs", true),       // Twitch chat GIFs (Tier 2/3 subs)
-  gifHeight: int("gifheight", 140), // max GIF height in px     // collapse repeated emote-only messages into a counter
+  gifHeight: int("gifheight", 140), // max GIF height in px
   sevenTV: bool("7tv", true),
   paints: bool("paints", true),
   stvBadges: bool("7tvbadges", true),
@@ -54,6 +58,12 @@ export const config = {
   modifiers: bool("modifiers", true), // BTTV w! h! v! … and FFZ ffzW ffzSpin …
   extBadges: bool("extbadges", true), // BTTV and FFZ badges (Twitch users)
   sharedChat: bool("shared", true), // show messages from Twitch shared chat partners
+  // Animations, all off by default.
+  animIn: pick("animin", ["none", "fade", "slideup", "slideleft", "slideright", "pop"], "none"),
+  animOut: pick("animout", ["none", "fade", "slideleft", "slideright", "shrink"], "none"),
+  animSpeed: Math.min(3000, Math.max(50, int("animspeed", 300))), // ms
+  smooth: bool("smooth", false),        // older messages glide up instead of jumping
+  comboBump: bool("combobump", false),  // combo counter pops when it goes up
   status: bool("status", false),
   demo: bool("demo", false),
 };

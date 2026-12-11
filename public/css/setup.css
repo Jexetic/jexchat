@@ -14,11 +14,11 @@ h2 small, label small { text-transform: none; letter-spacing: 0; font-weight: 40
 @media (max-width: 640px) { .grid, .grid.three { grid-template-columns: 1fr; } }
 label { display: block; font-size: 13px; color: #b9bbc4; font-weight: 600; }
 label.wide { margin-top: 14px; }
-input[type=text], input[type=number] {
+input[type=text], input[type=number], select {
   display: block; width: 100%; margin-top: 5px; padding: 9px 11px; border-radius: 8px;
   font: inherit; font-weight: 400; border: 1px solid #30323b; background: #0f1014; color: #fff;
 }
-input:focus { outline: 2px solid #7c6cff; border-color: transparent; }
+input:focus, select:focus { outline: 2px solid #7c6cff; border-color: transparent; }
 .checks { display: flex; flex-wrap: wrap; gap: 10px 22px; }
 .grid + .checks { margin-top: 16px; }
 .checks label { display: flex; align-items: center; gap: 7px; color: #d6d7dd; font-weight: 500; font-size: 14px; }

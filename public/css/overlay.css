@@ -30,12 +30,31 @@ body {
   overflow-wrap: anywhere;
   text-shadow: var(--text-outline);
   font-weight: 600;
-  transition: opacity .4s ease, transform .4s ease;
 }
 .msg.twitch { border-left-color: var(--twitch); }
 .msg.kick { border-left-color: var(--kick); }
-.msg.out { opacity: 0; transform: translateX(-14px); }
-@keyframes slideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+/* Animations (off unless chosen in the URL). */
+.msg.enter { animation-duration: var(--anim-ms, 300ms); animation-timing-function: ease-out; animation-fill-mode: both; }
+.in-fade .msg.enter { animation-name: in-fade; }
+.in-slideup .msg.enter { animation-name: in-slideup; }
+.in-slideleft .msg.enter { animation-name: in-slideleft; }
+.in-slideright .msg.enter { animation-name: in-slideright; }
+.in-pop .msg.enter { animation-name: in-pop; animation-timing-function: cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes in-fade { from { opacity: 0; } }
+@keyframes in-slideup { from { opacity: 0; transform: translateY(100%); } }
+@keyframes in-slideleft { from { opacity: 0; transform: translateX(60px); } }
+@keyframes in-slideright { from { opacity: 0; transform: translateX(-60px); } }
+@keyframes in-pop { from { opacity: 0; transform: scale(.6); } }
+
+.msg.out { animation: var(--anim-ms, 300ms) ease-in both; pointer-events: none; }
+.out-fade .msg.out { animation-name: out-fade; }
+.out-slideleft .msg.out { animation-name: out-slideleft; }
+.out-slideright .msg.out { animation-name: out-slideright; }
+.out-shrink .msg.out { animation-name: out-shrink; transform-origin: left center; }
+@keyframes out-fade { to { opacity: 0; } }
+@keyframes out-slideleft { to { opacity: 0; transform: translateX(-80px); } }
+@keyframes out-slideright { to { opacity: 0; transform: translateX(80px); } }
+@keyframes out-shrink { to { opacity: 0; transform: scale(.6); } }
 
 .msg.action .text { color: var(--name-color); font-style: italic; }
 

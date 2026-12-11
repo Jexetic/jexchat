@@ -54,6 +54,36 @@
   </section>
 
   <section class="card">
+    <h2>Animations</h2>
+    <div class="grid three">
+      <label>New messages
+        <select id="animin">
+          <option value="none">None</option>
+          <option value="fade">Fade in</option>
+          <option value="slideup">Slide up</option>
+          <option value="slideleft">Slide in from right</option>
+          <option value="slideright">Slide in from left</option>
+          <option value="pop">Pop</option>
+        </select>
+      </label>
+      <label>Removed messages <small>deletes, bans, hide after</small>
+        <select id="animout">
+          <option value="none">None</option>
+          <option value="fade">Fade out</option>
+          <option value="slideleft">Slide out left</option>
+          <option value="slideright">Slide out right</option>
+          <option value="shrink">Shrink</option>
+        </select>
+      </label>
+      <label>Speed (ms) <input type="number" id="animspeed" value="300" min="50" max="3000" step="50"></label>
+    </div>
+    <div class="checks">
+      <label><input type="checkbox" id="smooth"> Smooth scroll</label>
+      <label><input type="checkbox" id="combobump"> Combo counter pop</label>
+    </div>
+  </section>
+
+  <section class="card">
     <h2>7TV</h2>
     <div class="checks">
       <label><input type="checkbox" id="7tv" checked> 7TV emotes</label>
