@@ -10,7 +10,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
 body {
-  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-family: "Lato", "Segoe UI", system-ui, -apple-system, sans-serif;
   font-size: var(--font-size);
   color: var(--text);
 }
@@ -109,7 +109,7 @@ body.show-status #status { display: block; }
 
 /* emote combos */
 /* One line, always: the emote shrinks to fit, the icons, count and label never wrap. */
-.msg.combo { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; font-weight: 800; min-width: 0; }
+.msg.combo { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; font-weight: 900; min-width: 0; }
 .combo-icons, .combo-count, .combo-label { flex: none; white-space: nowrap; }
 .combo-icons { display: inline-flex; gap: 2px; }
 .combo-icons .plat { margin-right: 0; }
