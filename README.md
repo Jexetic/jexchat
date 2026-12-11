@@ -5,7 +5,7 @@ A single chat overlay for **Twitch** and **Kick**, built for OBS browser sources
 ## Features
 
 - **Twitch** chat through anonymous read-only IRC (no login, no keys)
-- **Kick** chat through Kick's public chat WebSocket
+- **Kick** chat through Kick's chat socket, via a small relay on the site (`functions/api/kick/`) because Kick only accepts connections from kick.com
 - **7TV**
   - global, channel and personal emotes
   - zero-width emotes stacked on the emote before them

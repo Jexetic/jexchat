@@ -4,7 +4,17 @@ import { addMessage, addSystem, removeById, removeByUser, clearPlatform, setStat
 import { stv } from "./seventv.js";
 import { enqueue } from "./pipeline.js";
 
-const PUSHER = "wss://ws-us2.pusher.com/app/32cbd69e4b950bf97679?protocol=7&client=js&version=8.4.0&flash=false";
+// Kick moved chat to a Centrifugo socket in Oct 2026. It only accepts kick.com,
+// so the overlay connects through this site's relay (functions/api/kick/).
+const RELAY_WS = location.origin.replace(/^http/, "ws") + "/api/kick/ws";
+const RELAY_TOKEN = "/api/kick/token";
+
+async function guestToken() {
+  const res = await fetch(RELAY_TOKEN, { method: "POST" });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok || !d.token) throw new Error(d.error || `token HTTP ${res.status}`);
+  return d.token;
+}
 
 let subBadges = []; // [{months, src}] sorted by months descending
 
@@ -160,32 +170,67 @@ export async function connectKick() {
   const channels = [`chatrooms.${info.chatroomId}.v2`, `chatroom_${info.chatroomId}`];
   if (info.channelId) channels.push(`channel.${info.channelId}`, `channel_${info.channelId}`);
 
+  if (!/^https?:$/.test(location.protocol)) {
+    setStatus("Kick", "Kick chat needs the overlay to be opened from the website, not a local file.", true);
+    return;
+  }
+
   let attempt = 0;
-  const open = () => {
+  const retry = () => {
+    const wait = Math.min(30000, 1000 * 2 ** attempt++);
+    setStatus("Kick", `disconnected, retrying in ${Math.round(wait / 1000)}s`);
+    setTimeout(open, wait);
+  };
+
+  const open = async () => {
     setStatus("Kick", "connecting…");
-    const ws = new WebSocket(PUSHER);
+    let token;
+    try { token = await guestToken(); }
+    catch (e) { console.warn("[kick] token failed", e.message); retry(); return; }
+
+    const ws = new WebSocket(RELAY_WS);
+    let refreshTimer = null;
+    let nextId = 1;
+    const send = (o) => ws.readyState === 1 && ws.send(JSON.stringify(o));
+    const firstSubId = 2;
+
+    ws.onopen = () => {
+      send({ id: nextId++, connect: { token, name: "js" } });
+      for (const c of channels) send({ id: nextId++, subscribe: { channel: c } });
+    };
     ws.onmessage = (ev) => {
-      let msg;
-      try { msg = JSON.parse(ev.data); } catch { return; }
-      let d = msg.data;
-      if (typeof d === "string") { try { d = JSON.parse(d); } catch { /* keep string */ } }
-      switch (msg.event) {
-        case "pusher:connection_established":
-          for (const c of channels) ws.send(JSON.stringify({ event: "pusher:subscribe", data: { auth: "", channel: c } }));
-          break;
-        case "pusher_internal:subscription_succeeded":
-          if (msg.channel === channels[0]) { attempt = 0; setStatus("Kick", "connected to " + (config.kick || info.chatroomId)); }
-          break;
-        case "pusher:ping": ws.send(JSON.stringify({ event: "pusher:pong", data: {} })); break;
-        case "pusher:error": setStatus("Kick", "error: " + (d?.message || "unknown"), true); break;
-        default: handleEvent(msg.event, d || {});
+      for (const line of String(ev.data).split("\n")) {
+        const text = line.trim();
+        if (!text) continue;
+        if (text === "{}") { ws.send("{}"); continue; } // ping -> pong
+        let msg;
+        try { msg = JSON.parse(text); } catch { continue; }
+
+        if (msg.error) {
+          console.warn("[kick] error", msg.error);
+          if (msg.id === 1) setStatus("Kick", "error: " + (msg.error.message || msg.error.code), true);
+          continue;
+        }
+        if (msg.id === 1 && msg.connect) {
+          // Tokens expire; reconnect with a fresh one shortly before.
+          const ttl = msg.connect.ttl;
+          if (ttl) refreshTimer = setTimeout(() => { attempt = 0; ws.close(); }, Math.max(30, ttl - 60) * 1000);
+          continue;
+        }
+        if (msg.id === firstSubId && msg.subscribe) {
+          attempt = 0;
+          setStatus("Kick", "connected to " + (config.kick || info.chatroomId));
+          continue;
+        }
+        const pub = msg.push?.pub?.data;
+        if (pub?.event) {
+          let d = pub.data;
+          if (typeof d === "string") { try { d = JSON.parse(d); } catch { /* keep string */ } }
+          handleEvent(pub.event, d || {});
+        }
       }
     };
-    ws.onclose = () => {
-      const wait = Math.min(30000, 1000 * 2 ** attempt++);
-      setStatus("Kick", `disconnected, retrying in ${Math.round(wait / 1000)}s`);
-      setTimeout(open, wait);
-    };
+    ws.onclose = () => { clearTimeout(refreshTimer); retry(); };
     ws.onerror = () => ws.close();
   };
   open();
