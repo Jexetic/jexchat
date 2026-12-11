@@ -14,7 +14,7 @@ h2 small, label small { text-transform: none; letter-spacing: 0; font-weight: 40
 @media (max-width: 640px) { .grid, .grid.three { grid-template-columns: 1fr; } }
 label { display: block; font-size: 13px; color: #b9bbc4; font-weight: 600; }
 label.wide { margin-top: 14px; }
-.grid label > small { display: block; margin-top: 5px; }  /* hints sit under the box so the boxes in a row line up */
+.grid label > input + small, .grid label > select + small { display: block; margin-top: 5px; }  /* hints sit under the box so the boxes in a row line up */
 input[type=text], input[type=number], select {
   display: block; width: 100%; margin-top: 5px; padding: 9px 11px; border-radius: 8px;
   font: inherit; font-weight: 400; border: 1px solid #30323b; background: #0f1014; color: #fff;

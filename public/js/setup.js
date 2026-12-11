@@ -20,17 +20,21 @@ const STORE = "jexchat-setup";
 function read() {
   const p = new URLSearchParams();
   for (const k of TEXT) {
+    if (!$(k)) continue; // a field missing from a stale cached page must not break the generator
     const v = $(k).value.trim().replace(/^.*(twitch\.tv|kick\.com)\//i, "").replace(/\/.*$/, "");
     if (v) p.set(k, k === "ignore" || k === "censorwords" ? $(k).value.replace(/\s+/g, "") : (k === "twitch" || k === "kick") ? v.toLowerCase() : v);
   }
   for (const [k, def] of Object.entries(NUM)) {
+    if (!$(k)) continue;
     const v = k === "emotescale" ? Math.round(parseFloat($(k).value) * 100) / 100 : parseInt($(k).value, 10);
     if (Number.isFinite(v) && v !== def) p.set(k, String(v));
   }
   for (const [k, def] of Object.entries(SELECT)) {
+    if (!$(k)) continue;
     if ($(k).value !== def) p.set(k, $(k).value);
   }
   for (const [k, def] of Object.entries(BOOL)) {
+    if (!$(k)) continue;
     const v = $(k).checked;
     if (v !== def) p.set(k, v ? "1" : "0");
   }
@@ -55,10 +59,10 @@ function update() {
 }
 
 function apply(saved) {
-  for (const k of TEXT) $(k).value = saved.get(k) || "";
-  for (const [k, def] of Object.entries(NUM)) $(k).value = saved.get(k) ?? def;
-  for (const [k, def] of Object.entries(SELECT)) $(k).value = saved.get(k) ?? def;
-  for (const [k, def] of Object.entries(BOOL)) $(k).checked = saved.has(k) ? saved.get(k) === "1" : def;
+  for (const k of TEXT) if ($(k)) $(k).value = saved.get(k) || "";
+  for (const [k, def] of Object.entries(NUM)) if ($(k)) $(k).value = saved.get(k) ?? def;
+  for (const [k, def] of Object.entries(SELECT)) if ($(k)) $(k).value = saved.get(k) ?? def;
+  for (const [k, def] of Object.entries(BOOL)) if ($(k)) $(k).checked = saved.has(k) ? saved.get(k) === "1" : def;
 }
 
 // The form always starts from the defaults: nothing is remembered between visits.
