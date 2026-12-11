@@ -218,6 +218,10 @@ export function addMessage(m) {
     if (first && first.type === "text" && first.text.trimStart().startsWith("!")) return;
   }
 
+  // Emote-only messages may join a combo instead of getting their own row.
+  const sig = config.combo && !m.action && !m.reply ? emoteOnly(stv.tokenize(m.fragments, m.platform, m.userKey)) : null;
+  if (sig && joinCombo(sig, m)) return;
+
   const row = el("div", `msg ${m.platform}`);
   if (m.action) row.classList.add("action");
   if (m.highlight) row.classList.add("hl", "hl-" + m.highlight);
@@ -245,6 +249,81 @@ export function addMessage(m) {
   chat.append(row);
   trim();
   scheduleFade(row);
+  current = sig ? { ...sig, firstRow: row, row: null, members: new Map([[m.id || row, m.userKey || m.user]]), platforms: new Set([m.platform]) } : null;
+}
+
+// ---------- emote combos ----------
+// When several people send the same emote-only message back to back, the
+// messages collapse into one row with a counter.
+let current = null;           // the combo that can still grow
+const combos = new Set();     // combo rows still on screen (for removals)
+
+// "KEKW", "KEKW KEKW" or an emote with zero-width emotes on it -> signature.
+function emoteOnly(frags) {
+  const stacks = [];
+  for (const f of frags) {
+    if (f.type === "text") { if (f.text.trim()) return null; continue; }
+    if (f.zw && stacks.length) stacks[stacks.length - 1].push(f);
+    else stacks.push([f]);
+  }
+  if (!stacks.length) return null;
+  const key = (st) => st.map((f) => f.src).join("|");
+  const k = key(stacks[0]);
+  if (!stacks.every((st) => key(st) === k)) return null;
+  return { key: k, stack: stacks[0] };
+}
+
+function joinCombo(sig, m) {
+  const c = current;
+  if (!c || c.key !== sig.key) return false;
+  const tail = c.row || c.firstRow;
+  if (!tail.isConnected || chat.lastElementChild !== tail || tail.classList.contains("out")) return false;
+
+  const who = m.userKey || m.user;
+  if ([...c.members.values()].includes(who)) {
+    // Same person again: no new row, but it doesn't count toward the combo.
+    if (c.row) return true;
+    return false;
+  }
+  c.members.set(m.id || Symbol(), who);
+  c.platforms.add(m.platform);
+
+  if (!c.row) {
+    c.row = el("div", "msg combo");
+    c.row.dataset.id = "";
+    c.row.dataset.user = "";
+    c.icons = el("span", "combo-icons");
+    const em = el("span", "combo-emote");
+    em.append(renderFragments(c.stack));
+    c.count = el("span", "combo-count");
+    c.row.append(c.icons, em, c.count, el("span", "combo-label", "combo"));
+    c.firstRow.replaceWith(c.row);
+    combos.add(c);
+  }
+  drawCombo(c);
+  return true;
+}
+
+function drawCombo(c) {
+  c.icons.replaceChildren(...[...c.platforms].sort().map(platIcon));
+  c.count.textContent = "×" + c.members.size;
+  c.count.classList.remove("bump");
+  void c.count.offsetWidth; // restart the pop animation
+  c.count.classList.add("bump");
+  clearTimeout(c.fadeTimer);
+  if (config.fade > 0) c.fadeTimer = setTimeout(() => removeRow(c.row), config.fade * 1000);
+}
+
+// Drops members (deleted messages, timeouts, bans) from combos on screen.
+function pruneCombos(test) {
+  for (const c of combos) {
+    if (!c.row.isConnected) { combos.delete(c); continue; }
+    let changed = false;
+    for (const [id, who] of c.members) if (test(id, who)) { c.members.delete(id); changed = true; }
+    if (!changed) continue;
+    if (c.members.size === 0) { removeRow(c.row); combos.delete(c); if (current === c) current = null; }
+    else drawCombo(c);
+  }
 }
 
 /**
@@ -276,6 +355,7 @@ export function addSystem(n) {
   }
   applyCosmetics(row);
   chat.append(row);
+  current = null;
   trim();
   scheduleFade(row);
 }
@@ -297,10 +377,16 @@ export function removeById(id) {
   deletedIds.add(id);
   if (deletedIds.size > 500) deletedIds.delete(deletedIds.values().next().value);
   chat.querySelectorAll(`.msg[data-id="${CSS.escape(id)}"]`).forEach(removeRow);
+  pruneCombos((mid) => mid === id);
 }
 export function removeByUser(key) {
   chat.querySelectorAll(`.msg[data-user="${CSS.escape(key)}"]:not(.sys)`).forEach(removeRow);
+  pruneCombos((_, who) => who === key);
 }
 export function clearPlatform(p) {
   chat.querySelectorAll(`.msg.${p}`).forEach(removeRow);
+  for (const c of combos) {
+    if (!c.platforms.has(p)) continue;
+    pruneCombos((id, who) => String(who).startsWith(p + ":"));
+  }
 }

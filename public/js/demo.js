@@ -8,11 +8,16 @@ const FEELSDANK = "01GCVYQFF00002V2TK95VWTGZJ"; // FeelsDankMan
 const STEER = "01FHPDFPMG000DWASEV07BSCYM";     // SteerR (zero-width)
 const GACHI = "01FAKVAFMR0002EV4FV3363QF2";     // gachiGASM
 
-const tw = (id, user, color, badges, text, extra = "") =>
-  `@badges=${badges};color=${color};display-name=${user};emotes=;id=demo-${id};user-id=${id}${extra} :${user.toLowerCase()}!x@x PRIVMSG #demo :${text}`;
+const tw = (id, user, color, badges, text, extra = "", emotes = "") =>
+  `@badges=${badges};color=${color};display-name=${user};emotes=${emotes};id=demo-${id}-${n};user-id=${id}${extra} :${user.toLowerCase()}!x@x PRIVMSG #demo :${text}`;
+const kappa = (id, user, color) => tw(id, user, color, "", "Kappa", "", "25:0-4");
 
 let n = 0;
 const script = [
+  () => feedTwitchLine(kappa(9201, "ComboOne", "#FF7F50")),
+  () => feedTwitchLine(kappa(9202, "ComboTwo", "#7FFFD4")),
+  () => feedTwitchLine(kappa(9203, "ComboThree", "#DDA0DD")),
+  () => feedTwitchLine(kappa(9204, "ComboFour", "#F0E68C")),
   () => feedTwitchLine(tw(9001, "PixelPanda", "#1E90FF", "subscriber/0,premium/1", "that clutch was insane FeelsDankMan SteerR")),
   () => feedKickEvent("App\\Events\\ChatMessageEvent", {
     id: "demo-k" + n, content: "hello from kick! [emote:37226:KEKW]",
@@ -43,6 +48,6 @@ export async function startDemo() {
     stv.demoUser("twitch:9002", null, null, demoEmotes),
   ]);
   const tick = () => { script[n % script.length](); n++; };
-  for (let i = 0; i < 5; i++) tick();
+  for (let i = 0; i < 9; i++) tick();
   setInterval(tick, 2200);
 }

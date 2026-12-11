@@ -42,6 +42,7 @@ export const config = {
   ignore: new Set(list("ignore")),
   system: bool("system", true),   // subs, gifts, raids, watch streaks…
   replies: bool("replies", true),
+  combo: bool("combo", true),     // collapse repeated emote-only messages into a counter
   sevenTV: bool("7tv", true),
   paints: bool("paints", true),
   stvBadges: bool("7tvbadges", true),

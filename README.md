@@ -16,6 +16,7 @@ A single chat overlay for **Twitch** and **Kick**, built for OBS browser sources
 - **Kick badges**, with the channel's custom subscriber badges as images
 - **System messages**: subs, resubs, gifted subs, raids and hosts, watch streaks, announcements, bits, Kick gifts and redemptions
 - **Moderation**: messages are removed when deleted, and all of a user's messages are removed on a timeout or ban, on both platforms
+- **Emote combos**: when several people send the same emote-only message in a row, they collapse into one "KEKW ×5 combo" row
 - Replies, first-time chatters, highlighted messages and Twitch shared chat
 
 ## Use it
@@ -45,6 +46,7 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `7tv`, `personal`, `paints`, `7tvbadges` | 1 | 7TV features |
 | `system` | 1 | Subs, gifts, raids, watch streaks… |
 | `shared` | 1 | Show Twitch shared chat messages |
+| `combo` | 1 | Collapse back-to-back emote-only messages from different people into a combo counter |
 | `hidecmds` | 0 | Hide messages starting with `!` |
 | `ignore` | | Comma separated user names to hide |
 | `status` | 0 | Show connection status in the corner |

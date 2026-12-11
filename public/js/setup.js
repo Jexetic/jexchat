@@ -6,9 +6,9 @@ const NUM = { size: 18, emotescale: 1, outline: 3, max: 40, fade: 0 };
 const BOOL = {
   twitchicon: true, kickicon: true, badges: true, bg: false, shadow: true, replies: true, status: false,
   "7tv": true, personal: true, paints: true, "7tvbadges": true,
-  system: true, shared: true, hidecmds: false,
+  system: true, shared: true, hidecmds: false, combo: true,
 };
-const LOOK = ["size", "emotescale", "outline", "shadow", "bg", "twitchicon", "kickicon", "badges", "bg", "replies", "7tv", "personal", "paints", "7tvbadges", "system", "hidecmds"];
+const LOOK = ["size", "emotescale", "outline", "shadow", "bg", "twitchicon", "kickicon", "badges", "bg", "replies", "7tv", "personal", "paints", "7tvbadges", "system", "hidecmds", "combo"];
 
 const STORE = "jexchat-setup";
 
