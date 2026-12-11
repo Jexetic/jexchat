@@ -32,4 +32,10 @@ export function cleanText(text) {
   return text;
 }
 
+// Usernames only get the swear filter (a name can't hold a link).
+export function cleanName(name) {
+  if (!name || !config.censor) return name;
+  return name.replace(SWEAR, (w) => (ALLOW.has(w.toLowerCase()) ? w : "*".repeat([...w].length)));
+}
+
 export const filtersOn = () => config.hideLinks || config.censor;

@@ -127,7 +127,7 @@ function handlePrivmsg(m) {
 
   let text = m.params[1] || "";
   let action = false;
-  const am = /^\u0001ACTION (.*)\u0001$/.exec(text);
+  const am = /^\u0001ACTION (.*?)\u0001?$/s.exec(text); // some clients leave off the closing \u0001
   if (am) { text = am[1]; action = true; }
 
   const login = m.prefix.split("!")[0];
@@ -180,8 +180,11 @@ const massGifts = new Set(); // community gift ids of multi-gifts already shown
 function handleUsernotice(m) {
   const t = m.tags;
   let kind = t["msg-id"] || "notice";
+  // Shared chat: subs, raids, announcements etc. from a partner channel are
+  // left out; only this channel's events are shown (partner chat still is).
+  if (t["source-room-id"] && t["source-room-id"] !== t["room-id"]) return;
   if (kind === "sharedchatnotice") {
-    if (!config.sharedChat) return;
+    if (!t["source-room-id"]) return; // can't tell whose it is
     kind = t["source-msg-id"] || kind;
   }
   const userKey = t["user-id"] ? "twitch:" + t["user-id"] : "";
@@ -213,6 +216,7 @@ function handleUsernotice(m) {
         badges: allBadges(t),
         fragments: twitchFragments(text, t.emotes),
         highlight: "announcement",
+        accent: ({ BLUE: "blue", GREEN: "green", ORANGE: "orange", PURPLE: "purple" })[t["msg-param-color"]] || "",
         note: "Announcement",
       })
     );

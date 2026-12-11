@@ -202,6 +202,11 @@ body.show-status #status { display: block; }
 .msg.hl-highlighted { --accent: 117, 94, 188; }
 .msg.hl-redeem { --accent: 0, 200, 220; }
 .msg.hl-announcement { --accent: 145, 70, 255; }
+/* announcement colour picked by the mod */
+.msg.hl-announcement.accent-blue { --accent: 0, 160, 255; }
+.msg.hl-announcement.accent-green { --accent: 0, 200, 120; }
+.msg.hl-announcement.accent-orange { --accent: 255, 150, 0; }
+.msg.hl-announcement.accent-purple { --accent: 145, 70, 255; }
 
 /* Twitch chat GIFs */
 .gif {

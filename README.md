@@ -53,7 +53,7 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `modifiers` | 1 | BTTV and FFZ emote modifiers |
 | `extbadges` | 1 | BTTV and FFZ badges |
 | `system` | 1 | Subs, gifts, raids, watch streaks… |
-| `shared` | 1 | Show Twitch shared chat messages |
+| `shared` | 1 | Show Twitch shared chat messages (chat only; partner channels' subs, raids and other events are never shown) |
 | `combo` | 1 | Collapse back-to-back emote-only messages from different people into a combo counter |
 | `dedupe` | 1 | When someone sends the same message twice in a row with nothing in between, pulse the existing line instead of adding another |
 | `gifs` | 1 | Show Twitch chat GIFs |

@@ -448,6 +448,37 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('A cheermote whose image fails falls back to text', r.fallback.includes('Cheer100') && r.fallback.includes('Kappa1500'), JSON.stringify(r));
   await pg.close();
 
+  // 14f. Second round of edge cases
+  pg = await open('twitch=x&kick=y&censor=1');
+  r = await E(pg, () => {
+    T.feed('@badges=;color=#00f;display-name=Half;emotes=;id=ha1;room-id=1;user-id=80 :half!x@x PRIVMSG #chan :\u0001ACTION waves');
+    const half = T.rows().pop();
+    const n = document.querySelectorAll('.msg.sys').length;
+    T.feed('@badges=;color=;display-name=PSub;emotes=;id=sh2;login=psub;msg-id=sharedchatnotice;source-msg-id=sub;source-room-id=999;msg-param-sub-plan=1000;system-msg=PSub\\ssubscribed.;room-id=1;user-id=78 :tmi.twitch.tv USERNOTICE #chan');
+    T.feed('@badges=;color=;display-name=PRaid;emotes=;id=sh3;login=praid;msg-id=raid;source-msg-id=raid;source-room-id=999;system-msg=5\\sraiders;room-id=1;user-id=79 :tmi.twitch.tv USERNOTICE #chan');
+    T.feed('@badges=;color=;display-name=Mine;emotes=;id=sh4;login=mine;msg-id=sub;source-msg-id=sub;source-room-id=1;msg-param-sub-plan=1000;system-msg=Mine\\ssubscribed.;room-id=1;user-id=81 :tmi.twitch.tv USERNOTICE #chan');
+    T.feed('@badges=;color=#f0f;display-name=Partner;emotes=;id=sh1;room-id=1;source-room-id=999;user-id=77 :partner!x@x PRIVMSG #chan :partner chat');
+    const shared = { added: document.querySelectorAll('.msg.sys').length - n, mine: [...document.querySelectorAll('.msg.sys')].some((x) => x.textContent.includes('Mine subscribed')), partnerChat: T.texts().some((x) => x.includes('partner chat')) };
+    T.feed('@badges=;color=;display-name=Mod;emotes=;id=an1;login=mod;msg-id=announcement;msg-param-color=GREEN;room-id=1;user-id=103 :tmi.twitch.tv USERNOTICE #chan :Big news');
+    const ann = getComputedStyle(T.rows().pop()).getPropertyValue('--accent').trim();
+    T.kick('App\\Events\\StreamHostEvent', { host_username: 'kh', number_viewers: 0 });
+    T.kick('App\\Events\\StreamHostEvent', { host_username: 'kh2', number_viewers: 1 });
+    T.kick('App\\Events\\KicksGifted', { sender: { username: 'kk' }, gift: { amount: 1, name: 'Hype' } });
+    const kick = [...document.querySelectorAll('.msg.sys')].slice(-3).map((x) => x.textContent);
+    T.msg(95, 'Shithead_99', 'my name has a swear');
+    return { half: half.innerText, shared, ann, kick, name: T.rows().pop().querySelector('.name').textContent };
+  });
+  ok('/me without the closing marker is still /me', r.half === 'Half waves', JSON.stringify(r));
+  ok('Shared chat: partner events hidden, own events and partner chat shown', r.shared.added === 1 && r.shared.mine && r.shared.partnerChat, JSON.stringify(r.shared));
+  ok('Announcement uses the colour the mod picked', r.ann === '0, 200, 120', r.ann);
+  ok('Kick host and Kicks wording', r.kick[0].endsWith('kh is hosting!') && r.kick[1].endsWith('kh2 is hosting with 1 viewer!') && r.kick[2].includes('sent 1 Kick (Hype)'), JSON.stringify(r.kick));
+  ok('Swear filter covers usernames', r.name === '********_99', r.name);
+  await pg.close();
+  pg = await open('twitch=x');
+  r = await E(pg, () => { T.msg(95, 'Shithead_99', 'x'); return T.rows().pop().querySelector('.name').textContent; });
+  ok('Usernames untouched with the filter off', r === 'Shithead_99', r);
+  await pg.close();
+
   // 15. Generator round trip
   pg = await browser.newPage();
   pg.on('pageerror', (e) => errors.push('setup: ' + e.message));

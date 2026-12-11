@@ -2,7 +2,7 @@
 import { config } from "./config.js";
 import { stv } from "./seventv.js";
 import { tokenize } from "./tokenize.js";
-import { cleanText } from "./filter.js";
+import { cleanText, cleanName } from "./filter.js";
 import { pronounsFor } from "./pronouns.js";
 
 const chat = document.getElementById("chat");
@@ -365,7 +365,7 @@ function nameLine(m, cls) {
       else pr.remove();
     });
   }
-  const name = el("span", "name", m.user);
+  const name = el("span", "name", cleanName(m.user));
   line.append(name);
   return line;
 }
@@ -406,6 +406,7 @@ export function addMessage(m) {
   const row = el("div", `msg ${m.platform}`);
   if (m.action) row.classList.add("action");
   if (m.highlight) row.classList.add("hl", "hl-" + m.highlight);
+  if (m.accent) row.classList.add("accent-" + m.accent);
   row.dataset.id = m.id || "";
   row.dataset.user = m.userKey || "";
   row._sig = spam;

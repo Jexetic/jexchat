@@ -141,7 +141,11 @@ function handleEvent(event, d) {
       break;
     }
     case "App\\Events\\StreamHostEvent":
-      sys("raid", `${d.host_username} is hosting with ${d.number_viewers ?? 0} viewers!` + (d.optional_message ? ` "${d.optional_message}"` : ""));
+      {
+        const v = +d.number_viewers || 0;
+        sys("raid", (v > 0 ? `${d.host_username} is hosting with ${v} viewer${v === 1 ? "" : "s"}!` : `${d.host_username} is hosting!`) +
+          (d.optional_message ? ` "${d.optional_message}"` : ""));
+      }
       break;
     case "App\\Events\\RewardRedeemedEvent":
       sys("redeem", `${d.username || "Someone"} redeemed ${d.reward_title}` + (d.user_input ? `: ${d.user_input}` : ""));
@@ -149,7 +153,8 @@ function handleEvent(event, d) {
     case "KicksGifted":
     case "App\\Events\\KicksGifted": {
       const who = d.sender?.username || "Someone";
-      const amt = d.gift?.amount ? `${d.gift.amount} Kicks` : "Kicks";
+      const n = +d.gift?.amount || 0;
+      const amt = n ? `${n} Kick${n === 1 ? "" : "s"}` : "Kicks";
       sys("kicks", `${who} sent ${amt}${d.gift?.name ? " (" + d.gift.name + ")" : ""}` + (d.message ? `: ${d.message}` : ""));
       break;
     }
