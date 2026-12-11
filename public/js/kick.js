@@ -56,25 +56,32 @@ export function kickFragments(content) {
   return out;
 }
 
-const PILL = {
-  broadcaster: "Host", moderator: "Mod", vip: "VIP", og: "OG", founder: "Founder",
-  verified: "✓", staff: "Staff", sub_gifter: "Gifter", trainwreckstv: "TW", sidekick: "Sidekick",
-};
+// Kick's own role badge art (copied from kick.com), served from /img/kick/.
+const ROLE_ICONS = new Set(["broadcaster", "moderator", "vip", "og", "founder", "verified", "staff", "sub_gifter", "sidekick", "subscriber"]);
+// Same order kick.com uses for these.
+const ROLE_ORDER = { trainwreckstv: 0, staff: 1, bot: 2, broadcaster: 3, moderator: 4, vip: 5, og: 6, subscriber: 7, founder: 8, sub_gifter: 9, sidekick: 10, verified: 11 };
+const ROLE_TITLE = { broadcaster: "Broadcaster", moderator: "Moderator", vip: "VIP", og: "OG", founder: "Founder", verified: "Verified", staff: "Staff", sub_gifter: "Sub Gifter", sidekick: "Sidekick" };
+const PILL = { trainwreckstv: "TW", bot: "Bot" };
 
 function kickBadges(list, v2) {
-  // Newer Kick messages carry badge images (badges_v2); use them when present.
-  if (v2?.length) {
-    return v2
-      .filter((b) => b.image_url)
-      .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
-      .map((b) => ({ src: b.image_url, title: b.name }));
-  }
+  // badges_v2 only carries Kick's global badges (levels, event badges).
+  // Channel roles and sub badges still come in the older "badges" list, so show both.
   const out = [];
-  for (const b of list || []) {
+  const v2Names = new Set();
+  for (const b of [...(v2 || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))) {
+    if (!b.image_url) continue;
+    v2Names.add(String(b.name || "").toLowerCase());
+    out.push({ src: b.image_url, title: b.name });
+  }
+  const roles = [...(list || [])].sort((a, b) => (ROLE_ORDER[a.type] ?? 99) - (ROLE_ORDER[b.type] ?? 99));
+  for (const b of roles) {
+    if (v2Names.has(String(b.type).toLowerCase())) continue;
     if (b.type === "subscriber") {
       const months = b.count || 1;
       const img = subBadges.find((s) => s.months <= months) || subBadges[subBadges.length - 1];
-      out.push(img ? { src: img.src, title: `${months}-month subscriber` } : { label: "Sub", cls: "subscriber" });
+      out.push({ src: img?.src || "/img/kick/subscriber.svg", title: `${months}-month subscriber` });
+    } else if (ROLE_ICONS.has(b.type)) {
+      out.push({ src: `/img/kick/${b.type}.svg`, title: ROLE_TITLE[b.type] || b.text || b.type });
     } else if (PILL[b.type]) {
       out.push({ label: PILL[b.type], cls: b.type });
     }
