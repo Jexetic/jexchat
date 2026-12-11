@@ -104,6 +104,29 @@ function handleChat(d) {
       ? { user: d.metadata.original_sender.username, text: d.metadata.original_message?.content?.replace(/\[emote:\d+:([^\]]*)\]/g, "$1") || "" }
       : null;
   const native = kickFragments(d.content || "");
+  if (d.type === "celebration") {
+    // A viewer sharing their resub: Kick sends it as a chat line holding just "🎉"
+    // (or what they typed). Show it as a resub event, like Twitch.
+    const c = d.metadata?.celebration || {};
+    const months = +c.total_months || 0;
+    const who = s.username || "Someone";
+    const typed = (d.content || "").trim() && (d.content || "").trim() !== "🎉";
+    enqueue(userKey, () =>
+      addSystem({
+        platform: "kick",
+        kind: "resub",
+        id: d.id,
+        userKey,
+        text: months > 1 ? `${who} resubscribed for ${months} months!` : `${who} subscribed!`,
+        user: who,
+        login: s.slug || s.username,
+        color: ident.color,
+        badges: kickBadges(ident.badges, ident.badges_v2),
+        fragments: typed ? native : [],
+      })
+    );
+    return;
+  }
   enqueue(userKey, () =>
     addMessage({
       platform: "kick",
@@ -125,21 +148,28 @@ function sys(kind, text, extra = {}) {
 
 function handleEvent(event, d) {
   switch (event) {
+    case "ChatMessageEvent":
     case "App\\Events\\ChatMessageEvent": handleChat(d); break;
+    case "MessageDeletedEvent":
     case "App\\Events\\MessageDeletedEvent": removeById(d?.message?.id); break;
+    case "UserBannedEvent":
     case "App\\Events\\UserBannedEvent": // bans and timeouts
       if (d?.user?.id) removeByUser("kick:" + d.user.id);
       break;
+    case "ChatroomClearEvent":
     case "App\\Events\\ChatroomClearEvent": clearPlatform("kick"); break;
+    case "SubscriptionEvent":
     case "App\\Events\\SubscriptionEvent":
       sys("sub", d.months > 1 ? `${d.username} subscribed for ${d.months} months!` : `${d.username} just subscribed!`);
       break;
+    case "GiftedSubscriptionsEvent": // Kick now sends these without the App\\Events\\ prefix
     case "App\\Events\\GiftedSubscriptionsEvent": {
       const n = d.gifted_usernames?.length || 1;
       sys("subgift", `${d.gifter_username || "Anonymous"} gifted ${n} sub${n === 1 ? "" : "s"}!` +
-        (d.gifter_total ? ` They've gifted ${d.gifter_total} in the channel.` : ""));
+        (+d.gifter_total > n ? ` They've gifted ${d.gifter_total} in the channel.` : ""));
       break;
     }
+    case "StreamHostEvent":
     case "App\\Events\\StreamHostEvent":
       {
         const v = +d.number_viewers || 0;

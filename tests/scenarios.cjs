@@ -616,6 +616,27 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Kick redeems with text show, plain redeems do not', r.length === 2 && r.some((t) => t.includes('loud redeemed TTS: hello there')) && r.some((t) => t.includes('old redeemed Song: play it')) && !r.some((t) => t.includes('quiet')), JSON.stringify(r));
   await pg.close();
 
+  // Real Kick payloads (Dec 2026): unprefixed gift event, shared resub "celebration" chat lines.
+  pg = await open('demo=0');
+  r = await E(pg, async () => {
+    T.kick('GiftedSubscriptionsEvent', { chatroom_id: 1, gifted_usernames: ['a', 'b', 'c', 'd', 'e'], gifter_username: 'joey', gifted_total: 5, gifter_total: 15 });
+    T.kick('GiftedSubscriptionsEvent', { chatroom_id: 1, gifted_usernames: ['julit'], gifter_username: 'kev', gifted_total: 1, gifter_total: 1 });
+    const cel = (id, name, content, months) => T.kick('App\\Events\\ChatMessageEvent', { id, content, type: 'celebration', sender: { id: 77, username: name, slug: name.toLowerCase(), identity: { color: '#E9113C', badges: [{ type: 'subscriber', text: 'Subscriber', count: months }], badges_v2: [] } }, metadata: { celebration: { type: 'subscription_renewed', total_months: months } } });
+    cel('c1', 'LaNebulaa', '🎉', 36);
+    cel('c2', 'snow', 'Josh deserves gold stars [emote:37226:KEKW]', 9);
+    await T.wait(50);
+    const sys = [...document.querySelectorAll('#chat .sys, #pins .sys')];
+    return {
+      texts: sys.map((n) => n.textContent.replace(/\s+/g, ' ').trim()),
+      plain: T.rows().filter((r) => !r.classList.contains('sys')).length,
+    };
+  });
+  ok('Kick gift subs (unprefixed event) show, total only when it adds something',
+    r.texts.some((t) => t.includes("joey gifted 5 subs! They've gifted 15 in the channel.")) && r.texts.some((t) => t.includes('kev gifted 1 sub!') && !t.includes("They've")), JSON.stringify(r.texts));
+  ok('Kick shared resubs show as resub events, typed message kept',
+    r.plain === 0 && r.texts.some((t) => t.includes('LaNebulaa resubscribed for 36 months!') && !t.includes('🎉')) && r.texts.some((t) => t.includes('snow resubscribed for 9 months!') && t.includes('Josh deserves gold stars')), JSON.stringify(r));
+  await pg.close();
+
   // Twemoji: emoji become images with Twemoji's file names; text-style symbols stay text.
   pg = await open('demo=0');
   r = await E(pg, () => {
