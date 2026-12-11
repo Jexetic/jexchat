@@ -566,7 +566,7 @@ export function removeRow(row, expired = false) {
   row.classList.add("out");
   if (expired) row.classList.add("expire");
   if (!expired) row.remove();
-  else setTimeout(() => row.remove(), config.animSpeed + 50);
+  else setTimeout(() => row.remove(), 650); // the fade in overlay.css lasts 600ms, whatever animspeed is
 }
 export function removeById(id) {
   if (!id) return;

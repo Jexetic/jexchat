@@ -63,7 +63,7 @@ body {
 
 .msg.out { pointer-events: none; }
 @keyframes out-fade { to { opacity: 0; } }
-.msg.out.expire { animation: out-fade var(--anim-ms, 600ms) ease-in both; }
+.msg.out.expire { animation: out-fade 600ms ease-in both; } /* fixed: animspeed is for new messages only */
 
 .msg.action .text { color: var(--name-color); font-style: italic; }
 

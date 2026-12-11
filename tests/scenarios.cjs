@@ -279,6 +279,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   await pg.close();
 
   // 12. Animations
+  let pg2;
   pg = await open('animin=slideleft&animout=fade&smooth=1');
   r = await E(pg, async () => {
     T.msg(130, 'anim', 'hello');
@@ -294,6 +295,17 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Slide-in plays then clears', r.enter === 'in-slideleft' && !r.after, JSON.stringify(r));
   ok('Smooth scroll animates the list', r.chatAnims >= 1);
   ok('Deleted messages vanish at once, even with an old animout in the URL', r.goneAtOnce);
+  pg2 = await open('demo=0&fade=1&animspeed=2000');
+  r = await E(pg2, async () => {
+    T.msg(1, 'old', 'bye');
+    const row = T.rows().pop();
+    await T.wait(1150);
+    const dur = row.classList.contains('expire') ? getComputedStyle(row).animationDuration : 'not fading';
+    await T.wait(700);
+    return { dur, gone: !row.isConnected };
+  });
+  ok('Hide-after fade is always 600ms, whatever animspeed is', r.dur === '0.6s' && r.gone, JSON.stringify(r));
+  await pg2.close();
   await pg.close();
   pg = await open();
   r = await E(pg, async () => {
