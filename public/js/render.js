@@ -39,10 +39,14 @@ if (config.animOut !== "none") document.body.classList.add("out-" + config.animO
 
 // ---------- status ----------
 const status = {};
+const failing = new Set();
 export function setStatus(platform, text, isError = false) {
   status[platform] = text;
   statusEl.textContent = Object.entries(status).map(([p, t]) => `${p}: ${t}`).join("  ·  ");
-  if (isError) document.body.classList.add("show-status");
+  // Errors show even when the status bar is off, and hide again once that platform recovers.
+  if (isError) failing.add(platform);
+  else if (/^connected/.test(text)) failing.delete(platform);
+  document.body.classList.toggle("show-status", config.status || failing.size > 0);
   console.log(`[overlay] ${platform}: ${text}`);
 }
 

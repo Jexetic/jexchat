@@ -184,8 +184,11 @@ export function connectTwitch(channel) {
     setStatus("Twitch", "connecting…");
     const ws = new WebSocket("wss://irc-ws.chat.twitch.tv:443");
     let pingTimer = null;
+    let joinTimer = null;
 
     ws.onopen = () => {
+      // Twitch says nothing when a channel doesn't exist, so warn if the join isn't confirmed.
+      joinTimer = setTimeout(() => setStatus("Twitch", `#${channel} didn't respond. Check the channel name.`, true), 15000);
       ws.send("CAP REQ :twitch.tv/tags twitch.tv/commands");
       ws.send("PASS SCHMOOPIIE");
       ws.send("NICK justinfan" + Math.floor(10000 + Math.random() * 80000));
@@ -201,6 +204,7 @@ export function connectTwitch(channel) {
           case "PING": ws.send("PONG :" + (m.params[0] || "tmi.twitch.tv")); break;
           case "RECONNECT": ws.close(); break;
           case "ROOMSTATE":
+            clearTimeout(joinTimer);
             if (m.tags["room-id"] && m.tags["room-id"] !== roomId) {
               roomId = m.tags["room-id"];
               stv.loadChannel("twitch", roomId);
@@ -221,6 +225,7 @@ export function connectTwitch(channel) {
     };
     ws.onclose = () => {
       clearInterval(pingTimer);
+      clearTimeout(joinTimer);
       const wait = Math.min(30000, 1000 * 2 ** attempt++);
       setStatus("Twitch", `disconnected, retrying in ${Math.round(wait / 1000)}s`);
       setTimeout(open, wait);

@@ -13,6 +13,7 @@ export async function onRequestGet({ params }) {
     },
     cf: { cacheTtl: 3600, cacheEverything: true },
   });
+  if (res.status === 404) return json({ error: "channel not found" }, 404);
   if (!res.ok) return json({ error: `kick returned ${res.status}` }, 502);
 
   let d;

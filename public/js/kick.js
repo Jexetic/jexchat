@@ -26,6 +26,11 @@ async function lookupChannel(slug) {
   for (const url of tries) {
     try {
       const res = await fetch(url, { headers: { Accept: "application/json" } });
+      if (res.status === 404) {
+        const e = new Error("not found");
+        e.notFound = true;
+        throw e;
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const d = await res.json();
       if (!d?.chatroom?.id) throw new Error("no chatroom in response");
@@ -38,6 +43,7 @@ async function lookupChannel(slug) {
     } catch (e) {
       lastErr = e;
       console.warn(`[kick] lookup via ${url} failed: ${e.message}`);
+      if (e.notFound) break;
     }
   }
   throw lastErr;
@@ -164,7 +170,9 @@ export async function connectKick() {
     try {
       info = await lookupChannel(config.kick);
     } catch (e) {
-      setStatus("Kick", `couldn't look up "${config.kick}" (${e.message}). Add kickchatroom=ID to the URL.`, true);
+      setStatus("Kick", e.notFound
+        ? `channel "${config.kick}" not found. Check the spelling.`
+        : `couldn't look up "${config.kick}" (${e.message}). Add kickchatroom=ID to the URL.`, true);
       return;
     }
   }

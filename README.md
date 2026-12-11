@@ -96,3 +96,7 @@ functions/api/
 ```
 
 Data sources: Twitch IRC, Kick's chat and channel API, 7TV REST/GraphQL/EventAPI, BetterTTV, FrankerFaceZ, and api.ivr.fi for Twitch badges.
+
+## Tests
+
+`tests/scenarios.cjs` runs ~37 chat scenarios (deletions, timeouts, bans, clears, system messages, combos, options, animations, overflow, the generator) against the overlay in a headless browser, by feeding fake Twitch and Kick events through the real handlers. Serve `public/` locally, then run `node tests/scenarios.cjs` with Playwright installed.
