@@ -1,6 +1,7 @@
 :root {
   --font-size: 18px;
-  --emote-h: calc(var(--font-size) * 1.75);
+  --emote-scale: 1;
+  --emote-h: calc(var(--font-size) * 1.75 * var(--emote-scale));
   --bg: rgba(12, 12, 16, 0.6);
   --text: #f4f4f6;
   --twitch: #9146ff;
@@ -91,7 +92,7 @@ body {
 /* emotes, with zero-width emotes stacked on the emote before them */
 .emote-stack {
   display: inline-grid; vertical-align: middle;
-  margin: -0.35em 1px;
+  margin: calc(-0.35em * min(var(--emote-scale), 1)) 1px;
 }
 .emote-stack > .emote { grid-area: 1 / 1; justify-self: center; align-self: center; }
 .emote { height: var(--emote-h); width: auto; vertical-align: middle; }

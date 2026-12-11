@@ -12,6 +12,10 @@ const int = (key, def) => {
   const n = parseInt(p.get(key) ?? "", 10);
   return Number.isFinite(n) ? n : def;
 };
+const num = (key, def) => {
+  const n = parseFloat(p.get(key) ?? "");
+  return Number.isFinite(n) && n > 0 ? n : def;
+};
 const list = (key) =>
   (p.get(key) || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 
@@ -25,6 +29,7 @@ export const config = {
   kickUser: (p.get("kickuser") || "").trim(),
 
   size: int("size", 18),          // font size in px
+  emoteScale: num("emotescale", 1), // emote size multiplier, relative to the font
   max: int("max", 40),            // messages kept on screen
   fade: int("fade", 0),           // seconds before a message hides, 0 = never
   twitchIcon: bool("twitchicon", bool("icons", true)), // Twitch logo before names

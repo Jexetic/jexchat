@@ -36,6 +36,7 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `size` | 18 | Font size in px |
 | `max` | 40 | Messages kept on screen |
 | `fade` | 0 | Seconds before a message hides (0 = never) |
+| `emotescale` | 1 | Emote size relative to the text (2 = twice as big) |
 | `outline` | 3 | Text outline thickness in px (0 = none) |
 | `shadow` | 1 | Drop shadow under text |
 | `bg` | 0 | Box behind each message |

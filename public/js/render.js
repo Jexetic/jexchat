@@ -7,6 +7,7 @@ const statusEl = document.getElementById("status");
 
 // ---------- look ----------
 document.documentElement.style.setProperty("--font-size", config.size + "px");
+document.documentElement.style.setProperty("--emote-scale", String(config.emoteScale));
 document.body.classList.toggle("hide-twitch-icon", !config.twitchIcon);
 document.body.classList.toggle("hide-kick-icon", !config.kickIcon);
 document.body.classList.toggle("hide-badges", !config.badges);
