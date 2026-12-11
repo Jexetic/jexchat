@@ -75,8 +75,8 @@ function readable(hex) {
   const n = parseInt(m[1], 16);
   let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
   const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  if (lum < 110) {
-    // Too dark to read against a black outline: mix in white until it's bright enough.
+  if (lum < 90) {
+    // Too dark to read against a black outline: mix in white until it is bright enough.
     const f = (110 - lum) / (255 - lum);
     r += (255 - r) * f; g += (255 - g) * f; b += (255 - b) * f;
   }
