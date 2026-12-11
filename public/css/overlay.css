@@ -87,7 +87,7 @@ body .msg.out.expire { animation: out-fade var(--anim-ms, 600ms) ease-in both; }
 
 .badges:empty { display: none; }
 .badge.tinted { border-radius: 3px; padding: 1px; box-sizing: content-box; }
-.badge { filter: drop-shadow(1px 1px 1px rgba(0,0,0,.9)); height: 1.1em; vertical-align: -0.18em; margin-right: 4px; }
+.badge { filter: drop-shadow(1px 1px 1px rgba(0,0,0,.9)); height: 1em; vertical-align: -0.13em; margin-right: 4px; }
 .badge.pill {
   display: inline-block; height: auto; padding: 0 5px; border-radius: 4px; vertical-align: 0.08em;
   font-size: .62em; font-weight: 700; text-transform: uppercase; letter-spacing: .03em;
