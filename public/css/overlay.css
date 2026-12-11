@@ -61,16 +61,9 @@ body {
 @keyframes in-slideright { from { opacity: 0; transform: translateX(calc(-100% - 20px)); } }
 @keyframes in-pop { from { opacity: 0; transform: scale(.6); } }
 
-.msg.out { animation: var(--anim-ms, 600ms) ease-in both; pointer-events: none; }
-.out-fade .msg.out { animation-name: out-fade; }
-.out-slideleft .msg.out { animation-name: out-slideleft; }
-.out-slideright .msg.out { animation-name: out-slideright; }
-.out-shrink .msg.out { animation-name: out-shrink; transform-origin: left center; }
+.msg.out { pointer-events: none; }
 @keyframes out-fade { to { opacity: 0; } }
-@keyframes out-slideleft { to { opacity: 0; transform: translateX(-80px); } }
-@keyframes out-slideright { to { opacity: 0; transform: translateX(80px); } }
-@keyframes out-shrink { to { opacity: 0; transform: scale(.6); } }
-body .msg.out.expire { animation: out-fade var(--anim-ms, 600ms) ease-in both; }
+.msg.out.expire { animation: out-fade var(--anim-ms, 600ms) ease-in both; }
 
 .msg.action .text { color: var(--name-color); font-style: italic; }
 

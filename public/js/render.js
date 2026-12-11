@@ -23,7 +23,6 @@ document.body.classList.toggle("no-bg", !config.background);
 document.body.classList.toggle("show-status", config.status);
 document.documentElement.style.setProperty("--anim-ms", config.animSpeed + "ms");
 if (config.animIn !== "none") document.body.classList.add("in-" + config.animIn);
-if (config.animOut !== "none") document.body.classList.add("out-" + config.animOut);
 
 // Thick outline: text-shadows in a ring around the glyphs, plus a drop shadow.
 {
@@ -561,12 +560,12 @@ const ICONS = {
   redeem: "✦", communitypayforward: "🎁", standardpayforward: "🎁",
 };
 
-// expired = hidden by the "hide after" timer: always fades out, whatever the animation settings.
+// Deletes, bans and clears vanish at once; only messages hidden by the "hide after" timer fade out.
 export function removeRow(row, expired = false) {
   if (!row.isConnected || row.classList.contains("out")) return;
   row.classList.add("out");
   if (expired) row.classList.add("expire");
-  if (config.animOut === "none" && !expired) row.remove();
+  if (!expired) row.remove();
   else setTimeout(() => row.remove(), config.animSpeed + 50);
 }
 export function removeById(id) {

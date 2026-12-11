@@ -288,14 +288,12 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     await T.wait(700);
     const after = row.classList.contains('enter');
     T.r.removeById(row.dataset.id);
-    await T.wait(100);
-    const stillThere = row.isConnected, outAnim = getComputedStyle(row).animationName;
-    await T.wait(700);
-    return { enter, chatAnims, after, stillThere, outAnim, gone: !row.isConnected };
+    const goneAtOnce = !row.isConnected;
+    return { enter, chatAnims, after, goneAtOnce };
   });
   ok('Slide-in plays then clears', r.enter === 'in-slideleft' && !r.after, JSON.stringify(r));
   ok('Smooth scroll animates the list', r.chatAnims >= 1);
-  ok('Fade-out plays before removal', r.stillThere && r.outAnim === 'out-fade' && r.gone);
+  ok('Deleted messages vanish at once, even with an old animout in the URL', r.goneAtOnce);
   await pg.close();
   pg = await open();
   r = await E(pg, async () => {
@@ -597,7 +595,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   await op.goto(flips.url.replace(/^https?:\/\/[^/]+/, BASE).replace('?', '?demo=0&'));
   r = await op.evaluate(async (want) => {
     const { config } = await import('/js/config.js');
-    const map = { emotescale: 'emoteScale', pintime: 'pinTime', gifheight: 'gifHeight', twitchicon: 'twitchIcon', kickicon: 'kickIcon', bg: 'background', hidecmds: 'hideCommands', hidelinks: 'hideLinks', '7tv': 'sevenTV', '7tvbadges': 'stvBadges', extbadges: 'extBadges', shared: 'sharedChat', animin: 'animIn', animout: 'animOut', animspeed: 'animSpeed', combobump: 'comboBump' };
+    const map = { emotescale: 'emoteScale', pintime: 'pinTime', gifheight: 'gifHeight', twitchicon: 'twitchIcon', kickicon: 'kickIcon', bg: 'background', hidecmds: 'hideCommands', hidelinks: 'hideLinks', '7tv': 'sevenTV', '7tvbadges': 'stvBadges', extbadges: 'extBadges', shared: 'sharedChat', animin: 'animIn', animspeed: 'animSpeed', combobump: 'comboBump' };
     const bad = [];
     for (const [k, v] of Object.entries(want)) { const got = config[map[k] || k]; if (got !== v) bad.push(`${k}: overlay ${got} vs page ${v}`); }
     return bad;

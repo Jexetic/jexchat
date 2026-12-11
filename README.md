@@ -63,8 +63,7 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `censorwords` | | Extra words to censor, comma separated (needs `censor=1`) |
 | `gifheight` | 140 | Max GIF height in px |
 | `animin` | none | New message animation: `none`, `fade`, `slideup`, `slideleft`, `slideright`, `pop` |
-| `animout` | none | Removed message animation: `none`, `fade`, `slideleft`, `slideright`, `shrink` |
-| `animspeed` | 600 | Animation length in ms |
+| `animspeed` | 600 | Animation length in ms (new messages, and the hide-after fade). Deleted, banned and cleared messages always vanish at once |
 | `smooth` | 0 | Older messages glide up when a new one arrives |
 | `combobump` | 1 | Combo counter pops when it goes up |
 | `twemoji` | 1 | Draw emoji as [Twemoji](https://github.com/jdecked/twemoji) images instead of the system emoji font |

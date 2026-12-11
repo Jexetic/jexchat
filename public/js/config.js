@@ -32,7 +32,7 @@ export const DEFAULTS = {
   hidelinks: false, censor: false,
   "7tv": true, personal: true, paints: true, "7tvbadges": true,
   bttv: true, ffz: true, modifiers: true, extbadges: true,
-  animin: "none", animout: "none", animspeed: 600, smooth: false, combobump: true,
+  animin: "none", animspeed: 600, smooth: false, combobump: true,
   pronouns: false, twemoji: true, status: false, demo: false,
 };
 const D = DEFAULTS;
@@ -81,7 +81,6 @@ export const config = {
   sharedChat: bool("shared", D.shared), // show messages from Twitch shared chat partners
   // Animations (only the combo pop is on by default).
   animIn: pick("animin", ["none", "fade", "slideup", "slideleft", "slideright", "pop"], D.animin),
-  animOut: pick("animout", ["none", "fade", "slideleft", "slideright", "shrink"], D.animout),
   animSpeed: Math.min(3000, Math.max(50, int("animspeed", D.animspeed))), // ms
   smooth: bool("smooth", D.smooth),        // older messages glide up instead of jumping
   comboBump: bool("combobump", D.combobump),  // combo counter pops when it goes up
