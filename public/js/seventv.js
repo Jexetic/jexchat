@@ -8,14 +8,14 @@ const GQL4 = "https://7tv.io/v4/gql";
 const EVENTS = "wss://events.7tv.io/v3";
 const CDN = "https://cdn.7tv.app";
 
-const PLATFORM = { twitch: "TWITCH", kick: "KICK" };
+const PLATFORM = { twitch: "TWITCH", kick: "KICK", youtube: "YOUTUBE" };
 
 // ---------- emote maps ----------
 const globalEmotes = new Map();                       // name -> emote
-const channelEmotes = { twitch: new Map(), kick: new Map() };
-const channelSet = { twitch: null, kick: null };     // emote set id per platform
-const channelUser = { twitch: null, kick: null };    // 7TV user id per platform
-const channelPlatformId = { twitch: null, kick: null };
+const channelEmotes = { twitch: new Map(), kick: new Map(), youtube: new Map() };
+const channelSet = { twitch: null, kick: null, youtube: null };     // emote set id per platform
+const channelUser = { twitch: null, kick: null, youtube: null };    // 7TV user id per platform
+const channelPlatformId = { twitch: null, kick: null, youtube: null };
 const setOwner = new Map();                          // emote set id -> Map to update
 
 const listeners = new Set(); // called with a user key when cosmetics change
@@ -322,7 +322,7 @@ const events = (() => {
 function keyForConnections(conns) {
   const keys = [];
   for (const c of conns || []) {
-    const p = c.platform === "TWITCH" ? "twitch" : c.platform === "KICK" ? "kick" : null;
+    const p = { TWITCH: "twitch", KICK: "kick", YOUTUBE: "youtube" }[c.platform] || null;
     if (p) keys.push(`${p}:${c.id}`);
   }
   return keys;

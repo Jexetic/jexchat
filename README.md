@@ -1,11 +1,12 @@
 # JexChat
 
-A single chat overlay for **Twitch** and **Kick**, built for OBS browser sources and hosted on Cloudflare Pages.
+A single chat overlay for **Twitch**, **Kick** and **YouTube**, built for OBS browser sources and hosted on Cloudflare Pages.
 
 ## Features
 
 - **Twitch** chat through anonymous read-only IRC (no login, no keys)
 - **Kick** chat through Kick's chat socket, via a small relay on the site (`functions/api/kick/`) because Kick only accepts connections from kick.com
+- **YouTube** live chat through YouTube's web chat feed, read by a relay on the site (`functions/api/youtube/`). Messages, channel emojis, member badges, Super Chats and Stickers, memberships and gifted memberships, deletions and bans. Waits for the channel to go live and reconnects when a new stream starts
 - **7TV**
   - global, channel and personal emotes
   - zero-width emotes stacked on the emote before them
@@ -35,6 +36,7 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `twitch` | | Twitch channel name |
+| `youtube` | | YouTube `@handle` (or channel ID). Waits for the channel to go live, then reads its live chat |
 | `kick` | | Kick channel name |
 | `kickchatroom`, `kickchannel`, `kickuser` | | Manual Kick ids, only if the channel lookup is blocked |
 | `size` | 18 | Font size in px |
@@ -44,7 +46,7 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `outline` | 3 | Text outline thickness in px (0 = none) |
 | `shadow` | 1 | Drop shadow under text |
 | `bg` | 0 | Box behind each message |
-| `twitchicon`, `kickicon` | 1 | Twitch / Kick logo before names |
+| `twitchicon`, `kickicon`, `youtubeicon` | 1 | Twitch / Kick / YouTube logo before names |
 | `badges`, `replies` | 1 | Badges, reply line |
 | `7tv`, `personal`, `paints`, `7tvbadges` | 1 | 7TV features |
 | `bttv`, `ffz` | 1 | BTTV / FFZ emotes |

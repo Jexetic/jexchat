@@ -26,6 +26,7 @@ const list = (key) =>
 export const config = {
   twitch: (p.get("twitch") || "").trim().toLowerCase().replace(/^#/, ""),
   kick: (p.get("kick") || "").trim().toLowerCase(),
+  youtube: (p.get("youtube") || "").trim(), // @handle, channel ID, or video ID/URL
 
   // Manual Kick ids, for when the channel lookup is blocked.
   kickChatroom: (p.get("kickchatroom") || "").trim(),
@@ -38,6 +39,7 @@ export const config = {
   fade: int("fade", 0),           // seconds before a message hides, 0 = never
   twitchIcon: bool("twitchicon", bool("icons", true)), // Twitch logo before names
   kickIcon: bool("kickicon", bool("icons", true)),     // Kick logo before names
+  youtubeIcon: bool("youtubeicon", bool("icons", true)), // YouTube logo before names
   badges: bool("badges", true),
   background: bool("bg", false),         // box behind each message
   outline: int("outline", 3),           // text outline thickness in px, 0 = none

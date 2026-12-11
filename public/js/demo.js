@@ -3,6 +3,7 @@
 import { stv } from "./seventv.js";
 import { feedTwitchLine } from "./twitch.js";
 import { feedKickEvent } from "./kick.js";
+import { feedYouTubeActions } from "./youtube.js";
 
 const FEELSDANK = "01GCVYQFF00002V2TK95VWTGZJ"; // FeelsDankMan
 const STEER = "01FHPDFPMG000DWASEV07BSCYM";     // SteerR (zero-width)
@@ -23,6 +24,11 @@ const script = [
     id: "demo-k" + n, content: "hello from kick! [emote:37226:KEKW]",
     sender: { id: 9101, username: "greenwave", identity: { color: "#53FC18", badges: [{ type: "og", text: "OG" }, { type: "subscriber", text: "Sub", count: 3 }] } },
   }),
+  () => feedYouTubeActions([{ addChatItemAction: { item: { liveChatTextMessageRenderer: {
+    id: "demo-y" + n, authorName: { simpleText: "@TubeWatcher" }, authorExternalChannelId: "UCdemo0000000000000000001",
+    authorBadges: [{ liveChatAuthorBadgeRenderer: { icon: { iconType: "MODERATOR" }, tooltip: "Moderator" } }],
+    message: { runs: [{ text: "watching from YouTube " }, { emoji: { emojiId: "👋", shortcuts: [":wave:"] } }] },
+  } } } }]),
   () => feedTwitchLine(tw(9301, "ModifierFan", "#00CED1", "", "h! CiGrip ffzSpin and :tf: ffzRainbow w! CiGrip")),
   () => feedTwitchLine(tw(9002, "ModSquad", "#00FF7F", "moderator/1", "reminder: be nice in chat gachiGASM")),
   () => feedTwitchLine(`@badges=subscriber/12;color=#FF69B4;display-name=late_night_larry;emotes=;id=demo-n${n};login=late_night_larry;msg-id=resub;msg-param-cumulative-months=12;system-msg=late_night_larry\\ssubscribed\\sat\\sTier\\s1.\\sThey've\\ssubscribed\\sfor\\s12\\smonths!;user-id=9003 :tmi.twitch.tv USERNOTICE #demo :a whole year already`),

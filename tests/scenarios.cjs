@@ -259,6 +259,45 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Message HTML is escaped', !r.pwn && !r.b);
   await pg.close();
 
+  // 14a. YouTube chat
+  pg = await open();
+  r = await E(pg, async () => {
+    const { feedYouTubeActions: yt } = await import('/js/youtube.js');
+    const item = (id, ch, name, runs, badges = []) => ({ addChatItemAction: { item: { liveChatTextMessageRenderer: { id, authorName: { simpleText: name }, authorExternalChannelId: ch, authorBadges: badges, message: { runs } } } } });
+    yt([
+      item('y1', 'UCaaaaaaaaaaaaaaaaaaaaaa', '@Alice', [{ text: 'hi ' }, { emoji: { emojiId: 'UCx/abc', shortcuts: [':chan_emote:'], isCustomEmoji: true, image: { thumbnails: [{ url: 'https://yt3.ggpht.com/e1' }] } } }, { text: ' ' }, { emoji: { emojiId: '😀', shortcuts: [':grin:'] } }],
+        [{ liveChatAuthorBadgeRenderer: { icon: { iconType: 'MODERATOR' } } }, { liveChatAuthorBadgeRenderer: { customThumbnail: { thumbnails: [{ url: 'https://yt3.ggpht.com/m1' }] }, tooltip: 'Member (6 months)' } }]),
+      item('y2', 'UCbbbbbbbbbbbbbbbbbbbbbb', '@Bob', [{ text: 'delete me' }]),
+      item('y3', 'UCcccccccccccccccccccccc', '@Carl', [{ text: 'ban me 1' }]),
+      item('y4', 'UCcccccccccccccccccccccc', '@Carl', [{ text: 'ban me 2' }]),
+      { addChatItemAction: { item: { liveChatPaidMessageRenderer: { id: 'y5', authorName: { simpleText: '@Rich' }, authorExternalChannelId: 'UCdddddddddddddddddddddd', purchaseAmountText: { simpleText: '$20.00' }, bodyBackgroundColor: 4294953512, message: { runs: [{ text: 'great stream' }] } } } } },
+      { addChatItemAction: { item: { liveChatMembershipItemRenderer: { id: 'y6', authorName: { simpleText: '@Newbie' }, authorExternalChannelId: 'UCeeeeeeeeeeeeeeeeeeeeee', headerSubtext: { runs: [{ text: 'Welcome to Chan!' }] } } } } },
+      { addChatItemAction: { item: { liveChatMembershipItemRenderer: { id: 'y7', authorName: { simpleText: '@Vet' }, authorExternalChannelId: 'UCffffffffffffffffffffff', headerPrimaryText: { runs: [{ text: 'Member for ' }, { text: '12' }, { text: ' months' }] }, headerSubtext: { simpleText: 'Gold' }, message: { runs: [{ text: 'a year!' }] } } } } },
+      { addChatItemAction: { item: { liveChatSponsorshipsGiftPurchaseAnnouncementRenderer: { id: 'y8', authorExternalChannelId: 'UCgggggggggggggggggggggg', header: { liveChatSponsorshipsHeaderRenderer: { authorName: { simpleText: '@Giver' }, primaryText: { runs: [{ text: 'Gifted ' }, { text: '5' }, { text: ' Chan memberships' }] } } } } } } },
+    ]);
+    const first = T.rows().find((r) => r.dataset.id === 'y1');
+    const r1 = {
+      emote: first?.querySelector('img.emote')?.getAttribute('src'), emoji: first?.textContent.includes('😀'),
+      badges: [...(first?.querySelectorAll('img.badge') || [])].map((i) => i.getAttribute('src')),
+      icon: first?.querySelector('img.plat.youtube')?.getAttribute('src'),
+    };
+    yt([{ removeChatItemAction: { targetItemId: 'y2' } }, { removeChatItemByAuthorAction: { externalChannelId: 'UCcccccccccccccccccccccc' } }]);
+    await T.wait(50);
+    const t = T.texts().join('|');
+    r1.del = !t.includes('delete me'); r1.ban = !t.includes('ban me');
+    const sc = T.rows().find((r) => r.dataset.id === 'y5');
+    r1.sc = sc?.textContent; r1.accent = sc?.style.getPropertyValue('--accent');
+    r1.member = T.rows().find((r) => r.dataset.id === 'y6')?.textContent;
+    r1.vet = T.rows().find((r) => r.dataset.id === 'y7')?.textContent;
+    r1.gift = T.rows().find((r) => r.dataset.id === 'y8')?.textContent;
+    return r1;
+  });
+  ok('YouTube message with custom emoji, emoji, mod and member badges', r.emote === 'https://yt3.ggpht.com/e1' && r.emoji && r.badges.includes('/img/youtube/moderator.svg') && r.badges.includes('https://yt3.ggpht.com/m1') && r.icon === '/img/youtube.svg', JSON.stringify(r));
+  ok('YouTube deletion and ban', r.del && r.ban);
+  ok('YouTube Super Chat with tier colour', r.sc?.includes('$20.00') && r.sc?.includes('great stream') && r.accent === '255, 202, 40', `${r.sc} / ${r.accent}`);
+  ok('YouTube memberships and gifts', r.member?.includes('Newbie became a member') && r.vet?.includes('Member for 12 months') && r.vet?.includes('a year!') && r.gift?.includes('Gifted 5 Chan memberships'), `${r.member} | ${r.vet} | ${r.gift}`);
+  await pg.close();
+
   // 14b. Error status shows, then hides once the platform reconnects
   pg = await open('twitch=x');
   r = await E(pg, async () => {
@@ -279,6 +318,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   await pg.reload();
   await pg.fill('#twitch', 'https://twitch.tv/SomeChannel');
   await pg.fill('#kick', 'kick.com/other');
+  await pg.fill('#youtube', 'https://www.youtube.com/@SomeTuber/streams');
   await pg.fill('#size', '24');
   await pg.uncheck('#combo');
   await pg.check('#pronouns');
@@ -287,7 +327,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   await pg.waitForTimeout(400);
   const url = await pg.inputValue('#url');
   const empty = await pg.evaluate(() => { const p = new URLSearchParams(); return p.toString(); });
-  ok('Generator builds URL with only changed options', url.endsWith('overlay.html?twitch=somechannel&kick=other&size=24&combo=0&animin=pop&pronouns=1') || (url.includes('twitch=somechannel') && url.includes('kick=other') && url.includes('size=24') && url.includes('combo=0') && url.includes('animin=pop') && url.includes('pronouns=1') && !url.includes('max=')), url);
+  ok('Generator builds URL with only changed options', (url.includes('twitch=somechannel') && url.includes('kick=other') && url.includes('youtube=%40SomeTuber') && url.includes('size=24') && url.includes('combo=0') && url.includes('animin=pop') && url.includes('pronouns=1') && !url.includes('max=')), url);
   await pg.fill('#size', '18'); await pg.check('#combo'); await pg.uncheck('#pronouns'); await pg.selectOption('#animin', 'none');
   await pg.fill('#load', url); await pg.click('#loadbtn'); await pg.waitForTimeout(200);
   const url2 = await pg.inputValue('#url');
