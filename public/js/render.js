@@ -2,6 +2,7 @@
 import { config } from "./config.js";
 import { stv } from "./seventv.js";
 import { tokenize } from "./tokenize.js";
+import { pronounsFor } from "./pronouns.js";
 
 const chat = document.getElementById("chat");
 const statusEl = document.getElementById("status");
@@ -251,6 +252,15 @@ function nameLine(m, cls) {
   const badges = el("span", "badges");
   for (const b of m.badges || []) badges.append(badgeEl(b));
   line.append(badges);
+  if (config.pronouns && m.platform === "twitch" && m.login) {
+    // Filled in when the lookup returns, so the message isn't held up.
+    const pr = el("span", "pronouns");
+    line.append(pr);
+    pronounsFor(m.login).then((text) => {
+      if (text) pr.textContent = text;
+      else pr.remove();
+    });
+  }
   const name = el("span", "name", m.user);
   line.append(name);
   return line;

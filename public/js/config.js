@@ -64,6 +64,7 @@ export const config = {
   animSpeed: Math.min(3000, Math.max(50, int("animspeed", 300))), // ms
   smooth: bool("smooth", false),        // older messages glide up instead of jumping
   comboBump: bool("combobump", false),  // combo counter pops when it goes up
+  pronouns: bool("pronouns", false),   // Twitch pronouns from pronouns.alejo.io
   status: bool("status", false),
   demo: bool("demo", false),
 };

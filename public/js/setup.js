@@ -9,9 +9,9 @@ const BOOL = {
   "7tv": true, personal: true, paints: true, "7tvbadges": true,
   bttv: true, ffz: true, modifiers: true, extbadges: true,
   system: true, shared: true, hidecmds: false, combo: true, gifs: true,
-  smooth: false, combobump: false,
+  smooth: false, combobump: false, pronouns: false,
 };
-const LOOK = ["size", "emotescale", "outline", "shadow", "bg", "twitchicon", "kickicon", "badges", "bg", "replies", "7tv", "personal", "paints", "7tvbadges", "bttv", "ffz", "modifiers", "extbadges", "system", "hidecmds", "combo", "gifs", "gifheight", "fade", "animin", "animout", "animspeed", "smooth", "combobump"];
+const LOOK = ["size", "emotescale", "outline", "shadow", "bg", "twitchicon", "kickicon", "badges", "bg", "replies", "7tv", "personal", "paints", "7tvbadges", "bttv", "ffz", "modifiers", "extbadges", "system", "hidecmds", "combo", "gifs", "gifheight", "fade", "animin", "animout", "animspeed", "smooth", "combobump", "pronouns"];
 
 const STORE = "jexchat-setup";
 
