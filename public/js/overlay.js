@@ -5,10 +5,12 @@ import { stv, onUserChange } from "./seventv.js";
 import { connectTwitch } from "./twitch.js";
 import { connectKick } from "./kick.js";
 import { loadTwitchBadges } from "./twitch-badges.js";
+import { loadThirdPartyGlobal } from "./thirdparty.js";
 
 onUserChange(refreshUser);
 
 if (config.sevenTV) stv.loadGlobal();
+loadThirdPartyGlobal();
 
 if (config.demo) {
   await loadTwitchBadges("");

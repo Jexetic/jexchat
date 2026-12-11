@@ -246,29 +246,15 @@ export const stv = {
     return { backgroundImage: bg, backgroundSize: size, filter };
   },
 
-  // Splits text fragments into words and swaps 7TV emote names for emotes.
-  // Priority: the sender's personal emotes, then channel, then global.
-  tokenize(fragments, platform, userKey) {
-    if (!config.sevenTV) return fragments;
-    const personal = config.personal ? users.get(userKey)?.personal : null;
-    const channel = channelEmotes[platform];
-    const out = [];
-    for (const f of fragments) {
-      if (f.type !== "text") { out.push(f); continue; }
-      for (const word of f.text.split(/(\s+)/)) {
-        if (!word) continue;
-        const em = personal?.get(word) || channel.get(word) || globalEmotes.get(word);
-        out.push(em ? { ...em } : { type: "text", text: word });
-      }
-    }
-    // merge adjacent text
-    const merged = [];
-    for (const f of out) {
-      const last = merged[merged.length - 1];
-      if (f.type === "text" && last?.type === "text") last.text += f.text;
-      else merged.push(f);
-    }
-    return merged;
+  // 7TV emote lookups, by tier, for the shared tokenizer.
+  personal(word, userKey) {
+    return config.sevenTV && config.personal ? users.get(userKey)?.personal?.get(word) || null : null;
+  },
+  channel(word, platform) {
+    return config.sevenTV ? channelEmotes[platform]?.get(word) || null : null;
+  },
+  global(word) {
+    return config.sevenTV ? globalEmotes.get(word) || null : null;
   },
 
   // Lets the demo page give a fake user a real paint and badge.

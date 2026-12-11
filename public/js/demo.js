@@ -23,6 +23,7 @@ const script = [
     id: "demo-k" + n, content: "hello from kick! [emote:37226:KEKW]",
     sender: { id: 9101, username: "greenwave", identity: { color: "#53FC18", badges: [{ type: "og", text: "OG" }, { type: "subscriber", text: "Sub", count: 3 }] } },
   }),
+  () => feedTwitchLine(tw(9301, "ModifierFan", "#00CED1", "", "h! CiGrip ffzSpin and :tf: ffzRainbow w! CiGrip")),
   () => feedTwitchLine(tw(9002, "ModSquad", "#00FF7F", "moderator/1", "reminder: be nice in chat gachiGASM")),
   () => feedTwitchLine(`@badges=subscriber/12;color=#FF69B4;display-name=late_night_larry;emotes=;id=demo-n${n};login=late_night_larry;msg-id=resub;msg-param-cumulative-months=12;system-msg=late_night_larry\\ssubscribed\\sat\\sTier\\s1.\\sThey've\\ssubscribed\\sfor\\s12\\smonths!;user-id=9003 :tmi.twitch.tv USERNOTICE #demo :a whole year already`),
   () => feedKickEvent("App\\Events\\GiftedSubscriptionsEvent", { gifter_username: "streamfan22", gifted_usernames: ["a", "b", "c", "d", "e"] }),
@@ -48,6 +49,6 @@ export async function startDemo() {
     stv.demoUser("twitch:9002", null, null, demoEmotes),
   ]);
   const tick = () => { script[n % script.length](); n++; };
-  for (let i = 0; i < 9; i++) tick();
+  for (let i = 0; i < 10; i++) tick();
   setInterval(tick, 2200);
 }

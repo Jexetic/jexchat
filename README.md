@@ -12,6 +12,8 @@ A single chat overlay for **Twitch** and **Kick**, built for OBS browser sources
   - name paints (gradients, radial gradients and image paints, with shadows)
   - 7TV badges
   - live updates: emotes added or removed on 7TV show up without a reload, and paint or badge changes apply to existing messages
+- **BetterTTV and FrankerFaceZ**: global and channel emotes (BTTV live updates), BTTV and FFZ badges, and FFZ custom moderator/VIP badges
+- **Emote modifiers**: BTTV `w! h! v! z! c! l! r! p! s!` and FFZ effect emotes (`ffzW`, `ffzX`, `ffzY`, `ffzSpin`, `ffzRainbow`, `ffzHyper`, `ffzSlide`, `ffzArrive`, `ffzLeave`, `ffzJam`, `ffzBounce`, `ffzCursed`)
 - **Twitch badges** as images (global and the channel's own sub and bits badges)
 - **Kick badges**, with the channel's custom subscriber badges as images
 - **System messages**: subs, resubs, gifted subs, raids and hosts, watch streaks, announcements, bits, Kick gifts and redemptions
@@ -44,6 +46,9 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `twitchicon`, `kickicon` | 1 | Twitch / Kick logo before names |
 | `badges`, `replies` | 1 | Badges, reply line |
 | `7tv`, `personal`, `paints`, `7tvbadges` | 1 | 7TV features |
+| `bttv`, `ffz` | 1 | BTTV / FFZ emotes |
+| `modifiers` | 1 | BTTV and FFZ emote modifiers |
+| `extbadges` | 1 | BTTV and FFZ badges |
 | `system` | 1 | Subs, gifts, raids, watch streaks… |
 | `shared` | 1 | Show Twitch shared chat messages |
 | `combo` | 1 | Collapse back-to-back emote-only messages from different people into a combo counter |
@@ -69,6 +74,8 @@ public/
   js/config.js      reads URL options
   js/render.js      builds rows, paints, zero-width stacking, removals
   js/seventv.js     7TV emotes, cosmetics, EventAPI live updates
+  js/thirdparty.js  BTTV and FFZ emotes, modifiers, badges
+  js/tokenize.js    turns text into emotes and applies modifiers
   js/twitch.js      Twitch IRC
   js/twitch-badges.js
   js/kick.js        Kick Pusher chat
@@ -79,4 +86,4 @@ functions/api/
   twitch/badges.js  Twitch badge fallback (optional keys)
 ```
 
-Data sources: Twitch IRC, Kick's Pusher chat and channel API, 7TV REST/GraphQL/EventAPI, and api.ivr.fi for Twitch badges.
+Data sources: Twitch IRC, Kick's chat and channel API, 7TV REST/GraphQL/EventAPI, BetterTTV, FrankerFaceZ, and api.ivr.fi for Twitch badges.

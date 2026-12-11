@@ -1,4 +1,7 @@
 // Twitch chat badge images.
+// FFZ custom moderator / VIP badges for the channel replace Twitch's own.
+import { ffzRoom } from "./thirdparty.js";
+
 // Primary source: the public IVR API (no keys needed).
 // Fallback: this site's /api/twitch/badges function, which uses the Twitch API
 // when TWITCH_CLIENT_ID and TWITCH_CLIENT_SECRET are set in Cloudflare.
@@ -61,10 +64,18 @@ export function twitchBadges(tag) {
   const out = [];
   for (const b of (tag || "").split(",")) {
     if (!b) continue;
+    const set = b.split("/")[0];
+    if (set === "moderator" && ffzRoom.mod) {
+      out.push({ src: ffzRoom.mod["1"], srcset: Object.entries(ffzRoom.mod).map(([k, v]) => `${v} ${k}x`).join(", "), title: "Moderator", bg: "#00ad03" });
+      continue;
+    }
+    if (set === "vip" && ffzRoom.vip) {
+      out.push({ src: ffzRoom.vip["1"], srcset: Object.entries(ffzRoom.vip).map(([k, v]) => `${v} ${k}x`).join(", "), title: "VIP", bg: "#e005b9" });
+      continue;
+    }
     const badge = channelBadges.get(b) || globalBadges.get(b);
     if (badge) out.push(badge);
     else {
-      const set = b.split("/")[0];
       if (PILL[set]) out.push({ label: PILL[set], cls: set });
     }
   }

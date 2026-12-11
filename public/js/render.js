@@ -1,6 +1,7 @@
 // Builds and removes chat rows in the DOM.
 import { config } from "./config.js";
 import { stv } from "./seventv.js";
+import { tokenize } from "./tokenize.js";
 
 const chat = document.getElementById("chat");
 const statusEl = document.getElementById("status");
@@ -68,13 +69,27 @@ function readable(hex) {
   return `rgb(${r | 0},${g | 0},${b | 0})`;
 }
 
-function emoteImg(f) {
+// Emote modifier effects. Static ones go on the image; moving ones go on the
+// stack so a zero-width emote on top moves with it.
+const MOVING = new Set(["spin", "slide", "arrive", "leave", "jam", "bounce", "shake", "rainbow"]);
+
+function emoteImg(f, { onStack = false } = {}) {
   const img = el("img", "emote");
   img.src = f.src;
   if (f.srcset) img.srcset = f.srcset;
   img.alt = f.name;
   img.decoding = "async";
   img.onerror = () => img.replaceWith(document.createTextNode(f.name));
+  for (const fx of f.effects || []) {
+    if (onStack && MOVING.has(fx)) continue;
+    img.classList.add("fx-" + fx);
+  }
+  if (f.effects?.includes("wide")) {
+    // Twice as wide as the emote's own shape.
+    img.addEventListener("load", () => {
+      if (img.naturalHeight) img.style.width = `${(img.naturalWidth / img.naturalHeight) * img.clientHeight * 2}px`;
+    }, { once: true });
+  }
   return img;
 }
 
@@ -94,7 +109,8 @@ export function renderFragments(fragments) {
         continue;
       }
       const stack = el("span", "emote-stack");
-      stack.append(emoteImg(f));
+      for (const fx of f.effects || []) if (MOVING.has(fx)) stack.classList.add("fx-" + fx);
+      stack.append(emoteImg(f, { onStack: true }));
       out.append(stack);
       lastStack = stack;
       pendingSpace = null;
@@ -120,6 +136,8 @@ function badgeEl(b) {
     img.src = b.src;
     if (b.srcset) img.srcset = b.srcset;
     img.alt = img.title = b.title || "";
+    // FFZ badges are white shapes meant to sit on a coloured square.
+    if (b.bg) { img.classList.add("tinted"); img.style.backgroundColor = b.bg; }
     img.onerror = () => img.remove();
     return img;
   }
@@ -163,7 +181,7 @@ const rawText = new WeakMap(); // text span -> { fragments, platform, personal }
 function setText(row, span, fragments, platform) {
   const key = row.dataset.user;
   const personal = stv.hasPersonal(key);
-  span.replaceChildren(renderFragments(stv.tokenize(fragments, platform, key)));
+  span.replaceChildren(renderFragments(tokenize(fragments, platform, key)));
   rawText.set(span, { fragments, platform, personal });
 }
 
@@ -219,7 +237,7 @@ export function addMessage(m) {
   }
 
   // Emote-only messages may join a combo instead of getting their own row.
-  const sig = config.combo && !m.action && !m.reply ? emoteOnly(stv.tokenize(m.fragments, m.platform, m.userKey)) : null;
+  const sig = config.combo && !m.action && !m.reply ? emoteOnly(tokenize(m.fragments, m.platform, m.userKey)) : null;
   if (sig && joinCombo(sig, m)) return;
 
   const row = el("div", `msg ${m.platform}`);

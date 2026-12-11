@@ -47,6 +47,10 @@ export const config = {
   paints: bool("paints", true),
   stvBadges: bool("7tvbadges", true),
   personal: bool("personal", true),
+  bttv: bool("bttv", true),
+  ffz: bool("ffz", true),
+  modifiers: bool("modifiers", true), // BTTV w! h! v! … and FFZ ffzW ffzSpin …
+  extBadges: bool("extbadges", true), // BTTV and FFZ badges (Twitch users)
   sharedChat: bool("shared", true), // show messages from Twitch shared chat partners
   status: bool("status", false),
   demo: bool("demo", false),

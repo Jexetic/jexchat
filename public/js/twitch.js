@@ -4,6 +4,9 @@ import { addMessage, addSystem, removeById, removeByUser, clearPlatform, setStat
 import { stv } from "./seventv.js";
 import { enqueue } from "./pipeline.js";
 import { loadTwitchBadges, twitchBadges } from "./twitch-badges.js";
+import { third, loadThirdPartyChannel } from "./thirdparty.js";
+
+const allBadges = (t) => [...twitchBadges(t.badges), ...third.badges(t["user-id"])];
 
 const unescapeTag = (v) =>
   v.replace(/\\(.)/g, (_, c) => ({ s: " ", ":": ";", "\\": "\\", r: "\r", n: "\n" })[c] ?? c);
@@ -103,7 +106,7 @@ function handlePrivmsg(m) {
       login,
       user: t["display-name"] || login,
       color: t.color,
-      badges: twitchBadges(t.badges),
+      badges: allBadges(t),
       fragments: native,
       action,
       highlight,
@@ -134,7 +137,7 @@ function handleUsernotice(m) {
         login,
         user: t["display-name"] || login,
         color: t.color,
-        badges: twitchBadges(t.badges),
+        badges: allBadges(t),
         fragments: twitchFragments(text, t.emotes),
         highlight: "announcement",
         note: "Announcement",
@@ -152,7 +155,7 @@ function handleUsernotice(m) {
       text: sys || `${t["display-name"] || login} ${kind}`,
       user: t["display-name"] || login,
       color: t.color,
-      badges: twitchBadges(t.badges),
+      badges: allBadges(t),
       fragments: text ? twitchFragments(text, t.emotes) : [],
     })
   );
@@ -186,6 +189,7 @@ export function connectTwitch(channel) {
             if (m.tags["room-id"] && m.tags["room-id"] !== roomId) {
               roomId = m.tags["room-id"];
               stv.loadChannel("twitch", roomId);
+              loadThirdPartyChannel(roomId);
             }
             attempt = 0;
             setStatus("Twitch", "connected to #" + channel);

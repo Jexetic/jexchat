@@ -40,18 +40,11 @@ body {
 .msg.action .text { color: var(--name-color); font-style: italic; }
 
 /* highlights */
-.msg.hl { background: linear-gradient(90deg, rgba(255,255,255,.10), rgba(255,255,255,.04)), var(--bg); }
-.msg.hl-bits { box-shadow: inset 0 0 0 1px rgba(255, 196, 0, .55); }
-.msg.hl-highlighted { box-shadow: inset 0 0 0 1px rgba(117, 94, 188, .9); background: rgba(117, 94, 188, .45); }
-.msg.hl-first { box-shadow: inset 0 0 0 1px rgba(255, 105, 180, .6); }
-.msg.hl-announcement { box-shadow: inset 0 0 0 1px rgba(145, 70, 255, .8); }
 .note, .reply { font-size: .72em; opacity: .9; margin-bottom: 2px; }
 .reply { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .reply-user { font-weight: 700; }
 
 /* system messages */
-.msg.sys { background: linear-gradient(90deg, rgba(145, 70, 255, .35), rgba(145, 70, 255, .12)), var(--bg); }
-.msg.sys.kick { background: linear-gradient(90deg, rgba(83, 252, 24, .22), rgba(83, 252, 24, .07)), var(--bg); }
 .sys-text { font-weight: 600; }
 .sys-icon { margin-right: 6px; }
 .name-line { margin-top: 4px; }
@@ -63,6 +56,7 @@ body {
 }
 
 .badges:empty { display: none; }
+.badge.tinted { border-radius: 3px; padding: 1px; box-sizing: content-box; }
 .badge { filter: drop-shadow(1px 1px 1px rgba(0,0,0,.9)); height: 1.1em; vertical-align: -0.18em; margin-right: 4px; }
 .badge.pill {
   display: inline-block; height: auto; padding: 0 5px; border-radius: 4px; vertical-align: 0.08em;
@@ -100,7 +94,8 @@ body {
 .emote.zw { pointer-events: none; }
 
 /* options */
-body.no-bg .msg { background: transparent !important; box-shadow: none !important; border-left-color: transparent !important; padding: 2px 4px; }
+body.no-bg .msg:not(.sys):not(.hl) { background: transparent; border-left-color: transparent; }
+body.no-bg .msg { padding: 2px 6px; }
 body.no-bg #chat { gap: 4px; }
 body.hide-twitch-icon .plat.twitch, body.hide-kick-icon .plat.kick { display: none; }
 body.hide-badges .badges { display: none; }
@@ -125,3 +120,49 @@ body.show-status #status { display: block; }
 .combo-count.bump { animation: bump .3s ease-out; }
 .combo-label { text-transform: uppercase; font-size: .8em; letter-spacing: .08em; opacity: .9; }
 @keyframes bump { 0% { transform: scale(1.6); } 100% { transform: scale(1); } }
+
+/* emote modifiers (BTTV w! h! v! c! l! r! p! s!, FFZ ffzW ffzX ffzY ffzSpin …) */
+.emote { transform: rotate(var(--rot, 0deg)) scale(var(--sx, 1), var(--sy, 1)); }
+.emote.fx-flipx { --sx: -1; }
+.emote.fx-flipy { --sy: -1; }
+.emote.fx-rotl { --rot: -90deg; }
+.emote.fx-rotr { --rot: 90deg; }
+.emote.fx-wide { object-fit: fill; max-width: none; }
+.emote.fx-cursed { filter: grayscale(1) brightness(.7) contrast(2.5); }
+.emote.fx-hyper { filter: sepia(1) saturate(6) hue-rotate(-50deg) brightness(.9); }
+.emote-stack.fx-rainbow, .emote.fx-rainbow { animation: fx-rainbow 2s linear infinite; }
+.emote-stack.fx-shake { animation: fx-shake .25s steps(2) infinite; }
+.emote-stack.fx-spin { animation: fx-spin 1.5s linear infinite; }
+.emote-stack.fx-slide { animation: fx-slide 2s ease-in-out infinite alternate; }
+.emote-stack.fx-arrive { animation: fx-arrive 1.2s ease-out both; }
+.emote-stack.fx-leave { animation: fx-leave 1.2s ease-in 1s both; }
+.emote-stack.fx-jam { animation: fx-jam .6s ease-in-out infinite alternate; }
+.emote-stack.fx-bounce { animation: fx-bounce .6s ease-in-out infinite alternate; }
+@keyframes fx-rainbow { from { filter: sepia(1) saturate(4) hue-rotate(0deg); } to { filter: sepia(1) saturate(4) hue-rotate(360deg); } }
+@keyframes fx-shake { 0% { transform: translate(-2px, 1px); } 50% { transform: translate(2px, -1px); } 100% { transform: translate(-1px, -2px); } }
+@keyframes fx-spin { to { transform: rotate(360deg); } }
+@keyframes fx-slide { from { transform: translateX(-40%); } to { transform: translateX(40%); } }
+@keyframes fx-arrive { from { transform: translateX(150%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fx-leave { to { transform: translateX(-150%); opacity: 0; } }
+@keyframes fx-jam { from { transform: rotate(-10deg) translateY(0); } to { transform: rotate(10deg) translateY(-10%); } }
+@keyframes fx-bounce { from { transform: translateY(0); } to { transform: translateY(-25%); } }
+
+/* Highlights: subs, gifts, raids, watch streaks, bits, announcements…
+   A soft tinted band that fades out to the right, with an accent edge.
+   Shown with or without message boxes. */
+.msg.sys, .msg.hl {
+  --accent: 145, 70, 255;
+  background: linear-gradient(90deg, rgba(var(--accent), .38), rgba(var(--accent), .14) 60%, rgba(var(--accent), 0));
+  border-left: 3px solid rgba(var(--accent), .95);
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+.msg.sys.kick { --accent: 83, 252, 24; }
+.msg.kind-subgift, .msg.kind-submysterygift, .msg.kind-communitypayforward, .msg.kind-standardpayforward { --accent: 255, 105, 180; }
+.msg.kind-raid, .msg.kind-host { --accent: 255, 140, 0; }
+.msg.kind-viewermilestone { --accent: 255, 120, 40; }
+.msg.kind-bitsbadgetier, .msg.hl-bits, .msg.kind-kicks { --accent: 255, 196, 0; }
+.msg.kind-redeem { --accent: 0, 200, 220; }
+.msg.hl-first { --accent: 255, 105, 180; }
+.msg.hl-highlighted { --accent: 117, 94, 188; }
+.msg.hl-announcement { --accent: 145, 70, 255; }
