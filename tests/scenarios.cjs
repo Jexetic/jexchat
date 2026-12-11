@@ -546,6 +546,52 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Kick logo checked, Twitch unchecked gives kickicon=1 only', iconUrl.includes('kickicon=1') && !iconUrl.includes('twitchicon'), iconUrl);
   await pg.close();
 
+  // 16. Every generator default matches the overlay, and every changed option reaches the overlay
+  pg = await browser.newPage();
+  pg.on('pageerror', (e) => errors.push('setup2: ' + e.message));
+  await pg.goto(`${BASE}/create.html`);
+  await pg.waitForTimeout(300);
+  r = await pg.evaluate(async () => {
+    const { DEFAULTS } = await import('/js/config.js');
+    const bad = [], checked = [];
+    for (const [k, def] of Object.entries(DEFAULTS)) {
+      const el = document.getElementById(k);
+      if (!el) continue;
+      checked.push(k);
+      const v = el.type === 'checkbox' ? el.checked : (typeof def === 'number' ? +el.value : el.value);
+      if (v !== def) bad.push(`${k}: page ${v} vs overlay ${def}`);
+    }
+    return { bad, checked: checked.length, total: Object.keys(DEFAULTS).length };
+  });
+  ok('Generator starts with exactly the overlay defaults', r.bad.length === 0 && r.checked >= 36, JSON.stringify(r));
+  // Flip every checkbox, change every number, and check the overlay reads them all back.
+  const flips = await pg.evaluate(async () => {
+    const { DEFAULTS } = await import('/js/config.js');
+    const want = {};
+    document.getElementById('twitch').value = 'x';
+    for (const [k, def] of Object.entries(DEFAULTS)) {
+      const el = document.getElementById(k);
+      if (!el) continue;
+      if (el.type === 'checkbox') { el.checked = !def; want[k] = !def; }
+      else if (typeof def === 'number') { const v = k === 'emotescale' ? def + 0.5 : def + 3; el.value = v; want[k] = v; }
+      else if (el.tagName === 'SELECT') { el.value = el.options[1].value === def ? el.options[2].value : el.options[1].value; want[k] = el.value; }
+    }
+    document.getElementById('twitch').dispatchEvent(new Event('input'));
+    await new Promise((res) => setTimeout(res, 100));
+    return { url: document.getElementById('url').value, want };
+  });
+  const op = await browser.newPage();
+  await op.goto(flips.url.replace(/^https?:\/\/[^/]+/, BASE).replace('?', '?demo=0&'));
+  r = await op.evaluate(async (want) => {
+    const { config } = await import('/js/config.js');
+    const map = { emotescale: 'emoteScale', pintime: 'pinTime', gifheight: 'gifHeight', twitchicon: 'twitchIcon', kickicon: 'kickIcon', bg: 'background', hidecmds: 'hideCommands', hidelinks: 'hideLinks', '7tv': 'sevenTV', '7tvbadges': 'stvBadges', extbadges: 'extBadges', shared: 'sharedChat', animin: 'animIn', animout: 'animOut', animspeed: 'animSpeed', combobump: 'comboBump' };
+    const bad = [];
+    for (const [k, v] of Object.entries(want)) { const got = config[map[k] || k]; if (got !== v) bad.push(`${k}: overlay ${got} vs page ${v}`); }
+    return bad;
+  }, flips.want);
+  ok('Every option changed in the generator reaches the overlay', r.length === 0, r.join('; '));
+  await op.close(); await pg.close();
+
   ok('No page errors', errors.length === 0, errors.join(' || '));
   await browser.close();
   for (const t of results) console.log(`${t.pass ? 'PASS' : 'FAIL'}  ${t.name}${t.info && !t.pass ? '  -- ' + t.info : ''}`);

@@ -1,16 +1,18 @@
 // Setup page: builds the overlay URL and drives the live preview.
+import { DEFAULTS } from "./config.js";
 const $ = (id) => document.getElementById(id);
 
 const TEXT = ["twitch", "kick", "kickchatroom", "kickchannel", "kickuser", "ignore", "censorwords"];
-const NUM = { size: 20, emotescale: 1, outline: 1, max: 40, fade: 30, pintime: 10, gifheight: 140, animspeed: 600 };
-const SELECT = { animin: "none", animout: "none" };
-const BOOL = {
-  twitchicon: false, kickicon: false, badges: true, bg: false, shadow: false, replies: true, status: false,
-  "7tv": true, personal: true, paints: true, "7tvbadges": true,
-  bttv: true, ffz: true, modifiers: true, extbadges: true,
-  system: true, shared: true, hidecmds: false, combo: true, dedupe: true, gifs: true, redeems: true, hidelinks: false, censor: false,
-  smooth: false, combobump: true, pronouns: false,
-};
+// Defaults come from the overlay's own config, so the two always agree.
+const pickDefaults = (keys) => Object.fromEntries(keys.map((k) => [k, DEFAULTS[k]]));
+const NUM = pickDefaults(["size", "emotescale", "outline", "max", "fade", "pintime", "gifheight", "animspeed"]);
+const SELECT = pickDefaults(["animin", "animout"]);
+const BOOL = pickDefaults([
+  "twitchicon", "kickicon", "badges", "bg", "shadow", "replies", "status",
+  "7tv", "personal", "paints", "7tvbadges", "bttv", "ffz", "modifiers", "extbadges",
+  "system", "shared", "hidecmds", "combo", "dedupe", "gifs", "redeems", "hidelinks", "censor",
+  "smooth", "combobump", "pronouns",
+]);
 const LOOK = ["size", "emotescale", "outline", "shadow", "bg", "twitchicon", "kickicon", "badges", "bg", "replies", "7tv", "personal", "paints", "7tvbadges", "bttv", "ffz", "modifiers", "extbadges", "system", "hidecmds", "combo", "dedupe", "gifs", "redeems", "hidelinks", "censor", "censorwords", "gifheight", "pintime", "fade", "animin", "animout", "animspeed", "smooth", "combobump", "pronouns"];
 
 const STORE = "jexchat-setup";

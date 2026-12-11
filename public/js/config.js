@@ -23,6 +23,20 @@ const pick = (key, options, def) => {
 const list = (key) =>
   (p.get(key) || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 
+// Every option's default, by its URL name. The setup page (/create) reads
+// these too, so the generator and the overlay can never disagree.
+export const DEFAULTS = {
+  size: 20, emotescale: 1, max: 40, pintime: 10, fade: 30, gifheight: 140,
+  outline: 1, shadow: false, bg: false, twitchicon: false, kickicon: false, badges: true, replies: true,
+  system: true, shared: true, hidecmds: false, combo: true, dedupe: true, gifs: true, redeems: true,
+  hidelinks: false, censor: false,
+  "7tv": true, personal: true, paints: true, "7tvbadges": true,
+  bttv: true, ffz: true, modifiers: true, extbadges: true,
+  animin: "none", animout: "none", animspeed: 600, smooth: false, combobump: true,
+  pronouns: false, status: false, demo: false,
+};
+const D = DEFAULTS;
+
 export const config = {
   twitch: (p.get("twitch") || "").trim().toLowerCase().replace(/^#/, ""),
   kick: (p.get("kick") || "").trim().toLowerCase(),
@@ -32,45 +46,45 @@ export const config = {
   kickChannel: (p.get("kickchannel") || "").trim(),
   kickUser: (p.get("kickuser") || "").trim(),
 
-  size: int("size", 20),          // font size in px
-  emoteScale: num("emotescale", 1), // emote size multiplier, relative to the font
-  max: int("max", 40),            // messages kept on screen
-  pinTime: Math.max(0, int("pintime", 10)), // seconds subs/bits/etc. stay on screen before chat can push them off
-  fade: int("fade", 30),           // seconds before a message hides, 0 = never
-  twitchIcon: bool("twitchicon", bool("icons", false)), // Twitch logo before names
-  kickIcon: bool("kickicon", bool("icons", false)),     // Kick logo before names
-  badges: bool("badges", true),
-  background: bool("bg", false),         // box behind each message
-  outline: int("outline", 1),           // text outline thickness in px, 0 = none
-  shadow: bool("shadow", false),         // drop shadow under text
-  hideCommands: bool("hidecmds", false),
+  size: int("size", D.size),          // font size in px
+  emoteScale: num("emotescale", D.emotescale), // emote size multiplier, relative to the font
+  max: int("max", D.max),            // messages kept on screen
+  pinTime: Math.max(0, int("pintime", D.pintime)), // seconds subs/bits/etc. stay on screen before chat can push them off
+  fade: int("fade", D.fade),           // seconds before a message hides, 0 = never
+  twitchIcon: bool("twitchicon", bool("icons", D.twitchicon)), // Twitch logo before names
+  kickIcon: bool("kickicon", bool("icons", D.kickicon)),     // Kick logo before names
+  badges: bool("badges", D.badges),
+  background: bool("bg", D.bg),         // box behind each message
+  outline: int("outline", D.outline),           // text outline thickness in px, 0 = none
+  shadow: bool("shadow", D.shadow),         // drop shadow under text
+  hideCommands: bool("hidecmds", D.hidecmds),
   ignore: new Set(list("ignore")),
-  system: bool("system", true),   // subs, gifts, raids, watch streaks…
-  replies: bool("replies", true),
-  hideLinks: bool("hidelinks", false), // replace links with [link]
-  censor: bool("censor", false),       // replace swear words with ****
+  system: bool("system", D.system),   // subs, gifts, raids, watch streaks…
+  replies: bool("replies", D.replies),
+  hideLinks: bool("hidelinks", D.hidelinks), // replace links with [link]
+  censor: bool("censor", D.censor),       // replace swear words with ****
   censorWords: list("censorwords"),    // extra words to censor (whole words)
-  redeems: bool("redeems", true),  // highlight channel point redemptions that come with text
-  dedupe: bool("dedupe", true),   // a user repeating the same message pulses the existing row instead
-  combo: bool("combo", true),     // collapse repeated emote-only messages into a counter
-  gifs: bool("gifs", true),       // Twitch chat GIFs (Tier 2/3 subs)
-  gifHeight: int("gifheight", 140), // max GIF height in px
-  sevenTV: bool("7tv", true),
-  paints: bool("paints", true),
-  stvBadges: bool("7tvbadges", true),
-  personal: bool("personal", true),
-  bttv: bool("bttv", true),
-  ffz: bool("ffz", true),
-  modifiers: bool("modifiers", true), // BTTV w! h! v! … and FFZ ffzW ffzSpin …
-  extBadges: bool("extbadges", true), // BTTV and FFZ badges (Twitch users)
-  sharedChat: bool("shared", true), // show messages from Twitch shared chat partners
+  redeems: bool("redeems", D.redeems),  // highlight channel point redemptions that come with text
+  dedupe: bool("dedupe", D.dedupe),   // a user repeating the same message pulses the existing row instead
+  combo: bool("combo", D.combo),     // collapse repeated emote-only messages into a counter
+  gifs: bool("gifs", D.gifs),       // Twitch chat GIFs (Tier 2/3 subs)
+  gifHeight: int("gifheight", D.gifheight), // max GIF height in px
+  sevenTV: bool("7tv", D["7tv"]),
+  paints: bool("paints", D.paints),
+  stvBadges: bool("7tvbadges", D["7tvbadges"]),
+  personal: bool("personal", D.personal),
+  bttv: bool("bttv", D.bttv),
+  ffz: bool("ffz", D.ffz),
+  modifiers: bool("modifiers", D.modifiers), // BTTV w! h! v! … and FFZ ffzW ffzSpin …
+  extBadges: bool("extbadges", D.extbadges), // BTTV and FFZ badges (Twitch users)
+  sharedChat: bool("shared", D.shared), // show messages from Twitch shared chat partners
   // Animations (only the combo pop is on by default).
-  animIn: pick("animin", ["none", "fade", "slideup", "slideleft", "slideright", "pop"], "none"),
-  animOut: pick("animout", ["none", "fade", "slideleft", "slideright", "shrink"], "none"),
-  animSpeed: Math.min(3000, Math.max(50, int("animspeed", 600))), // ms
-  smooth: bool("smooth", false),        // older messages glide up instead of jumping
-  comboBump: bool("combobump", true),  // combo counter pops when it goes up
-  pronouns: bool("pronouns", false),   // Twitch pronouns from pronouns.alejo.io
-  status: bool("status", false),
-  demo: bool("demo", false),
+  animIn: pick("animin", ["none", "fade", "slideup", "slideleft", "slideright", "pop"], D.animin),
+  animOut: pick("animout", ["none", "fade", "slideleft", "slideright", "shrink"], D.animout),
+  animSpeed: Math.min(3000, Math.max(50, int("animspeed", D.animspeed))), // ms
+  smooth: bool("smooth", D.smooth),        // older messages glide up instead of jumping
+  comboBump: bool("combobump", D.combobump),  // combo counter pops when it goes up
+  pronouns: bool("pronouns", D.pronouns),   // Twitch pronouns from pronouns.alejo.io
+  status: bool("status", D.status),
+  demo: bool("demo", D.demo),
 };
