@@ -39,7 +39,8 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `outline` | 3 | Text outline thickness in px (0 = none) |
 | `shadow` | 1 | Drop shadow under text |
 | `bg` | 0 | Box behind each message |
-| `icons`, `badges`, `replies` | 1 | Platform icon, badges, reply line |
+| `twitchicon`, `kickicon` | 1 | Twitch / Kick logo before names |
+| `badges`, `replies` | 1 | Badges, reply line |
 | `7tv`, `personal`, `paints`, `7tvbadges` | 1 | 7TV features |
 | `system` | 1 | Subs, gifts, raids, watch streaks… |
 | `shared` | 1 | Show Twitch shared chat messages |

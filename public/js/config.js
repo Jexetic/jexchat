@@ -27,7 +27,8 @@ export const config = {
   size: int("size", 18),          // font size in px
   max: int("max", 40),            // messages kept on screen
   fade: int("fade", 0),           // seconds before a message hides, 0 = never
-  platformIcons: bool("icons", true),
+  twitchIcon: bool("twitchicon", bool("icons", true)), // Twitch logo before names
+  kickIcon: bool("kickicon", bool("icons", true)),     // Kick logo before names
   badges: bool("badges", true),
   background: bool("bg", false),         // box behind each message
   outline: int("outline", 3),           // text outline thickness in px, 0 = none

@@ -7,7 +7,8 @@ const statusEl = document.getElementById("status");
 
 // ---------- look ----------
 document.documentElement.style.setProperty("--font-size", config.size + "px");
-document.body.classList.toggle("hide-icons", !config.platformIcons);
+document.body.classList.toggle("hide-twitch-icon", !config.twitchIcon);
+document.body.classList.toggle("hide-kick-icon", !config.kickIcon);
 document.body.classList.toggle("hide-badges", !config.badges);
 document.body.classList.toggle("no-bg", !config.background);
 document.body.classList.toggle("show-status", config.status);
@@ -196,9 +197,16 @@ function scheduleFade(row) {
   if (config.fade > 0) setTimeout(() => removeRow(row), config.fade * 1000);
 }
 
+function platIcon(platform) {
+  const img = el("img", `plat ${platform}`);
+  img.src = `/img/${platform}.svg`;
+  img.alt = platform === "twitch" ? "Twitch" : "Kick";
+  return img;
+}
+
 function nameLine(m, cls) {
   const line = el("span", cls);
-  line.append(el("span", `plat ${m.platform}`, m.platform === "twitch" ? "T" : "K"));
+  line.append(platIcon(m.platform));
   const badges = el("span", "badges");
   for (const b of m.badges || []) badges.append(badgeEl(b));
   line.append(badges);
@@ -260,7 +268,7 @@ export function addSystem(n) {
   row.style.setProperty("--name-color", readable(n.color) || fallbackColor(n.user || n.text));
 
   const top = el("div", "sys-text");
-  top.append(el("span", `plat ${n.platform}`, n.platform === "twitch" ? "T" : "K"));
+  top.append(platIcon(n.platform));
   top.append(el("span", "sys-icon", ICONS[n.kind] || "★"));
   top.append(document.createTextNode(n.text));
   row.append(top);

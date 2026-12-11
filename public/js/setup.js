@@ -4,11 +4,11 @@ const $ = (id) => document.getElementById(id);
 const TEXT = ["twitch", "kick", "kickchatroom", "kickchannel", "kickuser", "ignore"];
 const NUM = { size: 18, outline: 3, max: 40, fade: 0 };
 const BOOL = {
-  icons: true, badges: true, bg: false, shadow: true, replies: true, status: false,
+  twitchicon: true, kickicon: true, badges: true, bg: false, shadow: true, replies: true, status: false,
   "7tv": true, personal: true, paints: true, "7tvbadges": true,
   system: true, shared: true, hidecmds: false,
 };
-const LOOK = ["size", "outline", "shadow", "bg", "icons", "badges", "bg", "replies", "7tv", "personal", "paints", "7tvbadges", "system", "hidecmds"];
+const LOOK = ["size", "outline", "shadow", "bg", "twitchicon", "kickicon", "badges", "bg", "replies", "7tv", "personal", "paints", "7tvbadges", "system", "hidecmds"];
 
 const STORE = "jexchat-setup";
 

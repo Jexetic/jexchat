@@ -57,13 +57,9 @@ body {
 
 /* name line */
 .plat {
-  filter: drop-shadow(1px 1px 0 #000) drop-shadow(-1px -1px 0 #000);
-  display: inline-block; vertical-align: -0.12em;
-  width: 1.05em; height: 1.05em; margin-right: 6px; border-radius: 3px;
-  font-size: .72em; font-weight: 800; line-height: 1.45em; text-align: center; text-shadow: none;
+  height: 1.05em; width: auto; vertical-align: -0.15em; margin-right: 6px;
+  filter: drop-shadow(1px 1px 0 #000) drop-shadow(-1px -1px 0 #000) drop-shadow(1px -1px 0 #000) drop-shadow(-1px 1px 0 #000);
 }
-.plat.twitch { background: var(--twitch); color: #fff; }
-.plat.kick { background: var(--kick); color: #000; }
 
 .badges:empty { display: none; }
 .badge { filter: drop-shadow(1px 1px 1px rgba(0,0,0,.9)); height: 1.1em; vertical-align: -0.18em; margin-right: 4px; }
@@ -105,7 +101,7 @@ body {
 /* options */
 body.no-bg .msg { background: transparent !important; box-shadow: none !important; border-left-color: transparent !important; padding: 2px 4px; }
 body.no-bg #chat { gap: 4px; }
-body.hide-icons .plat { display: none; }
+body.hide-twitch-icon .plat.twitch, body.hide-kick-icon .plat.kick { display: none; }
 body.hide-badges .badges { display: none; }
 
 #status {
