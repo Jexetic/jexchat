@@ -167,13 +167,16 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     const t = T.texts().join('|');
     const icon = getComputedStyle(document.querySelector('.msg.twitch .plat') || document.body).display;
     const badges = getComputedStyle(document.querySelector('.badges') || document.body).display;
-    await T.wait(1600);
-    return { capped, ignored: !t.includes('spam'), cmd: !t.includes('!command'), faded: document.querySelectorAll('#chat > .msg').length, icon, badges };
+    await T.wait(1200);
+    const fading = [...document.querySelectorAll('#chat > .msg.out.expire')].map((r) => getComputedStyle(r).animationName);
+    await T.wait(800);
+    return { fading, capped, ignored: !t.includes('spam'), cmd: !t.includes('!command'), faded: document.querySelectorAll('#chat > .msg').length, icon, badges };
   });
   ok('max=5 keeps at most 5 rows', r.capped <= 5, `rows=${r.capped}`);
   ok('Ignore list (case-insensitive)', r.ignored);
   ok('Hide !commands', r.cmd);
   ok('fade=1 hides messages after 1s', r.faded === 0, `rows left=${r.faded}`);
+  ok('Expired messages fade out even with animations off', r.fading.length > 0 && r.fading.every((a) => a === 'out-fade'), JSON.stringify(r.fading));
   ok('Badges and Twitch logo can be hidden', r.icon === 'none' && r.badges === 'none', `${r.icon}/${r.badges}`);
   await pg.close();
 

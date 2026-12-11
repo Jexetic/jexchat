@@ -55,6 +55,7 @@ body {
 @keyframes out-slideleft { to { opacity: 0; transform: translateX(-80px); } }
 @keyframes out-slideright { to { opacity: 0; transform: translateX(80px); } }
 @keyframes out-shrink { to { opacity: 0; transform: scale(.6); } }
+body .msg.out.expire { animation: out-fade var(--anim-ms, 600ms) ease-in both; }
 
 .msg.action .text { color: var(--name-color); font-style: italic; }
 

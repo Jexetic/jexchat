@@ -240,7 +240,7 @@ function trim() {
   while (chat.children.length > config.max) chat.firstElementChild.remove();
 }
 function scheduleFade(row) {
-  if (config.fade > 0) setTimeout(() => removeRow(row), config.fade * 1000);
+  if (config.fade > 0) setTimeout(() => removeRow(row, true), config.fade * 1000);
 }
 
 function platIcon(platform) {
@@ -378,7 +378,7 @@ function drawCombo(c) {
     c.count.classList.add("bump");
   }
   clearTimeout(c.fadeTimer);
-  if (config.fade > 0) c.fadeTimer = setTimeout(() => removeRow(c.row), config.fade * 1000);
+  if (config.fade > 0) c.fadeTimer = setTimeout(() => removeRow(c.row, true), config.fade * 1000);
 }
 
 // Drops members (deleted messages, timeouts, bans) from combos on screen.
@@ -434,10 +434,12 @@ const ICONS = {
   redeem: "✦", communitypayforward: "🎁", standardpayforward: "🎁",
 };
 
-export function removeRow(row) {
+// expired = hidden by the "hide after" timer: always fades out, whatever the animation settings.
+export function removeRow(row, expired = false) {
   if (!row.isConnected || row.classList.contains("out")) return;
   row.classList.add("out");
-  if (config.animOut === "none") row.remove();
+  if (expired) row.classList.add("expire");
+  if (config.animOut === "none" && !expired) row.remove();
   else setTimeout(() => row.remove(), config.animSpeed + 50);
 }
 export function removeById(id) {
