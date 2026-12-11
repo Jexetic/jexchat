@@ -98,6 +98,14 @@ function emoteImg(f, { onStack = false } = {}) {
     if (onStack && MOVING.has(fx)) continue;
     img.classList.add("fx-" + fx);
   }
+  // Emotes wider than 2:1 are shrunk as a whole (same shape) so they're no
+  // wider than a 2:1 emote, and their box shrinks with them.
+  if (!f.effects?.includes("wide")) {
+    img.addEventListener("load", () => {
+      const ar = img.naturalWidth / img.naturalHeight;
+      if (ar > 2) { img.style.setProperty("--ar", ar); img.classList.add("capped"); }
+    }, { once: true });
+  }
   if (f.effects?.includes("wide")) {
     // Twice as wide as the emote's own shape.
     img.addEventListener("load", () => {

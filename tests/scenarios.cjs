@@ -509,11 +509,11 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     const host = document.createElement('div'); host.className = 'msg'; document.getElementById('chat').append(host);
     host.append(renderFragments([{ type: 'emote', name: 'Wide', src: wide }]));
     const img = host.querySelector('img');
-    await new Promise((res) => (img.complete ? res() : (img.onload = res)));
+    await new Promise((res) => setTimeout(res, 300));
     const b = img.getBoundingClientRect();
     return { w: Math.round(b.width), h: Math.round(b.height) };
   });
-  ok('Very wide emotes are capped at 2x their height', r.w <= 2 * r.h + 1 && r.w >= 2 * r.h - 1, JSON.stringify(r));
+  ok('Very wide emotes shrink to 2:1-emote width, keeping their shape, with no empty space', r.w >= 69 && r.w <= 71 && r.h >= 6 && r.h <= 8, JSON.stringify(r));
   await pg.close();
 
   // 15. Generator round trip

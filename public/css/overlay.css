@@ -122,6 +122,7 @@ body .msg.out.expire { animation: out-fade var(--anim-ms, 600ms) ease-in both; }
 /* Very wide emotes are capped at twice their height and scaled down to fit. */
 .emote { height: var(--emote-h); width: auto; max-width: min(100%, calc(var(--emote-h) * 2)); object-fit: contain; vertical-align: middle; }
 .emote-stack { max-width: 100%; }
+.emote.capped { height: calc(var(--emote-h) * 2 / var(--ar)); }
 .emote.zw { pointer-events: none; }
 /* Twitch cheermotes: animated gem + amount in the tier colour */
 .cheer { white-space: nowrap; }
@@ -149,6 +150,7 @@ body.show-status #status { display: block; }
 .combo-emote { flex: 0 1 auto; min-width: 0; display: flex; }
 .combo-emote .emote-stack { margin: 0; max-width: 100%; }
 .combo-emote .emote { height: calc(var(--emote-h) * 1.25); max-width: min(100%, calc(var(--emote-h) * 2.5)); object-fit: contain; }
+.combo-emote .emote.capped { height: calc(var(--emote-h) * 2.5 / var(--ar)); }
 .combo-count { font-size: 1.5em; line-height: 1; display: inline-block; }
 .combo-count.bump { animation: bump .3s ease-out; }
 .combo-label { text-transform: uppercase; font-size: .8em; letter-spacing: .08em; opacity: .9; }
