@@ -81,7 +81,7 @@ body .msg.out.expire { animation: out-fade var(--anim-ms, 600ms) ease-in both; }
 
 /* name line */
 .plat {
-  height: 1.05em; width: auto; vertical-align: -0.15em; margin-right: 6px;
+  height: 1em; width: auto; vertical-align: -0.13em; margin-right: 6px;
   filter: drop-shadow(1px 1px 0 #000) drop-shadow(-1px -1px 0 #000) drop-shadow(1px -1px 0 #000) drop-shadow(-1px 1px 0 #000);
 }
 
