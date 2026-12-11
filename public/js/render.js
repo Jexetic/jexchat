@@ -165,8 +165,25 @@ export function applyCosmetics(row) {
   }
 }
 
+// Text is tokenized for 7TV at render time; the raw fragments are kept so the
+// row can be redrawn if the sender's personal emotes arrive a moment later.
+const rawText = new WeakMap(); // text span -> { fragments, platform, personal }
+function setText(row, span, fragments, platform) {
+  const key = row.dataset.user;
+  const personal = stv.hasPersonal(key);
+  span.replaceChildren(renderFragments(stv.tokenize(fragments, platform, key)));
+  rawText.set(span, { fragments, platform, personal });
+}
+
 export function refreshUser(key) {
-  chat.querySelectorAll(`.msg[data-user="${CSS.escape(key)}"]`).forEach(applyCosmetics);
+  chat.querySelectorAll(`.msg[data-user="${CSS.escape(key)}"]`).forEach((row) => {
+    applyCosmetics(row);
+    if (!stv.hasPersonal(key)) return;
+    row.querySelectorAll(".text").forEach((span) => {
+      const raw = rawText.get(span);
+      if (raw && !raw.personal) setText(row, span, raw.fragments, raw.platform);
+    });
+  });
 }
 
 // ---------- rows ----------
@@ -221,7 +238,7 @@ export function addMessage(m) {
   line.append(...head.childNodes);
   line.append(el("span", "sep", m.action ? " " : ": "));
   const text = el("span", "text");
-  text.append(renderFragments(m.fragments));
+  setText(row, text, m.fragments, m.platform);
   line.append(text);
   row.append(line);
 
@@ -254,7 +271,7 @@ export function addSystem(n) {
     line.append(...head.childNodes);
     line.append(el("span", "sep", ": "));
     const text = el("span", "text");
-    text.append(renderFragments(n.fragments));
+    setText(row, text, n.fragments, n.platform);
     line.append(text);
     row.append(line);
   }

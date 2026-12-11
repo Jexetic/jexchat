@@ -29,7 +29,6 @@ body {
   overflow-wrap: anywhere;
   text-shadow: var(--text-outline);
   font-weight: 600;
-  animation: slideIn .25s ease-out;
   transition: opacity .4s ease, transform .4s ease;
 }
 .msg.twitch { border-left-color: var(--twitch); }

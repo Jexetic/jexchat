@@ -104,7 +104,7 @@ function handlePrivmsg(m) {
       user: t["display-name"] || login,
       color: t.color,
       badges: twitchBadges(t.badges),
-      fragments: stv.tokenize(native, "twitch", userKey),
+      fragments: native,
       action,
       highlight,
       note,
@@ -135,7 +135,7 @@ function handleUsernotice(m) {
         user: t["display-name"] || login,
         color: t.color,
         badges: twitchBadges(t.badges),
-        fragments: stv.tokenize(twitchFragments(text, t.emotes), "twitch", userKey),
+        fragments: twitchFragments(text, t.emotes),
         highlight: "announcement",
         note: "Announcement",
       })
@@ -153,7 +153,7 @@ function handleUsernotice(m) {
       user: t["display-name"] || login,
       color: t.color,
       badges: twitchBadges(t.badges),
-      fragments: text ? stv.tokenize(twitchFragments(text, t.emotes), "twitch", userKey) : [],
+      fragments: text ? twitchFragments(text, t.emotes) : [],
     })
   );
 }

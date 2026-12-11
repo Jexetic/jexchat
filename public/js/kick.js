@@ -90,7 +90,7 @@ function handleChat(d) {
       user: s.username || "?",
       color: ident.color,
       badges: kickBadges(ident.badges, ident.badges_v2),
-      fragments: stv.tokenize(native, "kick", userKey),
+      fragments: native,
       reply,
     })
   );

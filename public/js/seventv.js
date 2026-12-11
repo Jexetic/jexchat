@@ -128,14 +128,14 @@ export function ensureUser(key) {
   u.resolve = resolve;
   users.set(key, u);
   queue.push(key);
-  if (!flushTimer) flushTimer = setTimeout(flushUsers, 150);
+  if (!flushTimer) flushTimer = setTimeout(flushUsers, 50);
   return u.ready;
 }
 
 async function flushUsers() {
   flushTimer = null;
   const batch = queue.splice(0, 25);
-  if (queue.length) flushTimer = setTimeout(flushUsers, 150);
+  if (queue.length) flushTimer = setTimeout(flushUsers, 50);
   if (!batch.length) return;
 
   const personal = config.personal
@@ -209,6 +209,10 @@ function badgeInfo(b) {
 }
 
 export const stv = {
+  hasPersonal(key) {
+    return !!(config.personal && users.get(key)?.personal?.size);
+  },
+
   cosmeticsFor(key) {
     const u = users.get(key);
     if (!u) return {};
