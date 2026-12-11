@@ -209,14 +209,10 @@ export function connectTwitch(channel) {
             attempt = 0;
             setStatus("Twitch", "connected to #" + channel);
             break;
-          case "PRIVMSG": handlePrivmsg(m); break;
-          case "USERNOTICE": handleUsernotice(m); break;
-          case "CLEARMSG": removeById(m.tags["target-msg-id"]); break;
-          case "CLEARCHAT":
-            // With a target user: a timeout or ban. Without: /clear.
-            if (m.tags["target-user-id"]) removeByUser("twitch:" + m.tags["target-user-id"]);
-            else clearPlatform("twitch");
-            break;
+          case "PRIVMSG":
+          case "USERNOTICE":
+          case "CLEARMSG":
+          case "CLEARCHAT": handleChatLine(m); break;
           case "NOTICE":
             if (/msg_channel_suspended|msg_banned/.test(m.tags["msg-id"] || "")) setStatus("Twitch", m.params[1] || "notice", true);
             break;
@@ -234,11 +230,20 @@ export function connectTwitch(channel) {
   open();
 }
 
-// Lets the demo feed raw IRC lines through the real handlers.
+function handleChatLine(m) {
+  switch (m.command) {
+    case "PRIVMSG": handlePrivmsg(m); break;
+    case "USERNOTICE": handleUsernotice(m); break;
+    case "CLEARMSG": removeById(m.tags["target-msg-id"]); break;
+    case "CLEARCHAT":
+      // With a target user: a timeout or ban. Without: /clear.
+      if (m.tags["target-user-id"]) removeByUser("twitch:" + m.tags["target-user-id"]);
+      else clearPlatform("twitch");
+      break;
+  }
+}
+
+// Lets the demo (and tests) feed raw IRC lines through the real handlers.
 export function feedTwitchLine(line) {
-  const m = parseIrc(line);
-  if (m.command === "PRIVMSG") handlePrivmsg(m);
-  else if (m.command === "USERNOTICE") handleUsernotice(m);
-  else if (m.command === "CLEARMSG") removeById(m.tags["target-msg-id"]);
-  else if (m.command === "CLEARCHAT") removeByUser("twitch:" + m.tags["target-user-id"]);
+  handleChatLine(parseIrc(line));
 }

@@ -19,7 +19,7 @@ function read() {
   const p = new URLSearchParams();
   for (const k of TEXT) {
     const v = $(k).value.trim().replace(/^.*(twitch\.tv|kick\.com)\//i, "").replace(/\/.*$/, "");
-    if (v) p.set(k, k === "ignore" ? $(k).value.replace(/\s+/g, "") : v);
+    if (v) p.set(k, k === "ignore" ? $(k).value.replace(/\s+/g, "") : (k === "twitch" || k === "kick") ? v.toLowerCase() : v);
   }
   for (const [k, def] of Object.entries(NUM)) {
     const v = k === "emotescale" ? Math.round(parseFloat($(k).value) * 100) / 100 : parseInt($(k).value, 10);
