@@ -6,6 +6,9 @@ import { cleanText } from "./filter.js";
 import { pronounsFor } from "./pronouns.js";
 
 const chat = document.getElementById("chat");
+const pins = document.getElementById("pins");
+// Rows in the chat and in the pinned area.
+const allRows = (sel) => [...chat.querySelectorAll(sel), ...(pins ? pins.querySelectorAll(sel) : [])];
 const statusEl = document.getElementById("status");
 
 // ---------- look ----------
@@ -207,7 +210,7 @@ function setText(row, span, fragments, platform) {
 }
 
 export function refreshUser(key) {
-  chat.querySelectorAll(`.msg[data-user="${CSS.escape(key)}"]`).forEach((row) => {
+  allRows(`.msg[data-user="${CSS.escape(key)}"]`).forEach((row) => {
     applyCosmetics(row);
     if (!stv.hasPersonal(key)) return;
     row.querySelectorAll(".text").forEach((span) => {
@@ -222,6 +225,9 @@ const deletedIds = new Set(); // deletions that arrive before their message rend
 
 // Adds a row at the bottom, with the entry and smooth-scroll animations if they're on.
 function insertRow(row) {
+  if (config.pinTime > 0 && (row.classList.contains("sys") || row.classList.contains("hl"))) {
+    row.dataset.pinUntil = String(Date.now() + config.pinTime * 1000);
+  }
   if (config.animIn !== "none") {
     row.classList.add("enter");
     row.addEventListener("animationend", () => row.classList.remove("enter"), { once: true });
@@ -237,8 +243,51 @@ function insertRow(row) {
   }
 }
 
+const pinned = (row) => Number(row.dataset.pinUntil || 0) > Date.now();
+
 function trim() {
-  while (chat.children.length > config.max) chat.firstElementChild.remove();
+  // Oldest first, but events still inside their keep-on-screen time are skipped.
+  let extra = chat.children.length - config.max;
+  for (const row of [...chat.children]) {
+    if (extra <= 0) break;
+    if (pinned(row)) continue;
+    row.remove();
+    extra--;
+  }
+  queuePinCheck();
+}
+
+// ---------- keeping events on screen ----------
+// Subs, bits, watch streaks and other highlighted rows can't be pushed off the top
+// until config.pinTime has passed: once one reaches the top edge it moves into #pins,
+// above the chat, and leaves when its time is up. At most PIN_MAX are pinned at once.
+const PIN_MAX = 3;
+let pinQueued = false;
+function queuePinCheck() {
+  if (!pins || config.pinTime <= 0 || pinQueued) return;
+  pinQueued = true;
+  requestAnimationFrame(() => { pinQueued = false; checkPins(); });
+}
+function checkPins() {
+  const top = chat.getBoundingClientRect().top + (parseFloat(getComputedStyle(chat).paddingTop) || 0) - 1;
+  for (const row of [...chat.children]) {
+    if (row.getBoundingClientRect().top >= top) break; // the rest are lower down
+    if (pinned(row) && !row.classList.contains("out")) {
+      row.classList.remove("enter");
+      pins.append(row);
+    }
+  }
+  const live = [...pins.children].filter((r) => !r.classList.contains("out"));
+  for (const row of live) if (!pinned(row)) removeRow(row, true);
+  const still = live.filter(pinned);
+  for (let i = 0; i < still.length - PIN_MAX; i++) removeRow(still[i], true);
+}
+if (pins && config.pinTime > 0) {
+  setInterval(checkPins, 500);
+  new ResizeObserver(() => {
+    document.documentElement.style.setProperty("--pins-h", pins.offsetHeight + "px");
+    queuePinCheck();
+  }).observe(pins);
 }
 function scheduleFade(row) {
   if (config.fade > 0) setTimeout(() => removeRow(row, true), config.fade * 1000);
@@ -447,15 +496,15 @@ export function removeById(id) {
   if (!id) return;
   deletedIds.add(id);
   if (deletedIds.size > 500) deletedIds.delete(deletedIds.values().next().value);
-  chat.querySelectorAll(`.msg[data-id="${CSS.escape(id)}"]`).forEach(removeRow);
+  allRows(`.msg[data-id="${CSS.escape(id)}"]`).forEach((r) => removeRow(r));
   pruneCombos((mid) => mid === id);
 }
 export function removeByUser(key) {
-  chat.querySelectorAll(`.msg[data-user="${CSS.escape(key)}"]:not(.sys)`).forEach(removeRow);
+  allRows(`.msg[data-user="${CSS.escape(key)}"]:not(.sys)`).forEach((r) => removeRow(r));
   pruneCombos((_, who) => who === key);
 }
 export function clearPlatform(p) {
-  chat.querySelectorAll(`.msg.${p}`).forEach(removeRow);
+  allRows(`.msg.${p}`).forEach((r) => removeRow(r));
   for (const c of combos) {
     if (!c.platforms.has(p)) continue;
     pruneCombos((id, who) => String(who).startsWith(p + ":"));

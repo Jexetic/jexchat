@@ -35,6 +35,7 @@ export const config = {
   size: int("size", 18),          // font size in px
   emoteScale: num("emotescale", 1), // emote size multiplier, relative to the font
   max: int("max", 40),            // messages kept on screen
+  pinTime: Math.max(0, int("pintime", 30)), // seconds subs/bits/etc. stay on screen before chat can push them off
   fade: int("fade", 0),           // seconds before a message hides, 0 = never
   twitchIcon: bool("twitchicon", bool("icons", true)), // Twitch logo before names
   kickIcon: bool("kickicon", bool("icons", true)),     // Kick logo before names

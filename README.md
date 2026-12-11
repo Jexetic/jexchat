@@ -39,6 +39,7 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `kickchatroom`, `kickchannel`, `kickuser` | | Manual Kick ids, only if the channel lookup is blocked |
 | `size` | 18 | Font size in px |
 | `max` | 40 | Messages kept on screen |
+| `pintime` | 30 | Seconds that subs, gifts, bits, raids, watch streaks and other highlighted messages are kept on screen. If chat would push one off the top sooner, it's pinned above the chat until the time is up (at most 3 at once). 0 = off |
 | `fade` | 0 | Seconds before a message fades out (0 = never). Always fades, even with animations off |
 | `emotescale` | 1 | Emote size relative to the text (2 = twice as big) |
 | `outline` | 3 | Text outline thickness in px (0 = none) |

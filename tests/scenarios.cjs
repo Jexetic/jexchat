@@ -222,6 +222,30 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     await pg.close();
   }
 
+  // 8c. Events stay on screen for pintime
+  pg = await open('pintime=2&max=40', { width: 400, height: 300 });
+  r = await E(pg, async () => {
+    T.feed('@badges=;color=;display-name=Subby;emotes=;id=pin1;login=subby;room-id=1;user-id=77;msg-id=sub;system-msg=Subby\\ssubscribed! :tmi.twitch.tv USERNOTICE #chan');
+    T.msg(78, 'cheery', 'Cheer100 hi', { id: 'pin2', tags: ';bits=100' });
+    for (let i = 0; i < 25; i++) T.msg(400 + i, 'p' + i, 'filler message ' + i);
+    await T.wait(100);
+    const ev = document.querySelector('[data-id="pin1"]');
+    const vis = (el) => { const rc = el?.getBoundingClientRect(); return !!rc && rc.top >= -1 && rc.bottom <= innerHeight + 1; };
+    const res = { inPins: ev?.parentElement?.id, visible: vis(ev), bitsVisible: vis(document.querySelector('[data-id="pin2"]')),
+      chatBelow: document.getElementById('chat').getBoundingClientRect().top >= document.getElementById('pins').getBoundingClientRect().bottom - 1 };
+    T.feed('@login=cheery;target-msg-id=pin2 :tmi.twitch.tv CLEARMSG #chan :x');
+    await T.wait(50);
+    res.deleted = !document.querySelector('[data-id="pin2"]:not(.out)');
+    await T.wait(2900);
+    res.gone = !document.querySelector('#pins [data-id="pin1"]');
+    res.pinsH = document.getElementById('pins').offsetHeight;
+    return res;
+  });
+  ok('Sub stays visible (pinned) while chat scrolls past it', r.inPins === 'pins' && r.visible && r.bitsVisible && r.chatBelow, JSON.stringify(r));
+  ok('Deleting a pinned message removes it', r.deleted);
+  ok('Pinned event leaves after pintime', r.gone && r.pinsH === 0, JSON.stringify(r));
+  await pg.close();
+
   // 9. GIFs on/off
   for (const q of ['', 'gifs=0']) {
     pg = await open(q);
