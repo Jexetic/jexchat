@@ -1,17 +1,17 @@
 // Setup page: builds the overlay URL and drives the live preview.
 const $ = (id) => document.getElementById(id);
 
-const TEXT = ["twitch", "kick", "kickchatroom", "kickchannel", "kickuser", "ignore"];
+const TEXT = ["twitch", "kick", "kickchatroom", "kickchannel", "kickuser", "ignore", "censorwords"];
 const NUM = { size: 18, emotescale: 1, outline: 3, max: 40, fade: 0, gifheight: 140, animspeed: 600 };
 const SELECT = { animin: "none", animout: "none" };
 const BOOL = {
   twitchicon: true, kickicon: true, badges: true, bg: false, shadow: true, replies: true, status: false,
   "7tv": true, personal: true, paints: true, "7tvbadges": true,
   bttv: true, ffz: true, modifiers: true, extbadges: true,
-  system: true, shared: true, hidecmds: false, combo: true, gifs: true, redeems: true,
+  system: true, shared: true, hidecmds: false, combo: true, gifs: true, redeems: true, hidelinks: false, censor: false,
   smooth: false, combobump: false, pronouns: false,
 };
-const LOOK = ["size", "emotescale", "outline", "shadow", "bg", "twitchicon", "kickicon", "badges", "bg", "replies", "7tv", "personal", "paints", "7tvbadges", "bttv", "ffz", "modifiers", "extbadges", "system", "hidecmds", "combo", "gifs", "redeems", "gifheight", "fade", "animin", "animout", "animspeed", "smooth", "combobump", "pronouns"];
+const LOOK = ["size", "emotescale", "outline", "shadow", "bg", "twitchicon", "kickicon", "badges", "bg", "replies", "7tv", "personal", "paints", "7tvbadges", "bttv", "ffz", "modifiers", "extbadges", "system", "hidecmds", "combo", "gifs", "redeems", "hidelinks", "censor", "censorwords", "gifheight", "fade", "animin", "animout", "animspeed", "smooth", "combobump", "pronouns"];
 
 const STORE = "jexchat-setup";
 
@@ -19,7 +19,7 @@ function read() {
   const p = new URLSearchParams();
   for (const k of TEXT) {
     const v = $(k).value.trim().replace(/^.*(twitch\.tv|kick\.com)\//i, "").replace(/\/.*$/, "");
-    if (v) p.set(k, k === "ignore" ? $(k).value.replace(/\s+/g, "") : (k === "twitch" || k === "kick") ? v.toLowerCase() : v);
+    if (v) p.set(k, k === "ignore" || k === "censorwords" ? $(k).value.replace(/\s+/g, "") : (k === "twitch" || k === "kick") ? v.toLowerCase() : v);
   }
   for (const [k, def] of Object.entries(NUM)) {
     const v = k === "emotescale" ? Math.round(parseFloat($(k).value) * 100) / 100 : parseInt($(k).value, 10);

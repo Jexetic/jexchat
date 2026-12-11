@@ -46,6 +46,9 @@ export const config = {
   ignore: new Set(list("ignore")),
   system: bool("system", true),   // subs, gifts, raids, watch streaks…
   replies: bool("replies", true),
+  hideLinks: bool("hidelinks", false), // replace links with [link]
+  censor: bool("censor", false),       // replace swear words with ****
+  censorWords: list("censorwords"),    // extra words to censor (whole words)
   redeems: bool("redeems", true),  // highlight channel point redemptions that come with text
   combo: bool("combo", true),     // collapse repeated emote-only messages into a counter
   gifs: bool("gifs", true),       // Twitch chat GIFs (Tier 2/3 subs)

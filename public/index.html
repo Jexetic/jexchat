@@ -114,9 +114,13 @@
       <label><input type="checkbox" id="gifs" checked> Twitch GIFs</label>
       <label><input type="checkbox" id="redeems" checked> Highlight channel point redeems</label>
       <label><input type="checkbox" id="hidecmds"> Hide !commands</label>
+      <label><input type="checkbox" id="hidelinks"> Replace links with [link]</label>
+      <label><input type="checkbox" id="censor"> Censor swear words</label>
     </div>
     <label class="wide">Ignore users <small>comma separated</small>
       <input type="text" id="ignore" placeholder="nightbot, streamelements, botrix"></label>
+    <label class="wide">Extra words to censor <small>comma separated, used when "Censor swear words" is on</small>
+      <input type="text" id="censorwords" placeholder="word1, word2"></label>
   </section>
 
   <section class="card url">

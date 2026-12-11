@@ -2,6 +2,7 @@
 import { config } from "./config.js";
 import { stv } from "./seventv.js";
 import { tokenize } from "./tokenize.js";
+import { cleanText } from "./filter.js";
 import { pronounsFor } from "./pronouns.js";
 
 const chat = document.getElementById("chat");
@@ -296,7 +297,7 @@ export function addMessage(m) {
   if (m.note) row.append(el("div", "note", m.note));
   if (m.reply && config.replies) {
     const r = el("div", "reply");
-    r.append(el("span", "reply-arrow", "↪ "), el("span", "reply-user", "@" + m.reply.user), document.createTextNode(" " + (m.reply.text || "")));
+    r.append(el("span", "reply-arrow", "↪ "), el("span", "reply-user", "@" + m.reply.user), document.createTextNode(" " + cleanText(m.reply.text || "")));
     row.append(r);
   }
 
@@ -407,7 +408,7 @@ export function addSystem(n) {
   const top = el("div", "sys-text");
   top.append(platIcon(n.platform));
   top.append(el("span", "sys-icon", ICONS[n.kind] || "★"));
-  top.append(document.createTextNode(n.text));
+  top.append(document.createTextNode(cleanText(n.text)));
   row.append(top);
 
   if (n.fragments && n.fragments.length && n.fragments.some((f) => f.type === "emote" || f.text.trim())) {

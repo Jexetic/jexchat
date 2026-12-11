@@ -192,6 +192,36 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Badges and Twitch logo can be hidden', r.icon === 'none' && r.badges === 'none', `${r.icon}/${r.badges}`);
   await pg.close();
 
+  // 8b. Link and swear filters
+  for (const q of ['', 'hidelinks=1&censor=1&censorwords=Grape,blorp']) {
+    pg = await open(q);
+    r = await E(pg, () => {
+      const lines = [
+        'go to https://evil.example/x?y=1 now',
+        'follow twitch.tv/someone and discord.gg/abc',
+        'what the fuck is this shit lmao FUCKING bitches',
+        'classic assessment of the cocktail, spicy cucumber, shitake',
+        'grape Grape grapefruit blorp',
+        'Kappa shit Kappa',
+      ];
+      lines.forEach((l, i) => T.msg(300 + i, 'f' + i, l, i === 5 ? { emotes: '25:0-4,11-15' } : {}));
+      T.msg(310, 'replier', 'ok', { tags: ';reply-parent-display-name=X;reply-parent-user-login=x;reply-parent-msg-body=shit\\shappens\\sat\\swww.site.com' });
+      const rows = T.rows();
+      return { texts: rows.slice(-7, -1).map((r) => r.querySelector('.text').textContent), emotes: rows.at(-2).querySelectorAll('img.emote').length, reply: rows.at(-1).querySelector('.reply')?.textContent };
+    });
+    if (!q) {
+      ok('Filters off by default', r.texts[0].includes('https://evil.example') && r.texts[2].includes('fuck'), JSON.stringify(r.texts));
+    } else {
+      ok('Links become [link]', r.texts[0] === 'go to [link] now' && r.texts[1] === 'follow [link] and [link]', JSON.stringify(r.texts.slice(0, 2)));
+      ok('Swear words become asterisks', r.texts[2] === 'what the **** is this **** lmao ******* *******', r.texts[2]);
+      ok('Innocent words are left alone', r.texts[3] === 'classic assessment of the cocktail, spicy cucumber, shitake', r.texts[3]);
+      ok('Extra censor words, whole words only', r.texts[4] === '***** ***** grapefruit *****', r.texts[4]);
+      ok('Emotes kept while censoring', r.emotes === 2 && r.texts[5].includes('****'), `${r.emotes} ${r.texts[5]}`);
+      ok('Reply context is filtered too', r.reply?.includes('**** happens at [link]'), r.reply);
+    }
+    await pg.close();
+  }
+
   // 9. GIFs on/off
   for (const q of ['', 'gifs=0']) {
     pg = await open(q);

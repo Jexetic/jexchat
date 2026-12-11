@@ -4,6 +4,7 @@
 //    (as their own word, "w! KEKW", or stuck on, "w!KEKW"; they can be stacked)
 //  - FFZ modifier emotes typed after an emote: ffzW ffzX ffzY ffzSpin ffzRainbow …
 import { config } from "./config.js";
+import { cleanText, filtersOn } from "./filter.js";
 import { stv } from "./seventv.js";
 import { third } from "./thirdparty.js";
 
@@ -101,5 +102,6 @@ export function tokenize(fragments, platform, userKey) {
     if (f.type === "text" && last?.type === "text") last.text += f.text;
     else merged.push(f);
   }
+  if (filtersOn()) for (const f of merged) if (f.type === "text") f.text = cleanText(f.text);
   return merged;
 }
