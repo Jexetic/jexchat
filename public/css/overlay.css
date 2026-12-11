@@ -17,13 +17,14 @@ body {
 
 /* Events that must stay on screen sit here, above the chat, until their time is up. */
 #pins {
-  position: absolute; top: 0; left: 0; right: 0;
+  position: absolute; top: 0; left: 0; right: 0; z-index: 2;
   display: flex; flex-direction: column; gap: 6px;
   padding: 4px 4px 0;
 }
 #pins:empty { padding: 0; }
 #chat {
-  position: absolute; inset: 0; top: var(--pins-h, 0px);
+  position: absolute; inset: 0; top: var(--pins-h, 0px); z-index: 1;
+  overflow-y: clip; /* older messages go under the pinned events, not over them */
   display: flex; flex-direction: column; justify-content: flex-end;
   padding: 4px; gap: 6px;
   /* emotes hang 0.35em past their line (see .emote-stack margin); leave room so the last one isn't cut off */
@@ -178,11 +179,11 @@ body.show-status #status { display: block; }
 @keyframes fx-bounce { from { transform: translateY(0); } to { transform: translateY(-25%); } }
 
 /* Highlights: subs, gifts, raids, watch streaks, bits, announcements…
-   A soft tinted band that fades out to the right, with an accent edge.
+   A solid dark card tinted with the event's colour, with an accent edge.
    Shown with or without message boxes. */
 .msg.sys, .msg.hl {
   --accent: 145, 70, 255;
-  background: linear-gradient(90deg, rgba(var(--accent), .38), rgba(var(--accent), .14) 60%, rgba(var(--accent), 0));
+  background: linear-gradient(90deg, rgba(var(--accent), .42), rgba(var(--accent), .2)), rgba(14, 14, 20, .9);
   border-left: 3px solid rgba(var(--accent), .95);
   border-radius: 6px;
   padding: 4px 8px;
