@@ -95,7 +95,8 @@ body {
   margin: calc(-0.35em * min(var(--emote-scale), 1)) 1px;
 }
 .emote-stack > .emote { grid-area: 1 / 1; justify-self: center; align-self: center; }
-.emote { height: var(--emote-h); width: auto; vertical-align: middle; }
+.emote { height: var(--emote-h); width: auto; max-width: 100%; object-fit: contain; vertical-align: middle; }
+.emote-stack { max-width: 100%; }
 .emote.zw { pointer-events: none; }
 
 /* options */
@@ -112,10 +113,14 @@ body.hide-badges .badges { display: none; }
 body.show-status #status { display: block; }
 
 /* emote combos */
-.msg.combo { display: flex; align-items: center; gap: 8px; font-weight: 800; }
+/* One line, always: the emote shrinks to fit, the icons, count and label never wrap. */
+.msg.combo { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; font-weight: 800; min-width: 0; }
+.combo-icons, .combo-count, .combo-label { flex: none; white-space: nowrap; }
 .combo-icons { display: inline-flex; gap: 2px; }
 .combo-icons .plat { margin-right: 0; }
-.combo-emote .emote { height: calc(var(--emote-h) * 1.25); }
+.combo-emote { flex: 0 1 auto; min-width: 0; display: flex; }
+.combo-emote .emote-stack { margin: 0; max-width: 100%; }
+.combo-emote .emote { height: calc(var(--emote-h) * 1.25); max-width: 100%; object-fit: contain; }
 .combo-count { font-size: 1.5em; line-height: 1; display: inline-block; }
 .combo-count.bump { animation: bump .3s ease-out; }
 .combo-label { text-transform: uppercase; font-size: .8em; letter-spacing: .08em; opacity: .9; }
