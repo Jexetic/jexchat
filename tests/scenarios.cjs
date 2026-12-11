@@ -367,6 +367,15 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   });
   ok('Duplicate after someone else spoke gets a new line', r === 2, String(r));
   await pg.close();
+  pg = await open('twitch=x&fade=1');
+  r = await E(pg, async () => {
+    T.msg(90, 'patient', 'hello again');
+    await T.wait(1150); // expired, still fading out
+    T.msg(90, 'patient', 'hello again');
+    return T.rows().filter((x) => x.textContent.includes('hello again')).length;
+  });
+  ok('Repeat after the first copy expired gets a new line', r === 1, String(r));
+  await pg.close();
   pg = await open('twitch=x&dedupe=0');
   r = await E(pg, () => { T.msg(70, 'spammer', 'hi'); T.msg(70, 'spammer', 'hi'); return T.rows().length; });
   ok('dedupe=0 keeps every copy', r === 2, String(r));
