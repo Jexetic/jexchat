@@ -318,7 +318,6 @@ function pulseRow(row, id) {
   row.classList.remove("pulse");
   void row.offsetWidth; // restart the animation
   row.classList.add("pulse");
-  scheduleFade(row);
 }
 
 function platIcon(platform) {
