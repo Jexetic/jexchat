@@ -1,5 +1,5 @@
 :root {
-  --font-size: 18px;
+  --font-size: 20px;
   --emote-scale: 1;
   --emote-h: calc(var(--font-size) * 1.75 * var(--emote-scale));
   --bg: rgba(12, 12, 16, 0.6);

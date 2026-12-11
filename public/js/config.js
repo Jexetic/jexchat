@@ -32,17 +32,17 @@ export const config = {
   kickChannel: (p.get("kickchannel") || "").trim(),
   kickUser: (p.get("kickuser") || "").trim(),
 
-  size: int("size", 18),          // font size in px
+  size: int("size", 20),          // font size in px
   emoteScale: num("emotescale", 1), // emote size multiplier, relative to the font
   max: int("max", 40),            // messages kept on screen
-  pinTime: Math.max(0, int("pintime", 30)), // seconds subs/bits/etc. stay on screen before chat can push them off
-  fade: int("fade", 0),           // seconds before a message hides, 0 = never
-  twitchIcon: bool("twitchicon", bool("icons", true)), // Twitch logo before names
-  kickIcon: bool("kickicon", bool("icons", true)),     // Kick logo before names
+  pinTime: Math.max(0, int("pintime", 10)), // seconds subs/bits/etc. stay on screen before chat can push them off
+  fade: int("fade", 30),           // seconds before a message hides, 0 = never
+  twitchIcon: bool("twitchicon", bool("icons", false)), // Twitch logo before names
+  kickIcon: bool("kickicon", bool("icons", false)),     // Kick logo before names
   badges: bool("badges", true),
   background: bool("bg", false),         // box behind each message
-  outline: int("outline", 3),           // text outline thickness in px, 0 = none
-  shadow: bool("shadow", true),         // drop shadow under text
+  outline: int("outline", 1),           // text outline thickness in px, 0 = none
+  shadow: bool("shadow", false),         // drop shadow under text
   hideCommands: bool("hidecmds", false),
   ignore: new Set(list("ignore")),
   system: bool("system", true),   // subs, gifts, raids, watch streaks…
@@ -64,12 +64,12 @@ export const config = {
   modifiers: bool("modifiers", true), // BTTV w! h! v! … and FFZ ffzW ffzSpin …
   extBadges: bool("extbadges", true), // BTTV and FFZ badges (Twitch users)
   sharedChat: bool("shared", true), // show messages from Twitch shared chat partners
-  // Animations, all off by default.
+  // Animations (only the combo pop is on by default).
   animIn: pick("animin", ["none", "fade", "slideup", "slideleft", "slideright", "pop"], "none"),
   animOut: pick("animout", ["none", "fade", "slideleft", "slideright", "shrink"], "none"),
   animSpeed: Math.min(3000, Math.max(50, int("animspeed", 600))), // ms
   smooth: bool("smooth", false),        // older messages glide up instead of jumping
-  comboBump: bool("combobump", false),  // combo counter pops when it goes up
+  comboBump: bool("combobump", true),  // combo counter pops when it goes up
   pronouns: bool("pronouns", false),   // Twitch pronouns from pronouns.alejo.io
   status: bool("status", false),
   demo: bool("demo", false),

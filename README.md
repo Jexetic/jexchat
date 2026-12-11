@@ -37,15 +37,15 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `twitch` | | Twitch channel name |
 | `kick` | | Kick channel name |
 | `kickchatroom`, `kickchannel`, `kickuser` | | Manual Kick ids, only if the channel lookup is blocked |
-| `size` | 18 | Font size in px |
+| `size` | 20 | Font size in px |
 | `max` | 40 | Messages kept on screen |
-| `pintime` | 30 | Seconds that subs, gifts, bits, raids, watch streaks and other highlighted messages are kept on screen. If chat would push one off the top sooner, it's pinned above the chat until the time is up (at most 3 at once). 0 = off |
-| `fade` | 0 | Seconds before a message fades out (0 = never). Always fades, even with animations off |
+| `pintime` | 10 | Seconds that subs, gifts, bits, raids, watch streaks and other highlighted messages are kept on screen. If chat would push one off the top sooner, it's pinned above the chat until the time is up (at most 3 at once). 0 = off |
+| `fade` | 30 | Seconds before a message fades out (0 = never). Always fades, even with animations off |
 | `emotescale` | 1 | Emote size relative to the text (2 = twice as big) |
-| `outline` | 3 | Text outline thickness in px (0 = none) |
-| `shadow` | 1 | Drop shadow under text |
+| `outline` | 1 | Text outline thickness in px (0 = none) |
+| `shadow` | 0 | Drop shadow under text |
 | `bg` | 0 | Box behind each message |
-| `twitchicon`, `kickicon` | 1 | Twitch / Kick logo before names |
+| `twitchicon`, `kickicon` | 0 | Twitch / Kick logo before names |
 | `badges`, `replies` | 1 | Badges, reply line |
 | `7tv`, `personal`, `paints`, `7tvbadges` | 1 | 7TV features |
 | `bttv`, `ffz` | 1 | BTTV / FFZ emotes |
@@ -65,7 +65,7 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `animout` | none | Removed message animation: `none`, `fade`, `slideleft`, `slideright`, `shrink` |
 | `animspeed` | 600 | Animation length in ms |
 | `smooth` | 0 | Older messages glide up when a new one arrives |
-| `combobump` | 0 | Combo counter pops when it goes up |
+| `combobump` | 1 | Combo counter pops when it goes up |
 | `pronouns` | 0 | Show Twitch users' pronouns from [pronouns.alejo.io](https://pr.alejo.io/) |
 | `hidecmds` | 0 | Hide messages starting with `!` |
 | `ignore` | | Comma separated user names to hide |

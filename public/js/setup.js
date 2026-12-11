@@ -2,14 +2,14 @@
 const $ = (id) => document.getElementById(id);
 
 const TEXT = ["twitch", "kick", "kickchatroom", "kickchannel", "kickuser", "ignore", "censorwords"];
-const NUM = { size: 18, emotescale: 1, outline: 3, max: 40, fade: 0, pintime: 30, gifheight: 140, animspeed: 600 };
+const NUM = { size: 20, emotescale: 1, outline: 1, max: 40, fade: 30, pintime: 10, gifheight: 140, animspeed: 600 };
 const SELECT = { animin: "none", animout: "none" };
 const BOOL = {
-  twitchicon: true, kickicon: true, badges: true, bg: false, shadow: true, replies: true, status: false,
+  twitchicon: false, kickicon: false, badges: true, bg: false, shadow: false, replies: true, status: false,
   "7tv": true, personal: true, paints: true, "7tvbadges": true,
   bttv: true, ffz: true, modifiers: true, extbadges: true,
   system: true, shared: true, hidecmds: false, combo: true, dedupe: true, gifs: true, redeems: true, hidelinks: false, censor: false,
-  smooth: false, combobump: false, pronouns: false,
+  smooth: false, combobump: true, pronouns: false,
 };
 const LOOK = ["size", "emotescale", "outline", "shadow", "bg", "twitchicon", "kickicon", "badges", "bg", "replies", "7tv", "personal", "paints", "7tvbadges", "bttv", "ffz", "modifiers", "extbadges", "system", "hidecmds", "combo", "dedupe", "gifs", "redeems", "hidelinks", "censor", "censorwords", "gifheight", "pintime", "fade", "animin", "animout", "animspeed", "smooth", "combobump", "pronouns"];
 

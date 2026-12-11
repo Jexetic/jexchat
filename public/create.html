@@ -35,19 +35,19 @@
   <section class="card">
     <h2>Look</h2>
     <div class="grid three">
-      <label>Font size (px) <input type="number" id="size" value="18" min="10" max="60"></label>
+      <label>Font size (px) <input type="number" id="size" value="20" min="10" max="60"></label>
       <label>Emote scale <small>1 = normal, 2 = double</small><input type="number" id="emotescale" value="1" min="0.5" max="4" step="0.25"></label>
-      <label>Outline thickness (px, 0 = none) <input type="number" id="outline" value="3" min="0" max="10"></label>
+      <label>Outline thickness (px, 0 = none) <input type="number" id="outline" value="1" min="0" max="10"></label>
       <label>Max messages <input type="number" id="max" value="40" min="1" max="200"></label>
-      <label>Keep events on screen (sec) <small>subs, bits, streaks… 0 = off</small><input type="number" id="pintime" value="30" min="0" max="600"></label>
-      <label>Hide after (sec, 0 = never) <small>fades out</small><input type="number" id="fade" value="0" min="0" max="3600"></label>
+      <label>Keep events on screen (sec) <small>subs, bits, streaks… 0 = off</small><input type="number" id="pintime" value="10" min="0" max="600"></label>
+      <label>Hide after (sec, 0 = never) <small>fades out</small><input type="number" id="fade" value="30" min="0" max="3600"></label>
       <label>GIF max height (px) <input type="number" id="gifheight" value="140" min="40" max="600"></label>
     </div>
     <div class="checks">
-      <label><input type="checkbox" id="twitchicon" checked> Twitch logo</label>
-      <label><input type="checkbox" id="kickicon" checked> Kick logo</label>
+      <label><input type="checkbox" id="twitchicon"> Twitch logo</label>
+      <label><input type="checkbox" id="kickicon"> Kick logo</label>
       <label><input type="checkbox" id="badges" checked> Badges</label>
-      <label><input type="checkbox" id="shadow" checked> Drop shadow</label>
+      <label><input type="checkbox" id="shadow"> Drop shadow</label>
       <label><input type="checkbox" id="bg"> Box behind messages</label>
       <label><input type="checkbox" id="replies" checked> Reply context</label>
       <label><input type="checkbox" id="pronouns"> Pronouns <small>Twitch, from pronouns.alejo.io</small></label>
@@ -81,7 +81,7 @@
     </div>
     <div class="checks">
       <label><input type="checkbox" id="smooth"> Smooth scroll</label>
-      <label><input type="checkbox" id="combobump"> Combo counter pop</label>
+      <label><input type="checkbox" id="combobump" checked> Combo counter pop</label>
     </div>
   </section>
 
