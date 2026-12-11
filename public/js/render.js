@@ -442,11 +442,10 @@ function joinCombo(sig, m) {
     c.row = el("div", "msg combo");
     c.row.dataset.id = "";
     c.row.dataset.user = "";
-    c.icons = el("span", "combo-icons");
     const em = el("span", "combo-emote");
     em.append(renderFragments(c.stack));
     c.count = el("span", "combo-count");
-    c.row.append(c.icons, em, c.count, el("span", "combo-label", "combo"));
+    c.row.append(em, c.count, el("span", "combo-label", "combo"));
     c.firstRow.replaceWith(c.row);
     combos.add(c);
   }
@@ -455,7 +454,6 @@ function joinCombo(sig, m) {
 }
 
 function drawCombo(c) {
-  c.icons.replaceChildren(...[...c.platforms].sort().map(platIcon));
   c.count.textContent = "×" + c.members.size;
   if (config.comboBump) {
     c.count.classList.remove("bump");

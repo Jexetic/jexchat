@@ -135,11 +135,9 @@ body.hide-badges .badges { display: none; }
 body.show-status #status { display: block; }
 
 /* emote combos */
-/* One line, always: the emote shrinks to fit, the icons, count and label never wrap. */
+/* One line, always: the emote shrinks to fit, the count and label never wrap. */
 .msg.combo { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; font-weight: 900; min-width: 0; }
-.combo-icons, .combo-count, .combo-label { flex: none; white-space: nowrap; }
-.combo-icons { display: inline-flex; gap: 2px; }
-.combo-icons .plat { margin-right: 0; }
+.combo-count, .combo-label { flex: none; white-space: nowrap; }
 .combo-emote { flex: 0 1 auto; min-width: 0; display: flex; }
 .combo-emote .emote-stack { margin: 0; max-width: 100%; }
 .combo-emote .emote { height: calc(var(--emote-h) * 1.25); max-width: 100%; object-fit: contain; }
