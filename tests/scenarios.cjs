@@ -236,7 +236,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     T.feed('@login=cheery;target-msg-id=pin2 :tmi.twitch.tv CLEARMSG #chan :x');
     await T.wait(50);
     res.deleted = !document.querySelector('[data-id="pin2"]:not(.out)');
-    await T.wait(2900);
+    await T.wait(3600); // pin time 2s + up to 0.5s until the next check + 0.6s fade-out
     res.gone = !document.querySelector('#pins [data-id="pin1"]');
     res.pinsH = document.getElementById('pins').offsetHeight;
     return res;
@@ -477,6 +477,43 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   pg = await open('twitch=x');
   r = await E(pg, () => { T.msg(95, 'Shithead_99', 'x'); return T.rows().pop().querySelector('.name').textContent; });
   ok('Usernames untouched with the filter off', r === 'Shithead_99', r);
+  await pg.close();
+
+  // 14g. 7TV limits on a long, busy stream, and wide emotes
+  pg = await browser.newPage({ viewport: { width: 520, height: 700 } });
+  pg.on('pageerror', (e) => errors.push('7tv: ' + e.message));
+  let gqlCalls = 0, maxBatch = 0;
+  await pg.route(/7tv\.io\/v4\/gql/, async (route) => {
+    gqlCalls++;
+    const q = JSON.parse(route.request().postData()).query;
+    const ids = [...q.matchAll(/u(\d+):userByConnection/g)].map((m) => m[1]);
+    maxBatch = Math.max(maxBatch, ids.length);
+    const users = {};
+    for (const i of ids) users['u' + i] = { id: 'stv' + i, style: {}, personalEmoteSet: { id: 'set-' + Math.random().toString(36).slice(2), emotes: { items: [{ alias: 'pe', flags: {}, emote: { id: 'e1', defaultName: 'pe', flags: {} } }] } } };
+    await route.fulfill({ json: { data: { users } } });
+  });
+  await pg.goto(`${BASE}/overlay.html?twitch=x`);
+  await pg.waitForTimeout(300);
+  r = await pg.evaluate(async () => {
+    const tw = await import('/js/twitch.js');
+    const { stv } = await import('/js/seventv.js');
+    for (let i = 0; i < 500; i++) tw.feedTwitchLine(`@badges=;color=;display-name=R${i};emotes=;id=r${i};room-id=1;user-id=${5000 + i} :r${i}!x@x PRIVMSG #chan :raid ${i}`);
+    await new Promise((res) => setTimeout(res, 3500));
+    return stv.stats();
+  });
+  ok('Raid: 7TV lookups go out in batches of up to 50', maxBatch <= 50 && gqlCalls <= 11 && gqlCalls >= 10, `calls ${gqlCalls}, biggest batch ${maxBatch}`);
+  ok('Live 7TV personal emote updates are capped at 200 sets', r.personal === 200 && r.users <= 500, JSON.stringify(r));
+  r = await pg.evaluate(async () => {
+    const { renderFragments } = await import('/js/render.js');
+    const wide = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="40"><rect width="400" height="40" fill="red"/></svg>');
+    const host = document.createElement('div'); host.className = 'msg'; document.getElementById('chat').append(host);
+    host.append(renderFragments([{ type: 'emote', name: 'Wide', src: wide }]));
+    const img = host.querySelector('img');
+    await new Promise((res) => (img.complete ? res() : (img.onload = res)));
+    const b = img.getBoundingClientRect();
+    return { w: Math.round(b.width), h: Math.round(b.height) };
+  });
+  ok('Very wide emotes are capped at 2x their height', r.w <= 2 * r.h + 1 && r.w >= 2 * r.h - 1, JSON.stringify(r));
   await pg.close();
 
   // 15. Generator round trip

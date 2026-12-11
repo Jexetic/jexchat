@@ -119,23 +119,63 @@ let flushTimer = null;
 const wanted = new Set();   // cosmetic ids we still need definitions for
 let cosTimer = null;
 
+// Over a long, busy stream the overlay mustn't keep growing: users who haven't
+// chatted for a while are forgotten (and looked up again if they come back),
+// and live updates are followed for at most PERSONAL_MAX personal emote sets.
+const PERSONAL_MAX = 200;
+const FORGET_AFTER = 30 * 60 * 1000;
+const personalSubs = new Map(); // personal emote set id -> user key
+
+function forget(key) {
+  const u = users.get(key);
+  if (!u) return;
+  if (u.personalSetId) {
+    events.unsub("emote_set.update", { object_id: u.personalSetId });
+    setOwner.delete(u.personalSetId);
+    personalSubs.delete(u.personalSetId);
+  }
+  users.delete(key);
+}
+function followPersonal(key, u, setId) {
+  if (personalSubs.has(setId)) return;
+  if (personalSubs.size >= PERSONAL_MAX) {
+    // Make room: drop the user who chatted longest ago.
+    let oldest = null;
+    for (const k of personalSubs.values()) {
+      if (k !== key && (!oldest || (users.get(k)?.seen || 0) < (users.get(oldest)?.seen || 0))) oldest = k;
+    }
+    if (oldest) forget(oldest);
+  }
+  u.personalSetId = setId;
+  personalSubs.set(setId, key);
+  events.sub("emote_set.update", { object_id: setId });
+}
+setInterval(() => {
+  const cutoff = Date.now() - FORGET_AFTER;
+  for (const [key, u] of users) if ((u.seen || 0) < cutoff) forget(key);
+}, 5 * 60 * 1000);
+
 export function ensureUser(key) {
   if (!config.sevenTV) return Promise.resolve();
   let u = users.get(key);
-  if (u) return u.ready;
+  if (u) { u.seen = Date.now(); return u.ready; }
   let resolve;
-  u = { paintId: null, badgeId: null, personal: null, stvId: null, ready: new Promise((r) => (resolve = r)) };
+  u = { paintId: null, badgeId: null, personal: null, stvId: null, seen: Date.now(), ready: new Promise((r) => (resolve = r)) };
   u.resolve = resolve;
   users.set(key, u);
   queue.push(key);
-  if (!flushTimer) flushTimer = setTimeout(flushUsers, 50);
+  if (!flushTimer) flushTimer = setTimeout(flushUsers, LOOKUP_WAIT);
   return u.ready;
 }
 
+// New chatters are looked up in batches, so a raid doesn't flood 7TV.
+const LOOKUP_BATCH = 50;
+const LOOKUP_WAIT = 250; // ms
+
 async function flushUsers() {
   flushTimer = null;
-  const batch = queue.splice(0, 25);
-  if (queue.length) flushTimer = setTimeout(flushUsers, 50);
+  const batch = queue.splice(0, LOOKUP_BATCH);
+  if (queue.length) flushTimer = setTimeout(flushUsers, LOOKUP_WAIT);
   if (!batch.length) return;
 
   const personal = config.personal
@@ -154,6 +194,7 @@ async function flushUsers() {
   }
   batch.forEach((key, i) => {
     const u = users.get(key);
+    if (!u) return; // forgotten while the lookup ran
     const r = data["u" + i];
     if (r) {
       u.stvId = r.id;
@@ -164,7 +205,7 @@ async function flushUsers() {
         u.personal = new Map();
         fillMap(u.personal, items, fromV4);
         setOwner.set(r.personalEmoteSet.id, u.personal);
-        events.sub("emote_set.update", { object_id: r.personalEmoteSet.id });
+        followPersonal(key, u, r.personalEmoteSet.id);
       }
       if (u.paintId && !paints.has(u.paintId)) wanted.add(u.paintId);
       if (u.badgeId && !badges.has(u.badgeId)) wanted.add(u.badgeId);
@@ -174,30 +215,33 @@ async function flushUsers() {
   if (wanted.size) {
     await loadCosmetics();
   }
-  batch.forEach((key) => notify(key));
+  batch.forEach((key) => users.has(key) && notify(key));
 }
 
 async function loadCosmetics() {
   const ids = [...wanted];
   wanted.clear();
+  const loaded = new Set();
   try {
     const res = await gql(
       GQL3,
       `{cosmetics(list:${JSON.stringify(ids)}){paints{id name function color angle shape image_url repeat stops{at color} shadows{x_offset y_offset radius color}} badges{id name tooltip host{url files{name format}}}}}`
     );
-    for (const p of res.data?.cosmetics?.paints || []) paints.set(p.id, p);
-    for (const b of res.data?.cosmetics?.badges || []) badges.set(b.id, b);
+    for (const p of res.data?.cosmetics?.paints || []) { paints.set(p.id, p); loaded.add(p.id); }
+    for (const b of res.data?.cosmetics?.badges || []) { badges.set(b.id, b); loaded.add(b.id); }
   } catch (e) {
     console.warn("[7tv] cosmetics failed", e);
   }
+  return loaded;
 }
 function needCosmetic(id) {
   if (!id || paints.has(id) || badges.has(id)) return;
   wanted.add(id);
   clearTimeout(cosTimer);
   cosTimer = setTimeout(async () => {
-    await loadCosmetics();
-    for (const [key, u] of users) if (u.paintId || u.badgeId) notify(key);
+    const loaded = await loadCosmetics();
+    // Only the chatters wearing a newly loaded paint or badge need redrawing.
+    for (const [key, u] of users) if (loaded.has(u.paintId) || loaded.has(u.badgeId)) notify(key);
   }, 200);
 }
 
@@ -209,6 +253,8 @@ function badgeInfo(b) {
 }
 
 export const stv = {
+  // For tests: how many users and followed personal sets are held.
+  stats: () => ({ users: users.size, personal: personalSubs.size }),
   hasPersonal(key) {
     return !!(config.personal && users.get(key)?.personal?.size);
   },
@@ -316,6 +362,11 @@ const events = (() => {
       subs.set(k, { type, condition });
       send(type, condition);
     },
+    unsub(type, condition) {
+      const k = JSON.stringify([type, condition]);
+      if (!subs.delete(k)) return;
+      if (ws && ready) ws.send(JSON.stringify({ op: 36, d: { type, condition } }));
+    },
   };
 })();
 
@@ -365,7 +416,7 @@ function handle(type, body) {
         let u = users.get(key);
         if (!u) {
           if (!create) continue;
-          u = { paintId: null, badgeId: null, personal: null, ready: Promise.resolve() };
+          u = { paintId: null, badgeId: null, personal: null, seen: Date.now(), ready: Promise.resolve() };
           users.set(key, u);
         }
         if (o.kind === "PAINT") {
@@ -381,7 +432,7 @@ function handle(type, body) {
               u.personal = u.personal || new Map();
               for (const e of set.emotes || []) { const em = fromV3(e); u.personal.set(em.name, em); }
               setOwner.set(set.id, u.personal);
-              events.sub("emote_set.update", { object_id: set.id });
+              followPersonal(key, u, set.id);
             }).catch(() => {});
           } else {
             const map = setOwner.get(o.ref_id);
