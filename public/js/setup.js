@@ -11,9 +11,9 @@ const BOOL = pickDefaults([
   "twitchicon", "kickicon", "badges", "bg", "shadow", "replies", "status",
   "7tv", "personal", "paints", "7tvbadges", "bttv", "ffz", "modifiers", "extbadges",
   "system", "shared", "hidecmds", "combo", "dedupe", "gifs", "redeems", "hidelinks", "censor",
-  "smooth", "combobump", "pronouns",
+  "smooth", "combobump", "pronouns", "twemoji",
 ]);
-const LOOK = ["size", "emotescale", "outline", "shadow", "bg", "twitchicon", "kickicon", "badges", "bg", "replies", "7tv", "personal", "paints", "7tvbadges", "bttv", "ffz", "modifiers", "extbadges", "system", "hidecmds", "combo", "dedupe", "gifs", "redeems", "hidelinks", "censor", "censorwords", "gifheight", "pintime", "fade", "animin", "animout", "animspeed", "smooth", "combobump", "pronouns"];
+const LOOK = ["size", "emotescale", "outline", "shadow", "bg", "twitchicon", "kickicon", "badges", "bg", "replies", "7tv", "personal", "paints", "7tvbadges", "bttv", "ffz", "modifiers", "extbadges", "system", "hidecmds", "combo", "dedupe", "gifs", "redeems", "hidelinks", "censor", "censorwords", "gifheight", "pintime", "fade", "animin", "animout", "animspeed", "smooth", "combobump", "pronouns", "twemoji"];
 
 const STORE = "jexchat-setup";
 

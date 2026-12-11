@@ -67,6 +67,7 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `animspeed` | 600 | Animation length in ms |
 | `smooth` | 0 | Older messages glide up when a new one arrives |
 | `combobump` | 1 | Combo counter pops when it goes up |
+| `twemoji` | 1 | Draw emoji as [Twemoji](https://github.com/jdecked/twemoji) images instead of the system emoji font |
 | `pronouns` | 0 | Show Twitch users' pronouns from [pronouns.alejo.io](https://pr.alejo.io/) |
 | `hidecmds` | 0 | Hide messages starting with `!` |
 | `ignore` | | Comma separated user names to hide |

@@ -129,6 +129,7 @@ body .msg.out.expire { animation: out-fade var(--anim-ms, 600ms) ease-in both; }
 .emote-stack { max-width: 100%; }
 .emote.capped { height: calc(var(--emote-h) * 3 / var(--ar)); }
 .emote.zw { pointer-events: none; }
+.emoji { height: 1.2em; width: 1.2em; margin: 0 .05em; vertical-align: -0.25em; }
 /* Twitch cheermotes: animated gem + amount in the tier colour */
 .cheer { white-space: nowrap; }
 .cheer-img { height: var(--emote-h); width: auto; vertical-align: middle; margin: calc(-0.35em * min(var(--emote-scale), 1)) 1px; }

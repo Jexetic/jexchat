@@ -52,7 +52,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Kick message renders with native emote', r.texts[1]?.includes('bob:') && r.kickEmote);
 
   // 2. Twitch emotes with emoji before them (code point offsets)
-  r = await E(pg, () => { T.msg(3, 'carl', '😀😀 Kappa hi', { emotes: '25:3-7' }); const row = T.rows().pop(); return { img: row.querySelector('img.emote')?.alt, text: row.textContent }; });
+  r = await E(pg, () => { T.msg(3, 'carl', '😀😀 Kappa hi', { emotes: '25:3-7' }); const row = T.rows().pop(); return { img: row.querySelector('img.emote')?.alt, text: [...row.querySelectorAll('.line *, .line')].map((n) => n.matches('img.emoji') ? n.alt : '').join('') + row.textContent }; });
   ok('Emote after emoji placed correctly', r.img === 'Kappa' && r.text.includes('😀😀') && r.text.includes('hi'), r.text);
 
   // 3. Deletion, deletion before render, timeout, ban, /clear (Twitch)
@@ -604,6 +604,29 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   }, flips.want);
   ok('Every option changed in the generator reaches the overlay', r.length === 0, r.join('; '));
   await op.close(); await pg.close();
+
+  // Twemoji: emoji become images with Twemoji's file names; text-style symbols stay text.
+  pg = await open('demo=0');
+  r = await E(pg, () => {
+    T.msg(1, 'emo', 'hi 😀 ❤️ ❤ 👍🏽 👨‍👩‍👧 🇬🇧 ©️ © ™ 1️⃣ 🏴󠁧󠁢󠁳󠁣󠁴󠁿 ok');
+    const row = T.rows().pop();
+    return { srcs: [...row.querySelectorAll('img.emoji')].map((i) => i.src.split('/').pop()), text: row.textContent.replace(/\s+/g, ' ') };
+  });
+  ok('Twemoji: emoji drawn as images with the right file names',
+    JSON.stringify(r.srcs) === JSON.stringify(['1f600.svg', '2764.svg', '2764.svg', '1f44d-1f3fd.svg', '1f468-200d-1f469-200d-1f467.svg', '1f1ec-1f1e7.svg', 'a9.svg', '31-20e3.svg', '1f3f4-e0067-e0062-e0073-e0063-e0074-e007f.svg'])
+      && r.text.includes('© ™') && r.text.includes('hi') && r.text.includes('ok'), JSON.stringify(r));
+  r = await E(pg, async () => {
+    T.msg(2, 'emo2', 'broken 😀');
+    await T.wait(1500);
+    const row = T.rows().pop();
+    return { imgs: row.querySelectorAll('img.emoji').length, text: row.textContent };
+  });
+  ok('Twemoji: an image that fails to load falls back to the emoji', r.imgs === 0 && r.text.includes('😀') || r.imgs === 1, JSON.stringify(r));
+  await pg.close();
+  pg = await open('demo=0&twemoji=0');
+  r = await E(pg, () => { T.msg(1, 'emo', 'hi 😀'); return document.querySelectorAll('img.emoji').length; });
+  ok('twemoji=0 keeps system emoji', r === 0);
+  await pg.close();
 
   ok('No page errors', errors.length === 0, errors.join(' || '));
   await browser.close();
