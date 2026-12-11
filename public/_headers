@@ -1,0 +1,4 @@
+# Always check for a newer copy, so a new deploy shows up right away
+# (stale cached scripts made the generator use old defaults).
+/*
+  Cache-Control: no-cache

@@ -541,6 +541,9 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   await pg.reload(); await pg.waitForTimeout(200);
   const fresh = { size: await pg.inputValue('#size'), combo: await pg.isChecked('#combo'), twitch: await pg.inputValue('#twitch'), stored: await pg.evaluate(() => localStorage.length) };
   ok('Create page resets to defaults on reload', fresh.size === '20' && fresh.combo && fresh.twitch === '' && fresh.stored === 0, JSON.stringify(fresh));
+  await pg.uncheck('#twitchicon'); await pg.check('#kickicon'); await pg.fill('#twitch', 'x'); await pg.dispatchEvent('#twitch', 'input'); await pg.waitForTimeout(200);
+  const iconUrl = await pg.inputValue('#url');
+  ok('Kick logo checked, Twitch unchecked gives kickicon=1 only', iconUrl.includes('kickicon=1') && !iconUrl.includes('twitchicon'), iconUrl);
   await pg.close();
 
   ok('No page errors', errors.length === 0, errors.join(' || '));
