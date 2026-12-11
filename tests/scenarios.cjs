@@ -366,7 +366,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   // 15. Generator round trip
   pg = await browser.newPage();
   pg.on('pageerror', (e) => errors.push('setup: ' + e.message));
-  await pg.goto(`${BASE}/index.html`);
+  await pg.goto(`${BASE}/create.html`);
   await pg.evaluate(() => localStorage.clear());
   await pg.reload();
   await pg.fill('#twitch', 'https://twitch.tv/SomeChannel');

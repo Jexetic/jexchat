@@ -24,7 +24,7 @@ A single chat overlay for **Twitch** and **Kick**, built for OBS browser sources
 
 ## Use it
 
-1. Open the site's front page.
+1. Open `/create` on the site (it isn't linked from the homepage).
 2. Enter your Twitch and/or Kick channel and pick your options. The preview updates as you go.
 3. Copy the URL, then in OBS add **Sources → + → Browser** and paste it. 450 × 800 is a good start.
 
@@ -84,7 +84,8 @@ Optional: set `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` (from [dev.twitch.tv
 
 ```
 public/
-  index.html        setup page (URL builder + live preview)
+  index.html        homepage (short blurb + link to the overlay)
+  create.html       setup page at /create (URL builder + live preview)
   overlay.html      the overlay OBS loads
   js/config.js      reads URL options
   js/render.js      builds rows, paints, zero-width stacking, removals

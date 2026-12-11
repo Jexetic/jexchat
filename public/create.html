@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>JexChat · Twitch + Kick chat overlay</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/css/setup.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>JexChat</h1>
+    <p>One chat overlay for Twitch and Kick, with 7TV emotes, zero-width emotes, paints and badges. Fill in your channels, copy the URL, and add it to OBS as a Browser Source.</p>
+  </header>
+
+  <section class="card">
+    <h2>Channels</h2>
+    <div class="grid">
+      <label>Twitch channel <small>blank to skip</small>
+        <input type="text" id="twitch" placeholder="yourname" autocomplete="off"></label>
+      <label>Kick channel <small>blank to skip</small>
+        <input type="text" id="kick" placeholder="yourname" autocomplete="off"></label>
+    </div>
+    <details>
+      <summary>Kick won't connect?</summary>
+      <p class="hint">If the overlay shows "couldn't look up", Kick blocked the lookup. Open <code>kick.com/api/v2/channels/YOURNAME</code> in a browser and copy these numbers: <code>chatroom.id</code>, <code>id</code> and <code>user_id</code>.</p>
+      <div class="grid three">
+        <label>Chatroom ID <input type="text" id="kickchatroom" placeholder="chatroom.id"></label>
+        <label>Channel ID <small>for subs/gifts</small><input type="text" id="kickchannel" placeholder="id"></label>
+        <label>User ID <small>for 7TV</small><input type="text" id="kickuser" placeholder="user_id"></label>
+      </div>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>Look</h2>
+    <div class="grid three">
+      <label>Font size (px) <input type="number" id="size" value="18" min="10" max="60"></label>
+      <label>Emote scale <small>1 = normal, 2 = double</small><input type="number" id="emotescale" value="1" min="0.5" max="4" step="0.25"></label>
+      <label>Outline thickness (px, 0 = none) <input type="number" id="outline" value="3" min="0" max="10"></label>
+      <label>Max messages <input type="number" id="max" value="40" min="1" max="200"></label>
+      <label>Keep events on screen (sec) <small>subs, bits, streaks… 0 = off</small><input type="number" id="pintime" value="30" min="0" max="600"></label>
+      <label>Hide after (sec, 0 = never) <small>fades out</small><input type="number" id="fade" value="0" min="0" max="3600"></label>
+      <label>GIF max height (px) <input type="number" id="gifheight" value="140" min="40" max="600"></label>
+    </div>
+    <div class="checks">
+      <label><input type="checkbox" id="twitchicon" checked> Twitch logo</label>
+      <label><input type="checkbox" id="kickicon" checked> Kick logo</label>
+      <label><input type="checkbox" id="badges" checked> Badges</label>
+      <label><input type="checkbox" id="shadow" checked> Drop shadow</label>
+      <label><input type="checkbox" id="bg"> Box behind messages</label>
+      <label><input type="checkbox" id="replies" checked> Reply context</label>
+      <label><input type="checkbox" id="pronouns"> Pronouns <small>Twitch, from pronouns.alejo.io</small></label>
+      <label><input type="checkbox" id="status"> Connection status</label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Animations</h2>
+    <div class="grid three">
+      <label>New messages
+        <select id="animin">
+          <option value="none">None</option>
+          <option value="fade">Fade in</option>
+          <option value="slideup">Slide up</option>
+          <option value="slideleft">Slide in from right</option>
+          <option value="slideright">Slide in from left</option>
+          <option value="pop">Pop</option>
+        </select>
+      </label>
+      <label>Removed messages <small>deletes, bans, hide after</small>
+        <select id="animout">
+          <option value="none">None</option>
+          <option value="fade">Fade out</option>
+          <option value="slideleft">Slide out left</option>
+          <option value="slideright">Slide out right</option>
+          <option value="shrink">Shrink</option>
+        </select>
+      </label>
+      <label>Speed (ms) <input type="number" id="animspeed" value="600" min="50" max="3000" step="50"></label>
+    </div>
+    <div class="checks">
+      <label><input type="checkbox" id="smooth"> Smooth scroll</label>
+      <label><input type="checkbox" id="combobump"> Combo counter pop</label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>7TV</h2>
+    <div class="checks">
+      <label><input type="checkbox" id="7tv" checked> 7TV emotes</label>
+      <label><input type="checkbox" id="personal" checked> Personal emotes</label>
+      <label><input type="checkbox" id="paints" checked> Name paints</label>
+      <label><input type="checkbox" id="7tvbadges" checked> 7TV badges</label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>BTTV &amp; FFZ</h2>
+    <div class="checks">
+      <label><input type="checkbox" id="bttv" checked> BTTV emotes</label>
+      <label><input type="checkbox" id="ffz" checked> FFZ emotes</label>
+      <label><input type="checkbox" id="modifiers" checked> Emote modifiers</label>
+      <label><input type="checkbox" id="extbadges" checked> BTTV &amp; FFZ badges</label>
+    </div>
+    <p class="hint">Modifiers: BTTV <code>w!</code> wide, <code>h!</code>/<code>v!</code> flip, <code>z!</code> zero-width, <code>c!</code> cursed, <code>l!</code>/<code>r!</code> rotate, <code>p!</code> party, <code>s!</code> shake (before an emote), and FFZ effect emotes like <code>ffzW</code>, <code>ffzSpin</code>, <code>ffzRainbow</code> (after an emote).</p>
+  </section>
+
+  <section class="card">
+    <h2>Filters</h2>
+    <div class="checks">
+      <label><input type="checkbox" id="system" checked> Subs, gifts, raids, watch streaks</label>
+      <label><input type="checkbox" id="shared" checked> Twitch shared chat</label>
+      <label><input type="checkbox" id="combo" checked> Emote combos</label>
+      <label><input type="checkbox" id="dedupe" checked> Collapse repeated spam (pulse instead)</label>
+      <label><input type="checkbox" id="gifs" checked> Twitch GIFs</label>
+      <label><input type="checkbox" id="redeems" checked> Highlight channel point redeems</label>
+      <label><input type="checkbox" id="hidecmds"> Hide !commands</label>
+      <label><input type="checkbox" id="hidelinks"> Replace links with [link]</label>
+      <label><input type="checkbox" id="censor"> Censor swear words</label>
+    </div>
+    <label class="wide">Ignore users <small>comma separated</small>
+      <input type="text" id="ignore" placeholder="nightbot, streamelements, botrix"></label>
+    <label class="wide">Extra words to censor <small>comma separated, used when "Censor swear words" is on</small>
+      <input type="text" id="censorwords" placeholder="word1, word2"></label>
+  </section>
+
+  <section class="card url">
+    <h2>Your overlay URL</h2>
+    <div class="urlbox">
+      <input type="text" id="url" readonly placeholder="Enter a channel above">
+      <button id="copy">Copy</button>
+      <button id="open" class="secondary">Open</button>
+    </div>
+    <div class="urlbox load">
+      <input type="text" id="load" placeholder="Paste an existing overlay URL to edit it">
+      <button id="loadbtn" class="secondary">Load</button>
+    </div>
+    <p class="hint">In OBS: <b>Sources → + → Browser</b>, paste the URL, and set a size such as 450 × 800. The background is transparent.</p>
+  </section>
+
+  <section class="card">
+    <h2>Preview <small>sample messages</small></h2>
+    <iframe id="preview" title="Overlay preview"></iframe>
+  </section>
+</main>
+<script type="module" src="/js/setup.js"></script>
+</body>
+</html>
