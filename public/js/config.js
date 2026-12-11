@@ -51,6 +51,7 @@ export const config = {
   censor: bool("censor", false),       // replace swear words with ****
   censorWords: list("censorwords"),    // extra words to censor (whole words)
   redeems: bool("redeems", true),  // highlight channel point redemptions that come with text
+  dedupe: bool("dedupe", true),   // a user repeating the same message pulses the existing row instead
   combo: bool("combo", true),     // collapse repeated emote-only messages into a counter
   gifs: bool("gifs", true),       // Twitch chat GIFs (Tier 2/3 subs)
   gifHeight: int("gifheight", 140), // max GIF height in px

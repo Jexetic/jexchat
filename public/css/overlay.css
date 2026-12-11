@@ -146,6 +146,9 @@ body.show-status #status { display: block; }
 .combo-count { font-size: 1.5em; line-height: 1; display: inline-block; }
 .combo-count.bump { animation: bump .3s ease-out; }
 .combo-label { text-transform: uppercase; font-size: .8em; letter-spacing: .08em; opacity: .9; }
+/* same user, same message again: pulse the row that's already there */
+.msg.pulse > .line { animation: dup-pulse .5s ease-out; transform-origin: left center; }
+@keyframes dup-pulse { 0% { transform: scale(1); filter: brightness(1); } 30% { transform: scale(1.06); filter: brightness(1.6); } 100% { transform: scale(1); filter: brightness(1); } }
 @keyframes bump { 0% { transform: scale(1.6); } 100% { transform: scale(1); } }
 
 /* emote modifiers (BTTV w! h! v! c! l! r! p! s!, FFZ ffzW ffzX ffzY ffzSpin …) */

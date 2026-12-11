@@ -337,6 +337,32 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Error status shows then hides after reconnect', r.shown && r.hidden, JSON.stringify(r));
   await pg.close();
 
+  // 14c. Spam dedupe: same user + same message pulses the existing row
+  pg = await open('twitch=x');
+  r = await E(pg, async () => {
+    const a = T.msg(70, 'spammer', 'buy followers now');
+    const before = T.rows().length;
+    const b = T.msg(70, 'spammer', 'buy followers now \u{E0000}');
+    const c = T.msg(70, 'spammer', 'Buy  followers now');
+    const one = T.rows().length === before && T.rows().filter((x) => x.textContent.toLowerCase().includes('buy followers')).length === 1;
+    const pulsed = T.rows().pop().classList.contains('pulse');
+    T.msg(71, 'other', 'buy followers now');
+    T.msg(70, 'spammer', 'something else');
+    const others = T.rows().length === before + 2;
+    T.feed(`@login=spammer;target-msg-id=${c} :tmi.twitch.tv CLEARMSG #chan :x`);
+    await T.wait(50);
+    const gone = !T.rows().some((x) => x.dataset.user && x.textContent.includes('buy followers') && x.textContent.includes('spammer'));
+    return { one, pulsed, others, gone };
+  });
+  ok('Repeated message pulses instead of adding a row', r.one && r.pulsed, JSON.stringify(r));
+  ok('Other users / other text still add rows', r.others, JSON.stringify(r));
+  ok('Deleting a collapsed duplicate removes the row', r.gone, JSON.stringify(r));
+  await pg.close();
+  pg = await open('twitch=x&dedupe=0');
+  r = await E(pg, () => { T.msg(70, 'spammer', 'hi'); T.msg(70, 'spammer', 'hi'); return T.rows().length; });
+  ok('dedupe=0 keeps every copy', r === 2, String(r));
+  await pg.close();
+
   // 15. Generator round trip
   pg = await browser.newPage();
   pg.on('pageerror', (e) => errors.push('setup: ' + e.message));

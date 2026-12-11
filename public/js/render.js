@@ -290,7 +290,35 @@ if (pins && config.pinTime > 0) {
   }).observe(pins);
 }
 function scheduleFade(row) {
-  if (config.fade > 0) setTimeout(() => removeRow(row, true), config.fade * 1000);
+  clearTimeout(row._fade);
+  if (config.fade > 0) row._fade = setTimeout(() => removeRow(row, true), config.fade * 1000);
+}
+
+// ---------- spam dedupe ----------
+// The same user sending the same message again (often with an invisible
+// character added to get past Twitch's duplicate check) pulses the row that's
+// already on screen instead of adding another one.
+const INVISIBLE = /[\u{E0000}-\u{E007F}\u034F\u200B-\u200F\u2060-\u2064\uFEFF\u{1D173}-\u{1D17A}]/gu;
+function spamSig(m) {
+  const body = m.fragments.map((f) => f.type === "text" ? f.text : (f.name || f.src || "")).join(" ")
+    .replace(INVISIBLE, "").replace(/\s+/g, " ").trim().toLowerCase();
+  if (!body) return "";
+  return (m.action ? "/me " : "") + (m.reply ? "@" + String(m.reply.user).toLowerCase() + " " : "") + body;
+}
+function findDuplicate(m, sig) {
+  const key = m.userKey || "";
+  if (!key) return null;
+  for (const r of allRows(`.msg[data-user="${CSS.escape(key)}"]:not(.sys):not(.out)`)) {
+    if (r._sig === sig) return r;
+  }
+  return null;
+}
+function pulseRow(row, id) {
+  if (id) row.dataset.ids = ((row.dataset.ids || "") + " " + id).trim();
+  row.classList.remove("pulse");
+  void row.offsetWidth; // restart the animation
+  row.classList.add("pulse");
+  scheduleFade(row);
 }
 
 function platIcon(platform) {
@@ -332,6 +360,12 @@ export function addMessage(m) {
     if (first && first.type === "text" && first.text.trimStart().startsWith("!")) return;
   }
 
+  const spam = config.dedupe && !m.highlight && !m.note ? spamSig(m) : "";
+  if (spam) {
+    const dup = findDuplicate(m, spam);
+    if (dup) { pulseRow(dup, m.id); return; }
+  }
+
   // Emote-only messages may join a combo instead of getting their own row.
   const sig = config.combo && !m.action && !m.reply ? emoteOnly(tokenize(m.fragments, m.platform, m.userKey)) : null;
   if (sig && joinCombo(sig, m)) return;
@@ -341,6 +375,7 @@ export function addMessage(m) {
   if (m.highlight) row.classList.add("hl", "hl-" + m.highlight);
   row.dataset.id = m.id || "";
   row.dataset.user = m.userKey || "";
+  row._sig = spam;
   row.style.setProperty("--name-color", readable(m.color) || fallbackColor(m.user));
 
   if (m.note) row.append(el("div", "note", m.note));
@@ -496,7 +531,8 @@ export function removeById(id) {
   if (!id) return;
   deletedIds.add(id);
   if (deletedIds.size > 500) deletedIds.delete(deletedIds.values().next().value);
-  allRows(`.msg[data-id="${CSS.escape(id)}"]`).forEach((r) => removeRow(r));
+  const q = CSS.escape(id);
+  allRows(`.msg[data-id="${q}"], .msg[data-ids~="${q}"]`).forEach((r) => removeRow(r));
   pruneCombos((mid) => mid === id);
 }
 export function removeByUser(key) {
