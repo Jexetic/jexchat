@@ -18,7 +18,7 @@ body {
 #chat {
   position: absolute; inset: 0;
   display: flex; flex-direction: column; justify-content: flex-end;
-  padding: 10px; gap: 6px;
+  padding: 4px; gap: 6px;
 }
 
 .msg {
@@ -114,7 +114,7 @@ body {
 
 /* options */
 body.no-bg .msg:not(.sys):not(.hl) { background: transparent; border-left-color: transparent; }
-body.no-bg .msg { padding: 2px 6px; }
+body.no-bg .msg { padding: 2px 4px; }
 body.no-bg #chat { gap: 4px; }
 body.hide-twitch-icon .plat.twitch, body.hide-kick-icon .plat.kick { display: none; }
 body.hide-badges .badges { display: none; }
