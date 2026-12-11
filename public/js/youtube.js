@@ -138,6 +138,11 @@ export function connectYouTube(channel) {
       info = await res.json();
       if (!res.ok) {
         if (info.notFound) { setStatus("YouTube", `channel "${channel}" not found. Check the spelling.`, true); return; }
+        if (info.noChat) {
+          setStatus("YouTube", `${info.error} Checking again in 5 minutes.`, true);
+          setTimeout(start, 300000);
+          return;
+        }
         if (info.offline) {
           setStatus("YouTube", `${label} isn't live. Checking again in a minute.`);
           setTimeout(start, 60000);
