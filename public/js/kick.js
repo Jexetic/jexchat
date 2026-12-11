@@ -147,8 +147,11 @@ function handleEvent(event, d) {
           (d.optional_message ? ` "${d.optional_message}"` : ""));
       }
       break;
+    case "RewardRedeemedEvent": // Kick sends it without the App\\Events\\ prefix
     case "App\\Events\\RewardRedeemedEvent":
-      sys("redeem", `${d.username || "Someone"} redeemed ${d.reward_title}` + (d.user_input ? `: ${d.user_input}` : ""));
+      // Like Twitch: only redeems the viewer typed a message with (big channels get dozens of plain ones a minute).
+      if (String(d.user_input || "").trim())
+        sys("redeem", `${d.username || "Someone"} redeemed ${d.reward_title || "a reward"}: ${String(d.user_input).trim()}`);
       break;
     case "KicksGifted":
     case "App\\Events\\KicksGifted": {

@@ -605,6 +605,17 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Every option changed in the generator reaches the overlay', r.length === 0, r.join('; '));
   await op.close(); await pg.close();
 
+  // Kick channel point redeems: real event name has no App\\Events\\ prefix; only ones with typed text show.
+  pg = await open('demo=0');
+  r = await E(pg, () => {
+    T.kick('RewardRedeemedEvent', { reward_title: 'Hydrate', username: 'quiet', user_input: '' });
+    T.kick('RewardRedeemedEvent', { reward_title: 'TTS', username: 'loud', user_input: 'hello there' });
+    T.kick('App\\Events\\RewardRedeemedEvent', { reward_title: 'Song', username: 'old', user_input: 'play it' });
+    return [...document.querySelectorAll('#chat .sys, #pins .sys')].map((n) => n.textContent.replace(/\s+/g, ' ').trim());
+  });
+  ok('Kick redeems with text show, plain redeems do not', r.length === 2 && r.some((t) => t.includes('loud redeemed TTS: hello there')) && r.some((t) => t.includes('old redeemed Song: play it')) && !r.some((t) => t.includes('quiet')), JSON.stringify(r));
+  await pg.close();
+
   // Twemoji: emoji become images with Twemoji's file names; text-style symbols stay text.
   pg = await open('demo=0');
   r = await E(pg, () => {
