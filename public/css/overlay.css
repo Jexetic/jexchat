@@ -112,18 +112,23 @@ body {
   background-repeat: no-repeat;
   text-shadow: none;
 }
-/* subgradient=1: a slow shimmer from the sub's own colour to a lighter shade. 7TV paints win. */
+/* subgradient=1: a tight band pattern of the name's own colour and a partner colour that drifts
+   along, plus a bright glint sweeping across. The bands are short (3em) so the gradient reads even
+   when still. 7TV paints win. */
 .subgrad .name:not(.painted) {
   color: transparent;
   -webkit-background-clip: text;
   background-clip: text;
-  background-image: linear-gradient(90deg, var(--name-color), var(--name-color2), var(--name-color));
-  background-size: 200% 100%;
+  background-image:
+    linear-gradient(105deg, transparent 42%, rgba(255,255,255,.85) 50%, transparent 58%),
+    linear-gradient(90deg, var(--name-color), var(--name-color2) 50%, var(--name-color));
+  background-size: 300% 100%, 3em 100%;
+  background-repeat: repeat-x;
   text-shadow: none;
   filter: var(--outline-filter);
   animation: subgrad 4s linear infinite;
 }
-@keyframes subgrad { to { background-position: -200% 0; } }
+@keyframes subgrad { to { background-position: -150% 0, -3em 0; } }
 .sep { color: var(--name-color, #fff); }
 
 /* emotes, with zero-width emotes stacked on the emote before them */

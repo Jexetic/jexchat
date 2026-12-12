@@ -129,7 +129,7 @@ function readable(hex) {
   return `rgb(${r | 0},${g | 0},${b | 0})`;
 }
 
-// The second gradient colour: the same colour turned 55° round the colour wheel and shifted in
+// The second gradient colour: the same colour turned 60° round the colour wheel and shifted in
 // lightness, so the shimmer is clearly visible. Greys and white (no hue to turn) get a darker or
 // lighter grey instead; very bright colours are darkened so the shimmer still shows.
 function subPartner([r, g, b]) {
@@ -141,9 +141,9 @@ function subPartner([r, g, b]) {
     h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
     h *= 60;
   }
-  if (s < 0.15) return `hsl(${Math.round(h)},${Math.round(s * 100)}%,${Math.round((l > 0.6 ? l - 0.4 : l + 0.3) * 100)}%)`;
-  const l2 = Math.min(0.78, Math.max(0.5, l > 0.68 ? l - 0.22 : l + 0.15));
-  return `hsl(${Math.round(h + 55) % 360},${Math.round(Math.min(1, s + 0.15) * 100)}%,${Math.round(l2 * 100)}%)`;
+  if (s < 0.15) return `hsl(${Math.round(h)},${Math.round(s * 100)}%,${Math.round((l > 0.6 ? l - 0.45 : l + 0.35) * 100)}%)`;
+  const l2 = Math.min(0.82, Math.max(0.45, l > 0.66 ? l - 0.3 : l + 0.22));
+  return `hsl(${Math.round(h + 60) % 360},${Math.round(Math.min(1, s + 0.15) * 100)}%,${Math.round(l2 * 100)}%)`;
 }
 
 // Sets a row's name colour, and for subs/VIPs/mods (when their shimmer is on) a second colour for the moving gradient.
