@@ -6,7 +6,10 @@ import { enqueue } from "./pipeline.js";
 import { loadTwitchBadges, twitchBadges } from "./twitch-badges.js";
 import { third, loadThirdPartyChannel } from "./thirdparty.js";
 
-const isSub = (t) => /(^|,)(subscriber|founder)\//.test(t.badges || "");
+const roles = (t) => {
+  const b = t.badges || "";
+  return { sub: /(^|,)(subscriber|founder)\//.test(b), vip: /(^|,)vip\//.test(b), mod: /(^|,)moderator\//.test(b) };
+};
 const allBadges = (t) => [...twitchBadges(t.badges), ...third.badges(t["user-id"])];
 
 const unescapeTag = (v) =>
@@ -167,7 +170,7 @@ function handlePrivmsg(m) {
       user: t["display-name"] || login,
       color: t.color,
       badges: allBadges(t),
-      sub: isSub(t),
+      roles: roles(t),
       fragments: native,
       action,
       highlight,
@@ -216,7 +219,7 @@ function handleUsernotice(m) {
         user: t["display-name"] || login,
         color: t.color,
         badges: allBadges(t),
-        sub: isSub(t),
+        roles: roles(t),
         fragments: twitchFragments(text, t.emotes),
         highlight: "announcement",
         accent: ({ BLUE: "blue", GREEN: "green", ORANGE: "orange", PURPLE: "purple" })[t["msg-param-color"]] || "",
@@ -236,7 +239,7 @@ function handleUsernotice(m) {
       user: t["display-name"] || login,
       color: t.color,
       badges: allBadges(t),
-      sub: isSub(t),
+      roles: roles(t),
       fragments: text ? twitchFragments(text, t.emotes) : [],
     })
   );

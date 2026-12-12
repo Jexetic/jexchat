@@ -607,7 +607,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   await op.goto(flips.url.replace(/^https?:\/\/[^/]+/, BASE).replace('?', '?demo=0&'));
   r = await op.evaluate(async (want) => {
     const { config } = await import('/js/config.js');
-    const map = { emotescale: 'emoteScale', pintime: 'pinTime', gifheight: 'gifHeight', twitchicon: 'twitchIcon', kickicon: 'kickIcon', bg: 'background', hidecmds: 'hideCommands', hidelinks: 'hideLinks', '7tv': 'sevenTV', '7tvbadges': 'stvBadges', extbadges: 'extBadges', shared: 'sharedChat', animin: 'animIn', animspeed: 'animSpeed', combobump: 'comboBump', subgradient: 'subGradient' };
+    const map = { emotescale: 'emoteScale', pintime: 'pinTime', gifheight: 'gifHeight', twitchicon: 'twitchIcon', kickicon: 'kickIcon', bg: 'background', hidecmds: 'hideCommands', hidelinks: 'hideLinks', '7tv': 'sevenTV', '7tvbadges': 'stvBadges', extbadges: 'extBadges', shared: 'sharedChat', animin: 'animIn', animspeed: 'animSpeed', combobump: 'comboBump', subgradient: 'subGradient', vipgradient: 'vipGradient', modgradient: 'modGradient' };
     const bad = [];
     for (const [k, v] of Object.entries(want)) { const got = config[map[k] || k]; if (got !== v) bad.push(`${k}: overlay ${got} vs page ${v}`); }
     return bad;
@@ -663,6 +663,16 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   pg = await open('demo=0');
   r = await E(pg, () => { T.feed('@badges=subscriber/6;color=#1E90FF;display-name=subby;emotes=;id=sg2;room-id=1;user-id=2 :subby!x@x PRIVMSG #chan :hello'); return T.rows().pop().classList.contains('subgrad'); });
   ok('Sub gradient is off by default', r === false);
+  await pg.close();
+  pg = await open('demo=0&vipgradient=1&modgradient=1');
+  r = await E(pg, () => {
+    const L = (id, b) => T.feed(`@badges=${b};color=#1E90FF;display-name=u${id};emotes=;id=r${id};room-id=1;user-id=${id} :u${id}!x@x PRIVMSG #chan :hi`);
+    L(1, 'subscriber/6'); L(2, 'vip/1'); L(3, 'moderator/1');
+    T.kmsg(4, 'kvip', 'yo', { badges: [{ type: 'vip', text: 'VIP' }] });
+    T.kmsg(5, 'kmod', 'yo', { badges: [{ type: 'moderator', text: 'Mod' }] });
+    return T.rows().map((r) => r.classList.contains('subgrad'));
+  });
+  ok('VIP and mod shimmer toggles work on both platforms, independent of subs', JSON.stringify(r) === '[false,true,true,true,true]', JSON.stringify(r));
   await pg.close();
 
   // Twemoji: emoji become images with Twemoji's file names; text-style symbols stay text.

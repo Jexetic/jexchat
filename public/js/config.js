@@ -33,7 +33,7 @@ export const DEFAULTS = {
   "7tv": true, personal: true, paints: true, "7tvbadges": true,
   bttv: true, ffz: true, modifiers: true, extbadges: true,
   animin: "none", animspeed: 600, smooth: false, combobump: true,
-  pronouns: false, subgradient: false, twemoji: true, status: false, demo: false,
+  pronouns: false, subgradient: false, vipgradient: false, modgradient: false, twemoji: true, status: false, demo: false,
 };
 const D = DEFAULTS;
 
@@ -78,6 +78,8 @@ export const config = {
   modifiers: bool("modifiers", D.modifiers), // BTTV w! h! v! … and FFZ ffzW ffzSpin …
   extBadges: bool("extbadges", D.extbadges), // BTTV and FFZ badges (Twitch users)
   subGradient: bool("subgradient", D.subgradient), // subs' names shimmer in a gradient of their own colour
+  vipGradient: bool("vipgradient", D.vipgradient), // same for VIPs
+  modGradient: bool("modgradient", D.modgradient), // same for mods
   twemoji: bool("twemoji", D.twemoji), // draw emoji as Twemoji images instead of the system font
   sharedChat: bool("shared", D.shared), // show messages from Twitch shared chat partners
   // Animations (only the combo pop is on by default).

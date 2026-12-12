@@ -95,6 +95,11 @@ function kickBadges(list, v2) {
   return out;
 }
 
+function kickRoles(badges = []) {
+  const has = (...types) => badges.some((b) => types.includes(b.type));
+  return { sub: has("subscriber", "founder"), vip: has("vip"), mod: has("moderator") };
+}
+
 function handleChat(d) {
   const s = d.sender || {};
   const ident = s.identity || {};
@@ -122,7 +127,7 @@ function handleChat(d) {
         login: s.slug || s.username,
         color: ident.color,
         badges: kickBadges(ident.badges, ident.badges_v2),
-        sub: (ident.badges || []).some((b) => b.type === "subscriber" || b.type === "founder"),
+        roles: kickRoles(ident.badges),
         fragments: typed ? native : [],
       })
     );
@@ -137,7 +142,7 @@ function handleChat(d) {
       user: s.username || "?",
       color: ident.color,
       badges: kickBadges(ident.badges, ident.badges_v2),
-      sub: (ident.badges || []).some((b) => b.type === "subscriber" || b.type === "founder"),
+      roles: kickRoles(ident.badges),
       fragments: native,
       reply,
     })

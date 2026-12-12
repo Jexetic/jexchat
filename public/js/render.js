@@ -104,11 +104,11 @@ function subPartner([r, g, b]) {
   return `hsl(${Math.round(h + 55) % 360},${Math.round(Math.min(1, s + 0.15) * 100)}%,${Math.round(l2 * 100)}%)`;
 }
 
-// Sets a row's name colour, and for subs (subgradient=1) a lighter second shade for the moving gradient.
-function setNameColor(row, color, fallbackName, sub) {
+// Sets a row's name colour, and for subs/VIPs/mods (when their shimmer is on) a second colour for the moving gradient.
+function setNameColor(row, color, fallbackName, roles = {}) {
   const c = readable(color) || fallbackColor(fallbackName);
   row.style.setProperty("--name-color", c);
-  if (!config.subGradient || !sub) return;
+  if (!((config.subGradient && roles.sub) || (config.vipGradient && roles.vip) || (config.modGradient && roles.mod))) return;
   const m = /rgb\((\d+),(\d+),(\d+)\)/.exec(c) || /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c);
   if (!m) return;
   const rgb = m.slice(1, 4).map((v) => (c.startsWith("rgb") ? +v : parseInt(v, 16)));
@@ -451,7 +451,7 @@ export function addMessage(m) {
   row.dataset.id = m.id || "";
   row.dataset.user = m.userKey || "";
   row._sig = spam;
-  setNameColor(row, m.color, m.user, m.sub);
+  setNameColor(row, m.color, m.user, m.roles);
 
   if (m.note) row.append(el("div", "note", m.note));
   if (m.reply && config.replies) {
@@ -561,7 +561,7 @@ export function addSystem(n) {
   const row = el("div", `msg sys ${n.platform} kind-${n.kind || "notice"}`);
   row.dataset.id = n.id || "";
   row.dataset.user = n.userKey || "";
-  setNameColor(row, n.color, n.user || n.text, n.sub);
+  setNameColor(row, n.color, n.user || n.text, n.roles);
 
   const top = el("div", "sys-text");
   top.append(platIcon(n.platform));
