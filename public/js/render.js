@@ -10,7 +10,6 @@ const chat = document.getElementById("chat");
 const pins = document.getElementById("pins");
 // Rows in the chat and in the pinned area.
 const allRows = (sel) => [...chat.querySelectorAll(sel), ...(pins ? pins.querySelectorAll(sel) : [])];
-const statusEl = document.getElementById("status");
 
 // ---------- look ----------
 document.documentElement.style.setProperty("--font-size", config.size + "px");
@@ -20,7 +19,6 @@ document.body.classList.toggle("hide-twitch-icon", !config.twitchIcon);
 document.body.classList.toggle("hide-kick-icon", !config.kickIcon);
 document.body.classList.toggle("hide-badges", !config.badges);
 document.body.classList.toggle("no-bg", !config.background);
-document.body.classList.toggle("show-status", config.status);
 document.documentElement.style.setProperty("--anim-ms", config.animSpeed + "ms");
 if (config.animIn !== "none") document.body.classList.add("in-" + config.animIn);
 
@@ -45,17 +43,55 @@ if (config.animIn !== "none") document.body.classList.add("in-" + config.animIn)
 
 }
 
-// ---------- status ----------
-const status = {};
-const failing = new Set();
+// ---------- connection notices ----------
+// Connects, disconnects and errors appear as small notice lines in chat, which fade like
+// messages do. A drop that recovers within a few seconds (Twitch's RECONNECT, Kick's token
+// refresh) shows nothing at all.
+const conn = {};
+const DOWN_GRACE = 5000;
+function notice(platform, text, isError = false) {
+  const row = el("div", `msg notice ${platform.toLowerCase()}${isError ? " error" : ""}`);
+  row.append(el("span", "notice-text", text));
+  insertRow(row);
+  current = null;
+  trim();
+  scheduleFade(row);
+}
 export function setStatus(platform, text, isError = false) {
-  status[platform] = text;
-  statusEl.textContent = Object.entries(status).map(([p, t]) => `${p}: ${t}`).join("  ·  ");
-  // Errors show even when the status bar is off, and hide again once that platform recovers.
-  if (isError) failing.add(platform);
-  else if (/^connected/.test(text)) failing.delete(platform);
-  document.body.classList.toggle("show-status", config.status || failing.size > 0);
   console.log(`[overlay] ${platform}: ${text}`);
+  const s = (conn[platform] ||= { up: false, ever: false, downShown: false, timer: null, lastError: "" });
+  if (isError) {
+    if (s.lastError !== text) notice(platform, `${platform}: ${text}`, true);
+    s.lastError = text;
+    return;
+  }
+  if (/^connected/.test(text)) {
+    clearTimeout(s.timer);
+    s.timer = null;
+    if (s.up) return; // e.g. Twitch re-sends ROOMSTATE when chat settings change
+    s.up = true;
+    s.lastError = "";
+    if (!s.ever) notice(platform, `Connected to ${platform} chat (${text.replace(/^connected to /, "")})`);
+    else if (s.downShown) notice(platform, `Reconnected to ${platform} chat`);
+    s.ever = true;
+    s.downShown = false;
+  } else if (/^disconnected/.test(text) && !s.ever && !s.downShown && !s.timer) {
+    // Never got in: say so once if it keeps failing.
+    s.timer = setTimeout(() => {
+      s.timer = null;
+      if (s.up) return;
+      s.downShown = true;
+      notice(platform, `Can't reach ${platform} chat yet. Retrying…`, true);
+    }, DOWN_GRACE);
+  } else if (/^disconnected/.test(text) && s.up) {
+    s.up = false;
+    clearTimeout(s.timer);
+    s.timer = setTimeout(() => {
+      if (s.up) return;
+      s.downShown = true;
+      notice(platform, `Disconnected from ${platform} chat. Reconnecting…`, true);
+    }, DOWN_GRACE);
+  }
 }
 
 // ---------- helpers ----------

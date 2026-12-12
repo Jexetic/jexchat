@@ -72,7 +72,6 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `pronouns` | 0 | Show Twitch users' pronouns from [pronouns.alejo.io](https://pr.alejo.io/) |
 | `hidecmds` | 0 | Hide messages starting with `!` |
 | `ignore` | | Comma separated user names to hide |
-| `status` | 0 | Show connection status in the corner |
 | `demo` | 0 | Sample messages instead of live chat |
 
 ## Deploy on Cloudflare Pages

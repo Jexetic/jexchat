@@ -30,7 +30,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
           kk.feedKickEvent('App\\Events\\ChatMessageEvent', { id, content, type: 'message', sender: { id: uid, username: name, slug: name.toLowerCase(), identity: { color: '#00ff00', badges, badges_v2: v2 } } });
           return id;
         },
-        rows: () => [...document.querySelectorAll('#chat > .msg:not(.out)')],
+        rows: () => [...document.querySelectorAll('#chat > .msg:not(.out):not(.notice)')],
         texts: () => T.rows().map((r) => r.textContent.replace(/\s+/g, ' ').trim()),
         wait: (ms) => new Promise((res) => setTimeout(res, ms)),
       };
@@ -335,16 +335,31 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Message HTML is escaped', !r.pwn && !r.b);
   await pg.close();
 
-  // 14b. Error status shows, then hides once the platform reconnects
-  pg = await open('twitch=x');
+  // 14b. Connection notices: connect once, quick drops are silent, real outages show and recover.
+  pg = await open('demo=0&fade=0');
   r = await E(pg, async () => {
     const { setStatus } = T.r;
-    setStatus('Kick', 'error: boom', true);
-    const shown = document.body.classList.contains('show-status');
-    setStatus('Kick', 'connected to x');
-    return { shown, hidden: !document.body.classList.contains('show-status') };
+    const notes = () => [...document.querySelectorAll('#chat .msg.notice')].map((n) => n.textContent).filter((t) => !t.startsWith('Overlay'));
+    setStatus('Kick', 'connecting…');
+    setStatus('Kick', 'connected to xqc');
+    setStatus('Kick', 'connected to xqc');            // repeated, e.g. ROOMSTATE
+    const a = notes();
+    setStatus('Kick', 'disconnected, retrying in 1s');  // token refresh: back within the grace time
+    setStatus('Kick', 'connecting…');
+    setStatus('Kick', 'connected to xqc');
+    await T.wait(5300);
+    const b = notes();
+    setStatus('Kick', 'disconnected, retrying in 1s');
+    await T.wait(5300);
+    setStatus('Kick', 'disconnected, retrying in 2s');
+    setStatus('Kick', 'connected to xqc');
+    setStatus('Twitch', "#nope didn't respond. Check the channel name.", true);
+    setStatus('Twitch', "#nope didn't respond. Check the channel name.", true);
+    return { a, b, c: notes(), status: !!document.getElementById('status') };
   });
-  ok('Error status shows then hides after reconnect', r.shown && r.hidden, JSON.stringify(r));
+  ok('Connection notices: one connect line, quick drops silent, outages show then recover, errors once',
+    JSON.stringify(r.a) === '["Connected to Kick chat (xqc)"]' && r.b.length === 1
+      && JSON.stringify(r.c.slice(1)) === JSON.stringify(['Disconnected from Kick chat. Reconnecting…', 'Reconnected to Kick chat', "Twitch: #nope didn't respond. Check the channel name."]) && !r.status, JSON.stringify(r));
   await pg.close();
 
   // 14c. Spam dedupe: same user + same message pulses the existing row

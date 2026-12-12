@@ -147,12 +147,9 @@ body.no-bg #chat, body.no-bg #pins { gap: 4px; }
 body.hide-twitch-icon .plat.twitch, body.hide-kick-icon .plat.kick { display: none; }
 body.hide-badges .badges { display: none; }
 
-#status {
-  position: absolute; top: 8px; right: 8px; max-width: calc(100% - 16px);
-  font-size: 12px; padding: 4px 8px; border-radius: 6px;
-  background: rgba(0, 0, 0, .7); color: #ddd; display: none;
-}
-body.show-status #status { display: block; }
+/* connect / disconnect notices */
+.msg.notice { font-size: .8em; font-weight: 600; color: #c9cbd3; font-style: italic; }
+.msg.notice.error { color: #ffb4b4; }
 
 /* emote combos */
 /* One line, always: the emote shrinks to fit, the count and label never wrap. */

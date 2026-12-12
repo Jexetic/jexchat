@@ -8,7 +8,7 @@ const pickDefaults = (keys) => Object.fromEntries(keys.map((k) => [k, DEFAULTS[k
 const NUM = pickDefaults(["size", "emotescale", "outline", "max", "fade", "pintime", "gifheight", "animspeed"]);
 const SELECT = pickDefaults(["animin"]);
 const BOOL = pickDefaults([
-  "twitchicon", "kickicon", "badges", "bg", "shadow", "replies", "status",
+  "twitchicon", "kickicon", "badges", "bg", "shadow", "replies",
   "7tv", "personal", "paints", "7tvbadges", "bttv", "ffz", "modifiers", "extbadges",
   "system", "shared", "hidecmds", "combo", "dedupe", "gifs", "redeems", "hidelinks", "censor",
   "smooth", "combobump", "pronouns", "twemoji", "subgradient", "vipgradient", "modgradient",

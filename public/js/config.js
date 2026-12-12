@@ -33,7 +33,7 @@ export const DEFAULTS = {
   "7tv": true, personal: true, paints: true, "7tvbadges": true,
   bttv: true, ffz: true, modifiers: true, extbadges: true,
   animin: "none", animspeed: 600, smooth: false, combobump: true,
-  pronouns: false, subgradient: false, vipgradient: false, modgradient: false, twemoji: true, status: false, demo: false,
+  pronouns: false, subgradient: false, vipgradient: false, modgradient: false, twemoji: true, demo: false,
 };
 const D = DEFAULTS;
 
@@ -88,6 +88,5 @@ export const config = {
   smooth: bool("smooth", D.smooth),        // older messages glide up instead of jumping
   comboBump: bool("combobump", D.combobump),  // combo counter pops when it goes up
   pronouns: bool("pronouns", D.pronouns),   // Twitch pronouns from pronouns.alejo.io
-  status: bool("status", D.status),
   demo: bool("demo", D.demo),
 };
