@@ -23,6 +23,21 @@ A single chat overlay for **Twitch** and **Kick**, built for OBS browser sources
 - **Emote combos**: when several people send the same emote-only message in a row, they collapse into one "KEKW ×5 combo" row
 - Replies, first-time chatters, highlighted messages and Twitch shared chat
 
+## Emote wall
+
+`/emotewall` is a second overlay that uses the same Twitch and Kick connections, but shows only emotes: every emote sent in chat (7TV, BTTV, FFZ, Twitch and Kick, with zero-width emotes and modifiers) floats across the screen. Emotes from deleted messages, timeouts and bans are removed. Build its URL on its own setup page, `/create/emotewall`, and add it to OBS as a full-screen Browser Source.
+
+It reads `twitch`, `kick` (and the manual Kick ids), `ignore`, `system`, `7tv`, `personal`, `bttv`, `ffz`, `modifiers` and `demo` from the options below, plus its own:
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `emotesize` | 72 | Emote height in px |
+| `speed` | 8 | Seconds an emote takes to cross the screen |
+| `direction` | up | `up`, `down`, `left` (right to left), `right` (left to right) or `random` |
+| `permsg` | 5 | Most emotes taken from one message |
+| `maxemotes` | 60 | Most emotes on screen at once; extra ones are skipped |
+| `sway` | 1 | Gentle side-to-side drift |
+
 ## Use it
 
 1. Open `/create` on the site (linked from the homepage).

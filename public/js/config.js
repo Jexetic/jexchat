@@ -37,6 +37,26 @@ export const DEFAULTS = {
 };
 const D = DEFAULTS;
 
+// Emote wall (/emotewall) options. It also reads twitch, kick, 7tv, personal, bttv, ffz,
+// modifiers, ignore and demo from the options above.
+export const WALL_DEFAULTS = {
+  emotesize: 72,  // emote height in px
+  speed: 8,       // seconds an emote takes to cross the screen
+  direction: "up", // up, down, left, right or random
+  permsg: 5,      // most emotes taken from one message
+  maxemotes: 60,  // most emotes on screen at once; extra ones are skipped
+  sway: true,     // gentle side to side drift
+};
+const W = WALL_DEFAULTS;
+export const wall = {
+  emoteSize: Math.min(400, Math.max(16, int("emotesize", W.emotesize))),
+  speed: Math.min(60, Math.max(1, num("speed", W.speed))),
+  direction: pick("direction", ["up", "down", "left", "right", "random"], W.direction),
+  perMsg: Math.max(1, int("permsg", W.permsg)),
+  maxEmotes: Math.max(1, int("maxemotes", W.maxemotes)),
+  sway: bool("sway", W.sway),
+};
+
 export const config = {
   twitch: (p.get("twitch") || "").trim().toLowerCase().replace(/^#/, ""),
   kick: (p.get("kick") || "").trim().toLowerCase(),

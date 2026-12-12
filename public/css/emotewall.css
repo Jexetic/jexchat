@@ -1,0 +1,14 @@
+/* Emote wall: emotes from chat float across a transparent screen.
+   overlay.css supplies the emote, zero-width stack and modifier styles. */
+#wall { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.floater { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+.floater > .sway { display: block; }
+.floater .emote-stack { margin: 0; max-width: none; }
+.floater .emote { height: var(--emote-h); max-width: calc(var(--emote-h) * 3); }
+.floater .emote.capped { height: calc(var(--emote-h) * 3 / var(--ar)); }
+.floater .emote.fx-wide { max-width: none; }
+.sway { animation: wall-sway var(--sway-ms, 3000ms) ease-in-out infinite alternate; }
+.nosway .sway { animation: none; }
+@keyframes wall-sway { from { transform: translate(calc(var(--emote-h) * -0.3), 0); } to { transform: translate(calc(var(--emote-h) * 0.3), 0); } }
+.floater.across .sway { animation-name: wall-sway-v; }
+@keyframes wall-sway-v { from { transform: translate(0, calc(var(--emote-h) * -0.3)); } to { transform: translate(0, calc(var(--emote-h) * 0.3)); } }

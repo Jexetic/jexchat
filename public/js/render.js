@@ -43,6 +43,11 @@ if (config.animIn !== "none") document.body.classList.add("in-" + config.animIn)
 
 }
 
+// ---------- other pages ----------
+// The emote wall reuses the Twitch and Kick connections but draws its own thing:
+// when a hook is set, messages, notices and removals go to it instead of the chat.
+export const hooks = { message: null, system: null, status: null, removeById: null, removeByUser: null, clearPlatform: null };
+
 // ---------- connection notices ----------
 // Connects, disconnects and errors appear as small notice lines in chat, which fade like
 // messages do. A drop that recovers within a few seconds (Twitch's RECONNECT, Kick's token
@@ -59,6 +64,7 @@ function notice(platform, text, isError = false) {
 }
 export function setStatus(platform, text, isError = false) {
   console.log(`[overlay] ${platform}: ${text}`);
+  if (hooks.status) return hooks.status(platform, text, isError);
   const s = (conn[platform] ||= { up: false, ever: false, downShown: false, timer: null, lastError: "" });
   if (isError) {
     if (s.lastError !== text) notice(platform, `${platform}: ${text}`, true);
@@ -462,6 +468,7 @@ function firstSighting(id) {
 }
 
 export function addMessage(m) {
+  if (hooks.message) return hooks.message(m);
   if (m.id && deletedIds.has(m.id)) return;
   if (!firstSighting(m.id)) return;
   if (config.ignore.has((m.login || m.user || "").toLowerCase())) return;
@@ -592,6 +599,7 @@ function pruneCombos(test) {
  * A system notice, optionally followed by the user's own message.
  */
 export function addSystem(n) {
+  if (hooks.system) return hooks.system(n);
   if (!config.system) return;
   if (!firstSighting(n.id)) return;
   const row = el("div", `msg sys ${n.platform} kind-${n.kind || "notice"}`);
@@ -639,6 +647,7 @@ export function removeRow(row, expired = false) {
 }
 export function removeById(id) {
   if (!id) return;
+  if (hooks.removeById) return hooks.removeById(id);
   deletedIds.add(id);
   if (deletedIds.size > 500) deletedIds.delete(deletedIds.values().next().value);
   const q = CSS.escape(id);
@@ -646,10 +655,12 @@ export function removeById(id) {
   pruneCombos((mid) => mid === id);
 }
 export function removeByUser(key) {
+  if (hooks.removeByUser) return hooks.removeByUser(key);
   allRows(`.msg[data-user="${CSS.escape(key)}"]:not(.sys)`).forEach((r) => removeRow(r));
   pruneCombos((_, who) => who === key);
 }
 export function clearPlatform(p) {
+  if (hooks.clearPlatform) return hooks.clearPlatform(p);
   allRows(`.msg.${p}`).forEach((r) => removeRow(r));
   for (const c of combos) {
     if (!c.platforms.has(p)) continue;

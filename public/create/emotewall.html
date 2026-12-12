@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>JexChat · Emote wall</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/css/setup.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>JexChat emote wall</h1>
+    <p>A second overlay: every emote sent in your Twitch and Kick chat floats across the screen. Fill in your channels, copy the URL, and add it to OBS as a full-screen Browser Source (1920 × 1080).</p>
+    <p class="hint">Looking for the chat overlay? <a href="/create">Make a chat overlay</a>.</p>
+  </header>
+
+  <section class="card">
+    <h2>Channels</h2>
+    <div class="grid">
+      <label>Twitch channel <small>blank to skip</small>
+        <input type="text" id="twitch" placeholder="yourname" autocomplete="off"></label>
+      <label>Kick channel <small>blank to skip</small>
+        <input type="text" id="kick" placeholder="yourname" autocomplete="off"></label>
+    </div>
+    <details>
+      <summary>Kick won't connect?</summary>
+      <p class="hint">If the overlay shows "couldn't look up", Kick blocked the lookup. Open <code>kick.com/api/v2/channels/YOURNAME</code> in a browser and copy these numbers: <code>chatroom.id</code>, <code>id</code> and <code>user_id</code>.</p>
+      <div class="grid three">
+        <label>Chatroom ID <input autocomplete="off" type="text" id="kickchatroom" placeholder="chatroom.id"></label>
+        <label>Channel ID <input autocomplete="off" type="text" id="kickchannel" placeholder="id"><small>for subs/gifts</small></label>
+        <label>User ID <input autocomplete="off" type="text" id="kickuser" placeholder="user_id"><small>for 7TV</small></label>
+      </div>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>Emote wall</h2>
+    <div class="grid three">
+      <label>Emote size (px) <input autocomplete="off" type="number" id="emotesize" value="72" min="16" max="400"></label>
+      <label>Seconds to cross <input autocomplete="off" type="number" id="speed" value="8" min="1" max="60"><small>lower = faster</small></label>
+      <label>Direction
+        <select autocomplete="off" id="direction">
+          <option value="up">Up</option>
+          <option value="down">Down</option>
+          <option value="left">Right to left</option>
+          <option value="right">Left to right</option>
+          <option value="random">Random</option>
+        </select>
+      </label>
+      <label>Emotes per message <input autocomplete="off" type="number" id="permsg" value="5" min="1" max="50"><small>the rest are skipped</small></label>
+      <label>Max on screen <input autocomplete="off" type="number" id="maxemotes" value="60" min="1" max="500"></label>
+    </div>
+    <div class="checks">
+      <label><input autocomplete="off" type="checkbox" id="sway" checked> Gentle sway</label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Emotes</h2>
+    <div class="checks">
+      <label><input autocomplete="off" type="checkbox" id="7tv" checked> 7TV emotes</label>
+      <label><input autocomplete="off" type="checkbox" id="personal" checked> 7TV personal emotes</label>
+      <label><input autocomplete="off" type="checkbox" id="bttv" checked> BTTV emotes</label>
+      <label><input autocomplete="off" type="checkbox" id="ffz" checked> FFZ emotes</label>
+      <label><input autocomplete="off" type="checkbox" id="modifiers" checked> Emote modifiers</label>
+      <label><input autocomplete="off" type="checkbox" id="system" checked> Emotes in sub and resub messages</label>
+    </div>
+    <label class="wide">Ignore users <small>comma separated, e.g. bots</small>
+      <input autocomplete="off" type="text" id="ignore" placeholder="nightbot, streamelements"></label>
+  </section>
+
+  <section class="card url">
+    <h2>Your emote wall URL</h2>
+    <div class="urlbox">
+      <input autocomplete="off" type="text" id="url" readonly placeholder="Enter a channel above">
+      <button id="copy">Copy</button>
+      <button id="open" class="secondary">Open</button>
+    </div>
+    <div class="urlbox load">
+      <input autocomplete="off" type="text" id="load" placeholder="Paste an existing emote wall URL to edit it">
+      <button id="loadbtn" class="secondary">Load</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Preview <small>sample emotes</small></h2>
+    <iframe id="preview" title="Emote wall preview"></iframe>
+  </section>
+</main>
+<script type="module" src="/js/wallsetup.js"></script>
+</body>
+</html>
