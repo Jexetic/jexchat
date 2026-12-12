@@ -4,7 +4,7 @@
   --line-h: 1.6;
   /* At emotescale 1 an emote (plus its 1px margin) fits the line exactly; bigger scales grow the line. */
   --emote-h: calc((var(--font-size) * var(--line-h) - 2px) * var(--emote-scale));
-  /* centre emotes on the middle of the text (Lato), not on the lowercase x-height */
+  /* centre emotes on the middle of the text (Roboto), not on the lowercase x-height */
   --emote-va: calc(0.4em - var(--emote-h) / 2);
   --bg: rgba(12, 12, 16, 0.6);
   --text: #f4f4f6;
@@ -14,7 +14,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
 body {
-  font-family: "Lato", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-family: "Roboto", "Segoe UI", system-ui, -apple-system, sans-serif;
   font-size: var(--font-size);
   color: var(--text);
 }
