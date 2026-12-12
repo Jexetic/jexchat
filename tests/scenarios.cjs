@@ -710,6 +710,31 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('twemoji=0 keeps system emoji', r === 0);
   await pg.close();
 
+  // Emote wall: a zero-width emote with nothing under it floats on its own; one after a base stacks on it.
+  pg = await browser.newPage({ viewport: { width: 800, height: 600 } });
+  pg.on('pageerror', (e) => errors.push('emotewall: ' + e.message));
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+  await pg.route(/cdn\.7tv\.app/, (route) => route.fulfill({ status: 200, contentType: 'image/png', body: png }));
+  await pg.route(/7tv\.io\/v3\/emote-sets\/global/, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: 'g', emotes: [
+    { id: 'b1', name: 'Base', flags: 0, data: { flags: 0 } },
+    { id: 'z1', name: 'Zw', flags: 1, data: { flags: 0 } },
+    { id: 'z2', name: 'Zw2', flags: 0, data: { flags: 256 } },
+  ] }) }));
+  await pg.route(/7tv\.io\/v3\/gql|events\.7tv/, (route) => route.abort());
+  await pg.goto(`${BASE}/emotewall.html?demo=0&speed=30`);
+  await pg.waitForTimeout(500);
+  const wallMsg = (id, text) => pg.evaluate(async ([id, text]) => {
+    const tw = await import('/js/twitch.js');
+    tw.feedTwitchLine(`@badges=;color=#ff0000;display-name=w;emotes=;id=${id};room-id=1;user-id=9 :w!x@x PRIVMSG #chan :${text}`);
+    await new Promise((res) => setTimeout(res, 300));
+    return [...document.querySelectorAll(`.floater[data-id="${id}"]`)].map((f) => [...f.querySelectorAll('img')].map((i) => i.alt).join('+'));
+  }, [id, text]);
+  r = { lone: await wallMsg('w1', 'Zw'), stacked: await wallMsg('w2', 'Base Zw Zw2'), zwFirst: await wallMsg('w3', 'Zw Zw2 hi Base') };
+  ok('Emote wall: lone zero-width emote floats by itself', JSON.stringify(r.lone) === '["Zw"]', JSON.stringify(r));
+  ok('Emote wall: zero-width emotes stack on the emote before them', JSON.stringify(r.stacked) === '["Base+Zw+Zw2"]', JSON.stringify(r));
+  ok('Emote wall: later zero-widths stack on a lone one', JSON.stringify(r.zwFirst) === '["Zw+Zw2","Base"]', JSON.stringify(r));
+  await pg.close();
+
   ok('No page errors', errors.length === 0, errors.join(' || '));
   await browser.close();
   for (const t of results) console.log(`${t.pass ? 'PASS' : 'FAIL'}  ${t.name}${t.info && !t.pass ? '  -- ' + t.info : ''}`);
