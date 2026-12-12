@@ -20,8 +20,7 @@ function emoteGroups(fragments, platform, userKey) {
   for (const f of tokenize(fragments, platform, userKey)) {
     if (f.type === "emote") {
       if (f.zw && last) { last.push(f); continue; }
-      if (f.zw) continue; // a zero-width emote with nothing under it
-      last = [f];
+      last = [f]; // a zero-width emote with nothing under it floats on its own
       groups.push(last);
     } else if (f.type !== "text" || f.text.trim()) {
       last = null;
