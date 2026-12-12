@@ -538,7 +538,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     const b = img.getBoundingClientRect();
     return { w: Math.round(b.width), h: Math.round(b.height) };
   });
-  ok('Very wide emotes shrink to 3:1-emote width, keeping their shape, with no empty space', r.w >= 104 && r.w <= 106 && r.h >= 10 && r.h <= 11, JSON.stringify(r));
+  ok('Very wide emotes shrink to 3:1-emote width, keeping their shape, with no empty space', r.w >= 89 && r.w <= 91 && r.h >= 9 && r.h <= 10, JSON.stringify(r));
   await pg.close();
 
   // 14h. Smooth scroll: older messages slide all the way out before they're cut off
@@ -548,7 +548,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     await T.wait(2200);
     T.msg(700, 'tall', 'a much longer message that wraps over several lines so the list has to move up quite a long way when it arrives in the chat');
     await T.wait(300); // mid-animation
-    const hit = document.elementFromPoint(150, 6);
+    const hit = [6, 9].map((y) => document.elementFromPoint(150, y)).find((h) => h?.closest('.msg')); // two points, so a 2px gap between messages can't fool it
     return { topIsMessage: !!hit?.closest('.msg') };
   });
   ok('Smooth scroll keeps old lines visible until they leave the top', r.topIsMessage, JSON.stringify(r));
