@@ -126,7 +126,7 @@ function readable(hex) {
 
 // The second gradient colour: the same colour turned 60° round the colour wheel and shifted in
 // lightness, so the shimmer is clearly visible. Greys and white (no hue to turn) get a darker or
-// lighter grey instead; very bright colours are darkened so the shimmer still shows.
+// lighter grey instead; colours that look bright get a much darker partner so the shimmer still shows.
 function subPartner([r, g, b]) {
   r /= 255; g /= 255; b /= 255;
   const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
@@ -136,8 +136,11 @@ function subPartner([r, g, b]) {
     h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
     h *= 60;
   }
-  if (s < 0.15) return `hsl(${Math.round(h)},${Math.round(s * 100)}%,${Math.round((l > 0.6 ? l - 0.45 : l + 0.35) * 100)}%)`;
-  const l2 = Math.min(0.82, Math.max(0.45, l > 0.66 ? l - 0.3 : l + 0.22));
+  // How bright the colour looks (yellow and green look far brighter than blue at the same HSL lightness).
+  const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  if (s < 0.15) return `hsl(${Math.round(h)},${Math.round(s * 100)}%,${Math.round((l > 0.6 ? l - 0.5 : l + 0.35) * 100)}%)`;
+  // Bright colours get a clearly darker partner; darker ones a lighter partner.
+  const l2 = luma > 0.55 ? 0.4 : Math.min(0.82, Math.max(0.45, l > 0.66 ? l - 0.3 : l + 0.22));
   return `hsl(${Math.round(h + 60) % 360},${Math.round(Math.min(1, s + 0.15) * 100)}%,${Math.round(l2 * 100)}%)`;
 }
 
