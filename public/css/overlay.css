@@ -71,7 +71,7 @@ body {
 .msg.action .text { color: var(--name-color); font-style: italic; }
 
 /* highlights */
-.note, .reply { font-size: .72em; opacity: .9; margin-bottom: 2px; }
+.note, .reply { font-size: .72em; opacity: .9; line-height: 1.2; margin: 3px 0 -1px; } /* sits snug above the message it belongs to */
 .reply { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .reply-user { font-weight: 700; }
 
