@@ -18,7 +18,7 @@ body {
 /* Events that must stay on screen sit here, above the chat, until their time is up. */
 #pins {
   position: absolute; top: 0; left: 0; right: 0; z-index: 2;
-  display: flex; flex-direction: column; gap: 6px;
+  display: flex; flex-direction: column; gap: 4px;
   padding: 4px 4px 0;
 }
 #pins:empty { padding: 0; }
@@ -31,17 +31,17 @@ body {
 #chat {
   position: absolute; inset: 0;
   display: flex; flex-direction: column; justify-content: flex-end;
-  padding: 4px; gap: 6px;
-  /* emotes hang 0.35em past their line (see .emote-stack margin); leave room so the last one isn't cut off */
-  padding-bottom: calc(2px + 0.35em);
+  padding: 4px; gap: 4px;
+  /* emotes hang 0.25em past their line (see .emote-stack margin); leave room so the last one isn't cut off */
+  padding-bottom: calc(2px + 0.25em);
 }
 
 .msg {
   background: var(--bg);
   border-left: 3px solid transparent;
   border-radius: 8px;
-  padding: 6px 10px;
-  line-height: 1.45;
+  padding: 4px 10px;
+  line-height: 1.25;
   overflow-wrap: anywhere;
   text-shadow: var(--text-outline);
   font-weight: 600;
@@ -126,7 +126,7 @@ body {
 /* emotes, with zero-width emotes stacked on the emote before them */
 .emote-stack {
   display: inline-grid; vertical-align: middle;
-  margin: calc(-0.35em * min(var(--emote-scale), 1)) 1px;
+  margin: calc(-0.25em * min(var(--emote-scale), 1)) 1px;
 }
 .emote-stack > .emote { grid-area: 1 / 1; justify-self: center; align-self: center; }
 /* Very wide emotes are capped at three times their height and scaled down to fit. */
@@ -137,13 +137,13 @@ body {
 .emoji { height: 1.2em; width: 1.2em; margin: 0 .05em; vertical-align: -0.25em; }
 /* Twitch cheermotes: animated gem + amount in the tier colour */
 .cheer { white-space: nowrap; }
-.cheer-img { height: var(--emote-h); width: auto; vertical-align: middle; margin: calc(-0.35em * min(var(--emote-scale), 1)) 1px; }
+.cheer-img { height: var(--emote-h); width: auto; vertical-align: middle; margin: calc(-0.25em * min(var(--emote-scale), 1)) 1px; }
 .cheer-bits { font-weight: 900; margin-left: 1px; }
 
 /* options */
 body.no-bg .msg:not(.sys):not(.hl) { background: transparent; border-left-color: transparent; }
-body.no-bg .msg { padding: 2px 4px; }
-body.no-bg #chat, body.no-bg #pins { gap: 4px; }
+body.no-bg .msg { padding: 1px 4px; }
+body.no-bg #chat, body.no-bg #pins { gap: 2px; }
 body.hide-twitch-icon .plat.twitch, body.hide-kick-icon .plat.kick { display: none; }
 body.hide-badges .badges { display: none; }
 
