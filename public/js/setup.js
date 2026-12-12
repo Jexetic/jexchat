@@ -1,5 +1,5 @@
 // Setup page: builds the overlay URL and drives the live preview.
-import { DEFAULTS, WALL_DEFAULTS } from "./config.js";
+import { DEFAULTS } from "./config.js";
 const $ = (id) => document.getElementById(id);
 
 const TEXT = ["twitch", "kick", "kickchatroom", "kickchannel", "kickuser", "ignore", "censorwords"];
@@ -41,23 +41,6 @@ function read() {
   return p;
 }
 
-// Emote wall: its own fields (w-…), plus the overlay settings it shares.
-const WALL_SHARED = ["twitch", "kick", "kickchatroom", "kickchannel", "kickuser", "ignore", "7tv", "personal", "bttv", "ffz", "modifiers", "system"];
-function readWall(p) {
-  const w = new URLSearchParams();
-  for (const k of WALL_SHARED) if (p.has(k)) w.set(k, p.get(k));
-  for (const [k, def] of Object.entries(WALL_DEFAULTS)) {
-    const e = $("w-" + k);
-    if (!e) continue;
-    const v = e.type === "checkbox" ? e.checked : e.tagName === "SELECT" ? e.value : parseFloat(e.value);
-    if (typeof v === "number" && !Number.isFinite(v)) continue;
-    if (v !== def) w.set(k, typeof v === "boolean" ? (v ? "1" : "0") : String(v));
-  }
-  return w;
-}
-let wallTimer = null;
-let lastWall = "";
-
 let previewTimer = null;
 let lastPreview = "";
 function update() {
@@ -65,18 +48,6 @@ function update() {
   const base = new URL("overlay.html", location.href).href;
   const hasChannel = p.has("twitch") || p.has("kick") || p.has("kickchatroom");
   $("url").value = hasChannel ? `${base}?${p.toString().replace(/%2C/gi, ",")}` : "";
-
-  const w = readWall(p);
-  if ($("wallurl")) {
-    $("wallurl").value = hasChannel ? `${new URL("emotewall", location.href).href}?${w.toString().replace(/%2C/gi, ",")}` : "";
-    const wl = new URLSearchParams({ demo: "1" });
-    for (const [k, v] of w) if (!WALL_SHARED.slice(0, 6).includes(k)) wl.set(k, v);
-    const wsrc = `emotewall.html?${wl}`;
-    if (wsrc !== lastWall) {
-      clearTimeout(wallTimer);
-      wallTimer = setTimeout(() => { $("wallpreview").src = wsrc; lastWall = wsrc; }, 300);
-    }
-  }
 
   const look = new URLSearchParams({ demo: "1" });
   for (const k of LOOK) if (p.has(k)) look.set(k, p.get(k));
@@ -92,12 +63,6 @@ function apply(saved) {
   for (const [k, def] of Object.entries(NUM)) if ($(k)) $(k).value = saved.get(k) ?? def;
   for (const [k, def] of Object.entries(SELECT)) if ($(k)) $(k).value = saved.get(k) ?? def;
   for (const [k, def] of Object.entries(BOOL)) if ($(k)) $(k).checked = saved.has(k) ? saved.get(k) === "1" : def;
-  for (const [k, def] of Object.entries(WALL_DEFAULTS)) {
-    const e = $("w-" + k);
-    if (!e) continue;
-    if (e.type === "checkbox") e.checked = saved.has(k) ? saved.get(k) === "1" : def;
-    else e.value = saved.get(k) ?? def;
-  }
 }
 
 // The form always starts from the defaults: nothing is remembered between visits.
@@ -129,13 +94,5 @@ $("copy").onclick = async () => {
   $("copy").textContent = "Copied";
   setTimeout(() => ($("copy").textContent = "Copy"), 1200);
 };
-for (const [btn, box] of [["wallcopy", "wallurl"]]) if ($(btn)) $(btn).onclick = async () => {
-  const v = $(box).value;
-  if (!v) return;
-  try { await navigator.clipboard.writeText(v); } catch { $(box).select(); document.execCommand("copy"); }
-  $(btn).textContent = "Copied";
-  setTimeout(() => ($(btn).textContent = "Copy"), 1200);
-};
-if ($("wallopen")) $("wallopen").onclick = () => $("wallurl").value && window.open($("wallurl").value, "_blank");
 $("open").onclick = () => $("url").value && window.open($("url").value, "_blank");
 update();

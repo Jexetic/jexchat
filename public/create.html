@@ -11,6 +11,7 @@
   <header>
     <h1>JexChat</h1>
     <p>One chat overlay for Twitch and Kick, with 7TV emotes, zero-width emotes, paints and badges. Fill in your channels, copy the URL, and add it to OBS as a Browser Source.</p>
+    <p class="hint">Want emotes floating across the screen instead? <a href="/create/emotewall">Make an emote wall</a>.</p>
   </header>
 
   <section class="card">
@@ -131,35 +132,6 @@
       <button id="loadbtn" class="secondary">Load</button>
     </div>
     <p class="hint">In OBS: <b>Sources → + → Browser</b>, paste the URL, and set a size such as 450 × 800. The background is transparent.</p>
-  </section>
-
-  <section class="card">
-    <h2>Emote wall <small>a second overlay: emotes from chat float across the screen</small></h2>
-    <p class="hint">Uses the channels and the 7TV, BTTV, FFZ and ignore settings above. Add it as its own Browser Source, full screen (1920 × 1080).</p>
-    <div class="grid three">
-      <label>Emote size (px) <input autocomplete="off" type="number" id="w-emotesize" value="72" min="16" max="400"></label>
-      <label>Seconds to cross <input autocomplete="off" type="number" id="w-speed" value="8" min="1" max="60"><small>lower = faster</small></label>
-      <label>Direction
-        <select autocomplete="off" id="w-direction">
-          <option value="up">Up</option>
-          <option value="down">Down</option>
-          <option value="left">Right to left</option>
-          <option value="right">Left to right</option>
-          <option value="random">Random</option>
-        </select>
-      </label>
-      <label>Emotes per message <input autocomplete="off" type="number" id="w-permsg" value="5" min="1" max="50"><small>the rest are skipped</small></label>
-      <label>Max on screen <input autocomplete="off" type="number" id="w-maxemotes" value="60" min="1" max="500"></label>
-    </div>
-    <div class="checks">
-      <label><input autocomplete="off" type="checkbox" id="w-sway" checked> Gentle sway</label>
-    </div>
-    <div class="urlbox wallurl">
-      <input autocomplete="off" type="text" id="wallurl" readonly placeholder="Enter a channel above">
-      <button id="wallcopy">Copy</button>
-      <button id="wallopen" class="secondary">Open</button>
-    </div>
-    <iframe id="wallpreview" title="Emote wall preview"></iframe>
   </section>
 
   <section class="card">

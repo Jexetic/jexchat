@@ -25,7 +25,7 @@ A single chat overlay for **Twitch** and **Kick**, built for OBS browser sources
 
 ## Emote wall
 
-`/emotewall` is a second overlay that uses the same Twitch and Kick connections, but shows only emotes: every emote sent in chat (7TV, BTTV, FFZ, Twitch and Kick, with zero-width emotes and modifiers) floats across the screen. Emotes from deleted messages, timeouts and bans are removed. Build its URL in the "Emote wall" box on `/create`, and add it to OBS as a full-screen Browser Source.
+`/emotewall` is a second overlay that uses the same Twitch and Kick connections, but shows only emotes: every emote sent in chat (7TV, BTTV, FFZ, Twitch and Kick, with zero-width emotes and modifiers) floats across the screen. Emotes from deleted messages, timeouts and bans are removed. Build its URL on its own setup page, `/create/emotewall`, and add it to OBS as a full-screen Browser Source.
 
 It reads `twitch`, `kick` (and the manual Kick ids), `ignore`, `system`, `7tv`, `personal`, `bttv`, `ffz`, `modifiers` and `demo` from the options below, plus its own:
 
