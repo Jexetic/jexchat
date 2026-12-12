@@ -133,6 +133,9 @@ body {
 .emote-stack { max-width: 100%; }
 .emote.capped { height: calc(var(--emote-h) * 3 / var(--ar)); }
 .emote.zw { pointer-events: none; }
+/* Zero-width emotes sit centred over the emote under them and don't widen it (like 7TV does). */
+.emote-stack { position: relative; }
+.emote-stack > .emote.zw { position: absolute; left: 50%; top: 50%; max-width: calc(var(--emote-h) * 3); }
 .emoji { height: 1.2em; width: 1.2em; margin: 0 .05em; vertical-align: -0.25em; }
 /* Twitch cheermotes: animated gem + amount in the tier colour */
 .cheer { white-space: nowrap; }
@@ -168,6 +171,7 @@ body.hide-badges .badges { display: none; }
 
 /* emote modifiers (BTTV w! h! v! c! l! r! p! s!, FFZ ffzW ffzX ffzY ffzSpin …) */
 .emote { transform: rotate(var(--rot, 0deg)) scale(var(--sx, 1), var(--sy, 1)); }
+.emote-stack > .emote.zw { transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) scale(var(--sx, 1), var(--sy, 1)); }
 .emote.fx-flipx { --sx: -1; }
 .emote.fx-flipy { --sy: -1; }
 .emote.fx-rotl { --rot: -90deg; }
