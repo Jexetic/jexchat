@@ -60,7 +60,7 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `emotescale` | 1 | Emote size relative to the text (2 = twice as big) |
 | `outline` | 1 | Text outline thickness in px (0 = none) |
 | `twitchicon`, `kickicon` | 0 | Twitch / Kick logo before names |
-| `replies` | 1 | Reply line (badges always show) |
+| `replies` | 1 | Reply line |
 | `7tv`, `personal`, `paints`, `7tvbadges` | 1 | 7TV features |
 | `bttv`, `ffz` | 1 | BTTV / FFZ emotes |
 | `modifiers` | 1 | BTTV and FFZ emote modifiers |

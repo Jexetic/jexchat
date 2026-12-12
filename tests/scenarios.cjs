@@ -170,7 +170,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Combo after a text message starts a new combo', r.combos >= 1, `combos=${r.combos}`);
   await pg.close();
 
-  // 8. Options: max, ignore, hidecmds, fade, gifs, pronouns(demo-less => no fetch), badges off, icons off
+  // 8. Options: max, ignore, hidecmds, fade, icon off; old badges/bg/shadow/smooth params are ignored
   pg = await open('max=5&ignore=nightbot,StreamElements&hidecmds=1&fade=1&badges=0&twitchicon=0&bg=1&shadow=1&smooth=1');
   r = await E(pg, async () => {
     for (let i = 0; i < 12; i++) T.msg(60 + i, 'u' + i, 'msg ' + i);
