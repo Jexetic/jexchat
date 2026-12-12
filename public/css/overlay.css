@@ -1,7 +1,11 @@
 :root {
   --font-size: 20px;
   --emote-scale: 1;
-  --emote-h: calc(var(--font-size) * 1.75 * var(--emote-scale));
+  --line-h: 1.6;
+  /* At emotescale 1 an emote (plus its 1px margin) fits the line exactly; bigger scales grow the line. */
+  --emote-h: calc((var(--font-size) * var(--line-h) - 2px) * var(--emote-scale));
+  /* centre emotes on the middle of the text (Lato), not on the lowercase x-height */
+  --emote-va: calc(0.4em - var(--emote-h) / 2);
   --bg: rgba(12, 12, 16, 0.6);
   --text: #f4f4f6;
   --twitch: #9146ff;
@@ -40,7 +44,7 @@ body {
   border-left: 3px solid transparent;
   border-radius: 8px;
   padding: 4px 10px;
-  line-height: 1.25;
+  line-height: var(--line-h);
   overflow-wrap: anywhere;
   text-shadow: var(--text-outline);
   font-weight: 600;
@@ -67,7 +71,7 @@ body {
 .msg.action .text { color: var(--name-color); font-style: italic; }
 
 /* highlights */
-.note, .reply { font-size: .72em; opacity: .9; margin-bottom: 2px; }
+.note, .reply { font-size: .72em; opacity: .9; line-height: 1.2; margin: 3px 0 -1px; } /* sits snug above the message it belongs to */
 .reply { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .reply-user { font-weight: 700; }
 
@@ -124,8 +128,8 @@ body {
 
 /* emotes, with zero-width emotes stacked on the emote before them */
 .emote-stack {
-  display: inline-grid; vertical-align: middle;
-  margin: 1px;
+  display: inline-grid; vertical-align: var(--emote-va);
+  margin: 1px .12em; /* a little room beside emotes, on top of the space character */
 }
 .emote-stack > .emote { grid-area: 1 / 1; justify-self: center; align-self: center; }
 /* Very wide emotes are capped at three times their height and scaled down to fit. */
@@ -136,13 +140,13 @@ body {
 .emoji { height: 1.2em; width: 1.2em; margin: 0 .05em; vertical-align: -0.25em; }
 /* Twitch cheermotes: animated gem + amount in the tier colour */
 .cheer { white-space: nowrap; }
-.cheer-img { height: var(--emote-h); width: auto; vertical-align: middle; margin: 1px; }
+.cheer-img { height: var(--emote-h); width: auto; vertical-align: var(--emote-va); margin: 1px .12em; }
 .cheer-bits { font-weight: 900; margin-left: 1px; }
 
 /* options */
 body.no-bg .msg:not(.sys):not(.hl) { background: transparent; border-left-color: transparent; }
-body.no-bg .msg { padding: 1px 4px; }
-body.no-bg #chat, body.no-bg #pins { gap: 2px; }
+body.no-bg .msg { padding: 0 4px; }
+body.no-bg #chat, body.no-bg #pins { gap: 0; }
 body.hide-twitch-icon .plat.twitch, body.hide-kick-icon .plat.kick { display: none; }
 body.hide-badges .badges { display: none; }
 

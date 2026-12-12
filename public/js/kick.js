@@ -54,11 +54,12 @@ export function kickFragments(content) {
   const re = /\[emote:(\d+):([^\]]*)\]/g;
   let last = 0, m;
   while ((m = re.exec(content))) {
-    if (m.index > last) out.push({ type: "text", text: content.slice(last, m.index) });
+    // Kick often sends emotes glued to words ("[emote:1:KEKW]test"); keep a space between them.
+    if (m.index > last) out.push({ type: "text", text: content.slice(last, m.index).replace(/(\S)$/, "$1 ").replace(/^(\S)/, last ? " $1" : "$1") });
     out.push({ type: "emote", provider: "kick", name: m[2], src: `https://files.kick.com/emotes/${m[1]}/fullsize` });
     last = re.lastIndex;
   }
-  if (last < content.length) out.push({ type: "text", text: content.slice(last) });
+  if (last < content.length) out.push({ type: "text", text: content.slice(last).replace(/^(\S)/, last ? " $1" : "$1") });
   return out;
 }
 
