@@ -109,6 +109,18 @@ body {
   background-repeat: no-repeat;
   text-shadow: none;
 }
+/* subgradient=1: a slow shimmer from the sub's own colour to a lighter shade. 7TV paints win. */
+.subgrad .name:not(.painted) {
+  color: transparent;
+  -webkit-background-clip: text;
+  background-clip: text;
+  background-image: linear-gradient(90deg, var(--name-color), var(--name-color2), var(--name-color));
+  background-size: 200% 100%;
+  text-shadow: none;
+  filter: var(--outline-filter);
+  animation: subgrad 6s linear infinite;
+}
+@keyframes subgrad { to { background-position: -200% 0; } }
 .sep { color: var(--name-color, #fff); }
 
 /* emotes, with zero-width emotes stacked on the emote before them */

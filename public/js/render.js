@@ -38,6 +38,10 @@ if (config.animIn !== "none") document.body.classList.add("in-" + config.animIn)
   const d = r + 1;
   if (config.shadow) ring.push(`${d}px ${d}px ${d + 1}px rgba(0,0,0,.85)`);
   document.documentElement.style.setProperty("--text-outline", ring.length ? ring.join(", ") : "none");
+  // Gradient names are clipped backgrounds, which text-shadow would cover; they get the outline as filters.
+  const f = r > 0 ? [[r, 0], [-r, 0], [0, r], [0, -r]].map(([x, y]) => `drop-shadow(${x}px ${y}px 0 #000)`) : [];
+  if (config.shadow) f.push(`drop-shadow(${d}px ${d}px ${d / 2 + 0.5}px rgba(0,0,0,.85))`);
+  document.documentElement.style.setProperty("--outline-filter", f.length ? f.join(" ") : "none");
 
 }
 
@@ -81,6 +85,22 @@ function readable(hex) {
     r += (255 - r) * f; g += (255 - g) * f; b += (255 - b) * f;
   }
   return `rgb(${r | 0},${g | 0},${b | 0})`;
+}
+
+// Sets a row's name colour, and for subs (subgradient=1) a lighter second shade for the moving gradient.
+function setNameColor(row, color, fallbackName, sub) {
+  const c = readable(color) || fallbackColor(fallbackName);
+  row.style.setProperty("--name-color", c);
+  if (!config.subGradient || !sub) return;
+  const m = /rgb\((\d+),(\d+),(\d+)\)/.exec(c) || /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c);
+  if (!m) return;
+  const rgb = m.slice(1, 4).map((v) => (c.startsWith("rgb") ? +v : parseInt(v, 16)));
+  // Bright colours get a darker partner instead, so the gradient still shows.
+  const lum = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  const light = lum < 190;
+  const c2 = rgb.map((v) => Math.round(light ? v + (255 - v) * 0.55 : v * 0.6));
+  row.style.setProperty("--name-color2", `rgb(${c2.join(",")})`);
+  row.classList.add("subgrad");
 }
 
 // Emote modifier effects. Static ones go on the image; moving ones go on the
@@ -418,7 +438,7 @@ export function addMessage(m) {
   row.dataset.id = m.id || "";
   row.dataset.user = m.userKey || "";
   row._sig = spam;
-  row.style.setProperty("--name-color", readable(m.color) || fallbackColor(m.user));
+  setNameColor(row, m.color, m.user, m.sub);
 
   if (m.note) row.append(el("div", "note", m.note));
   if (m.reply && config.replies) {
@@ -528,7 +548,7 @@ export function addSystem(n) {
   const row = el("div", `msg sys ${n.platform} kind-${n.kind || "notice"}`);
   row.dataset.id = n.id || "";
   row.dataset.user = n.userKey || "";
-  row.style.setProperty("--name-color", readable(n.color) || fallbackColor(n.user || n.text));
+  setNameColor(row, n.color, n.user || n.text, n.sub);
 
   const top = el("div", "sys-text");
   top.append(platIcon(n.platform));

@@ -66,6 +66,7 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `animspeed` | 600 | New message animation length in ms. Messages hidden by `fade` always fade out over 600ms. Deleted, banned and cleared messages always vanish at once |
 | `smooth` | 0 | Older messages glide up when a new one arrives |
 | `combobump` | 1 | Combo counter pops when it goes up |
+| `subgradient` | 0 | Subscribers' names shimmer in a slow gradient of their own colour (7TV paints take priority) |
 | `twemoji` | 1 | Draw emoji as [Twemoji](https://github.com/jdecked/twemoji) images instead of the system emoji font |
 | `pronouns` | 0 | Show Twitch users' pronouns from [pronouns.alejo.io](https://pr.alejo.io/) |
 | `hidecmds` | 0 | Hide messages starting with `!` |

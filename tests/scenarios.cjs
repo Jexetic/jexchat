@@ -607,7 +607,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   await op.goto(flips.url.replace(/^https?:\/\/[^/]+/, BASE).replace('?', '?demo=0&'));
   r = await op.evaluate(async (want) => {
     const { config } = await import('/js/config.js');
-    const map = { emotescale: 'emoteScale', pintime: 'pinTime', gifheight: 'gifHeight', twitchicon: 'twitchIcon', kickicon: 'kickIcon', bg: 'background', hidecmds: 'hideCommands', hidelinks: 'hideLinks', '7tv': 'sevenTV', '7tvbadges': 'stvBadges', extbadges: 'extBadges', shared: 'sharedChat', animin: 'animIn', animspeed: 'animSpeed', combobump: 'comboBump' };
+    const map = { emotescale: 'emoteScale', pintime: 'pinTime', gifheight: 'gifHeight', twitchicon: 'twitchIcon', kickicon: 'kickIcon', bg: 'background', hidecmds: 'hideCommands', hidelinks: 'hideLinks', '7tv': 'sevenTV', '7tvbadges': 'stvBadges', extbadges: 'extBadges', shared: 'sharedChat', animin: 'animIn', animspeed: 'animSpeed', combobump: 'comboBump', subgradient: 'subGradient' };
     const bad = [];
     for (const [k, v] of Object.entries(want)) { const got = config[map[k] || k]; if (got !== v) bad.push(`${k}: overlay ${got} vs page ${v}`); }
     return bad;
@@ -645,6 +645,24 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     r.texts.some((t) => t.includes("joey gifted 5 subs! They've gifted 15 in the channel.")) && r.texts.some((t) => t.includes('kev gifted 1 sub!') && !t.includes("They've")), JSON.stringify(r.texts));
   ok('Kick shared resubs show as resub events, typed message kept',
     r.plain === 0 && r.texts.some((t) => t.includes('LaNebulaa resubscribed for 36 months!') && !t.includes('🎉')) && r.texts.some((t) => t.includes('snow resubscribed for 9 months!') && t.includes('Josh deserves gold stars')), JSON.stringify(r));
+  await pg.close();
+
+  // Sub name gradient (subgradient=1): subs only, both platforms, off by default.
+  pg = await open('demo=0&subgradient=1');
+  r = await E(pg, () => {
+    T.msg(1, 'plain', 'hi');
+    T.feed('@badges=subscriber/6;color=#1E90FF;display-name=subby;emotes=;id=sg1;room-id=1;user-id=2 :subby!x@x PRIVMSG #chan :hello');
+    T.kmsg(3, 'ksub', 'yo', { badges: [{ type: 'subscriber', text: 'Sub', count: 2 }] });
+    const rows = T.rows();
+    const info = (row) => { const n = row.querySelector('.name'); const cs = getComputedStyle(n); return { cls: row.classList.contains('subgrad'), anim: cs.animationName, c2: row.style.getPropertyValue('--name-color2'), filter: cs.filter }; };
+    return rows.map(info);
+  });
+  ok('Sub gradient: subs shimmer, non-subs do not',
+    !r[0].cls && r[0].anim === 'none' && r[1].cls && r[1].anim === 'subgrad' && r[1].c2 && r[1].filter.includes('drop-shadow') && r[2].cls && r[2].anim === 'subgrad', JSON.stringify(r));
+  await pg.close();
+  pg = await open('demo=0');
+  r = await E(pg, () => { T.feed('@badges=subscriber/6;color=#1E90FF;display-name=subby;emotes=;id=sg2;room-id=1;user-id=2 :subby!x@x PRIVMSG #chan :hello'); return T.rows().pop().classList.contains('subgrad'); });
+  ok('Sub gradient is off by default', r === false);
   await pg.close();
 
   // Twemoji: emoji become images with Twemoji's file names; text-style symbols stay text.
