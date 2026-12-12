@@ -145,8 +145,8 @@ body {
 
 /* options */
 body.no-bg .msg:not(.sys):not(.hl) { background: transparent; border-left-color: transparent; }
-body.no-bg .msg { padding: 1px 4px; }
-body.no-bg #chat, body.no-bg #pins { gap: 2px; }
+body.no-bg .msg { padding: 0 4px; }
+body.no-bg #chat, body.no-bg #pins { gap: 0; }
 body.hide-twitch-icon .plat.twitch, body.hide-kick-icon .plat.kick { display: none; }
 body.hide-badges .badges { display: none; }
 
