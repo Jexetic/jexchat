@@ -171,25 +171,27 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   await pg.close();
 
   // 8. Options: max, ignore, hidecmds, fade, gifs, pronouns(demo-less => no fetch), badges off, icons off
-  pg = await open('max=5&ignore=nightbot,StreamElements&hidecmds=1&fade=1&badges=0&twitchicon=0');
+  pg = await open('max=5&ignore=nightbot,StreamElements&hidecmds=1&fade=1&badges=0&twitchicon=0&bg=1&shadow=1&smooth=1');
   r = await E(pg, async () => {
     for (let i = 0; i < 12; i++) T.msg(60 + i, 'u' + i, 'msg ' + i);
     const capped = document.querySelectorAll('#chat > .msg').length;
     T.msg(80, 'Nightbot', 'bot spam'); T.msg(81, 'streamelements', 'se spam'); T.msg(82, 'viewer', '!command');
     const t = T.texts().join('|');
     const icon = getComputedStyle(document.querySelector('.msg.twitch .plat') || document.body).display;
-    const badges = getComputedStyle(document.querySelector('.badges') || document.body).display;
+    const badges = document.body.classList.contains('hide-badges') ? 'none' : 'shown';
+    const box = getComputedStyle(document.querySelector('#chat > .msg')).backgroundColor;
     await T.wait(1200);
     const fading = [...document.querySelectorAll('#chat > .msg.out.expire')].map((r) => getComputedStyle(r).animationName);
     await T.wait(800);
-    return { fading, capped, ignored: !t.includes('spam'), cmd: !t.includes('!command'), faded: document.querySelectorAll('#chat > .msg').length, icon, badges };
+    return { fading, capped, ignored: !t.includes('spam'), cmd: !t.includes('!command'), faded: document.querySelectorAll('#chat > .msg').length, icon, badges, box };
   });
   ok('max=5 keeps at most 5 rows', r.capped <= 5, `rows=${r.capped}`);
   ok('Ignore list (case-insensitive)', r.ignored);
   ok('Hide !commands', r.cmd);
   ok('fade=1 hides messages after 1s', r.faded === 0, `rows left=${r.faded}`);
   ok('Expired messages fade out even with animations off', r.fading.length > 0 && r.fading.every((a) => a === 'out-fade'), JSON.stringify(r.fading));
-  ok('Badges and Twitch logo can be hidden', r.icon === 'none' && r.badges === 'none', `${r.icon}/${r.badges}`);
+  ok('Twitch logo can be hidden; badges always show (old badges=0 ignored)', r.icon === 'none' && r.badges !== 'none', `${r.icon}/${r.badges}`);
+  ok('Old bg=1 in the URL draws no box', r.box === 'rgba(0, 0, 0, 0)', r.box);
   await pg.close();
 
   // 8b. Link and swear filters
@@ -293,7 +295,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     return { enter, chatAnims, after, goneAtOnce };
   });
   ok('Slide-in plays then clears', r.enter === 'in-slideleft' && !r.after, JSON.stringify(r));
-  ok('Smooth scroll animates the list', r.chatAnims >= 1);
+  ok('Old smooth=1 in the URL does nothing', r.chatAnims === 0);
   ok('Deleted messages vanish at once, even with an old animout in the URL', r.goneAtOnce);
   pg2 = await open('demo=0&fade=1&animspeed=2000');
   r = await E(pg2, async () => {
@@ -541,19 +543,6 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Very wide emotes shrink to 3:1-emote width, keeping their shape, with no empty space', r.w >= 89 && r.w <= 91 && r.h >= 9 && r.h <= 10, JSON.stringify(r));
   await pg.close();
 
-  // 14h. Smooth scroll: older messages slide all the way out before they're cut off
-  pg = await open('twitch=x&smooth=1&animspeed=2000&max=40', { width: 300, height: 300 });
-  r = await E(pg, async () => {
-    for (let i = 0; i < 20; i++) T.msg(600 + i, 'f' + i, 'filler line ' + i);
-    await T.wait(2200);
-    T.msg(700, 'tall', 'a much longer message that wraps over several lines so the list has to move up quite a long way when it arrives in the chat');
-    await T.wait(300); // mid-animation
-    const hit = [6, 9].map((y) => document.elementFromPoint(150, y)).find((h) => h?.closest('.msg')); // two points, so a 2px gap between messages can't fool it
-    return { topIsMessage: !!hit?.closest('.msg') };
-  });
-  ok('Smooth scroll keeps old lines visible until they leave the top', r.topIsMessage, JSON.stringify(r));
-  await pg.close();
-
   // 15. Generator round trip
   pg = await browser.newPage();
   pg.on('pageerror', (e) => errors.push('setup: ' + e.message));
@@ -601,7 +590,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     }
     return { bad, checked: checked.length, total: Object.keys(DEFAULTS).length };
   });
-  ok('Generator starts with exactly the overlay defaults', r.bad.length === 0 && r.checked >= 36, JSON.stringify(r));
+  ok('Generator starts with exactly the overlay defaults', r.bad.length === 0 && r.checked >= 35, JSON.stringify(r));
   // Flip every checkbox, change every number, and check the overlay reads them all back.
   const flips = await pg.evaluate(async () => {
     const { DEFAULTS } = await import('/js/config.js');
@@ -622,7 +611,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   await op.goto(flips.url.replace(/^https?:\/\/[^/]+/, BASE).replace('?', '?demo=0&'));
   r = await op.evaluate(async (want) => {
     const { config } = await import('/js/config.js');
-    const map = { emotescale: 'emoteScale', pintime: 'pinTime', gifheight: 'gifHeight', twitchicon: 'twitchIcon', kickicon: 'kickIcon', bg: 'background', hidecmds: 'hideCommands', hidelinks: 'hideLinks', '7tv': 'sevenTV', '7tvbadges': 'stvBadges', extbadges: 'extBadges', shared: 'sharedChat', animin: 'animIn', animspeed: 'animSpeed', combobump: 'comboBump', subgradient: 'subGradient', vipgradient: 'vipGradient', modgradient: 'modGradient' };
+    const map = { emotescale: 'emoteScale', pintime: 'pinTime', gifheight: 'gifHeight', twitchicon: 'twitchIcon', kickicon: 'kickIcon', hidecmds: 'hideCommands', hidelinks: 'hideLinks', '7tv': 'sevenTV', '7tvbadges': 'stvBadges', extbadges: 'extBadges', shared: 'sharedChat', animin: 'animIn', animspeed: 'animSpeed', combobump: 'comboBump', subgradient: 'subGradient', vipgradient: 'vipGradient', modgradient: 'modGradient' };
     const bad = [];
     for (const [k, v] of Object.entries(want)) { const got = config[map[k] || k]; if (got !== v) bad.push(`${k}: overlay ${got} vs page ${v}`); }
     return bad;
@@ -678,6 +667,14 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   pg = await open('demo=0');
   r = await E(pg, () => { T.feed('@badges=subscriber/6;color=#1E90FF;display-name=subby;emotes=;id=sg2;room-id=1;user-id=2 :subby!x@x PRIVMSG #chan :hello'); return T.rows().pop().classList.contains('subgrad'); });
   ok('Sub gradient is off by default', r === false);
+  await pg.close();
+  pg = await open('demo=0&subgradient=1');
+  r = await E(pg, async () => {
+    const L = (id) => T.feed(`@badges=subscriber/6;color=#1E90FF;display-name=s${id};emotes=;id=sy${id};room-id=1;user-id=${id} :s${id}!x@x PRIVMSG #chan :hi`);
+    L(1); await T.wait(700); L(2); await T.wait(1300); L(3);
+    return T.rows().map((row) => row.querySelector('.name').getAnimations()[0]?.currentTime).map((t) => Math.round(t % 4000));
+  });
+  ok('Name shimmers run in sync', r.length === 3 && Math.max(...r) - Math.min(...r) <= 20, JSON.stringify(r));
   await pg.close();
   pg = await open('demo=0&vipgradient=1&modgradient=1');
   r = await E(pg, () => {

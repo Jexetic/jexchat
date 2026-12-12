@@ -17,12 +17,10 @@ document.documentElement.style.setProperty("--emote-scale", String(config.emoteS
 document.documentElement.style.setProperty("--gif-h", config.gifHeight + "px");
 document.body.classList.toggle("hide-twitch-icon", !config.twitchIcon);
 document.body.classList.toggle("hide-kick-icon", !config.kickIcon);
-document.body.classList.toggle("hide-badges", !config.badges);
-document.body.classList.toggle("no-bg", !config.background);
 document.documentElement.style.setProperty("--anim-ms", config.animSpeed + "ms");
 if (config.animIn !== "none") document.body.classList.add("in-" + config.animIn);
 
-// Thick outline: text-shadows in a ring around the glyphs, plus a drop shadow.
+// Thick outline: text-shadows in a ring around the glyphs.
 {
   const r = Math.max(0, config.outline);
   const ring = [];
@@ -33,12 +31,9 @@ if (config.animIn !== "none") document.body.classList.add("in-" + config.animIn)
       ring.push(`${(Math.cos(a) * r).toFixed(2)}px ${(Math.sin(a) * r).toFixed(2)}px 0 #000`);
     }
   }
-  const d = r + 1;
-  if (config.shadow) ring.push(`${d}px ${d}px ${d + 1}px rgba(0,0,0,.85)`);
   document.documentElement.style.setProperty("--text-outline", ring.length ? ring.join(", ") : "none");
   // Gradient names are clipped backgrounds, which text-shadow would cover; they get the outline as filters.
   const f = r > 0 ? [[r, 0], [-r, 0], [0, r], [0, -r]].map(([x, y]) => `drop-shadow(${x}px ${y}px 0 #000)`) : [];
-  if (config.shadow) f.push(`drop-shadow(${d}px ${d}px ${d / 2 + 0.5}px rgba(0,0,0,.85))`);
   document.documentElement.style.setProperty("--outline-filter", f.length ? f.join(" ") : "none");
 
 }
@@ -324,7 +319,7 @@ export function refreshUser(key) {
 // ---------- rows ----------
 const deletedIds = new Set(); // deletions that arrive before their message renders
 
-// Adds a row at the bottom, with the entry and smooth-scroll animations if they're on.
+// Adds a row at the bottom, with the entry animation if it's on.
 function insertRow(row) {
   if (config.pinTime > 0 && (row.classList.contains("sys") || row.classList.contains("hl"))) {
     row.dataset.pinUntil = String(Date.now() + config.pinTime * 1000);
@@ -334,14 +329,15 @@ function insertRow(row) {
     row.addEventListener("animationend", () => row.classList.remove("enter"), { once: true });
   }
   chat.append(row);
-  if (config.smooth && chat.animate) {
-    const gap = parseFloat(getComputedStyle(chat).rowGap) || 0;
-    const h = row.getBoundingClientRect().height + gap;
-    chat.animate(
-      [{ transform: `translateY(${h}px)` }, { transform: "translateY(0)" }],
-      { duration: config.animSpeed, easing: "ease-out", composite: "add" },
-    );
-  }
+  syncShimmer(row);
+}
+
+// Name shimmers all run on one clock: each shimmer's animation is pinned to the
+// page's start time, so every name's bands and glint move together. (A CSS
+// animation otherwise starts when its row appears, and moving a row restarts it.)
+function syncShimmer(row) {
+  if (!row.classList.contains("subgrad")) return;
+  for (const n of row.querySelectorAll(".name")) for (const a of n.getAnimations()) a.startTime = 0;
 }
 
 const pinned = (row) => Number(row.dataset.pinUntil || 0) > Date.now();
@@ -379,6 +375,7 @@ function checkPins() {
     if (pinned(row) && !row.classList.contains("out")) {
       row.classList.remove("enter");
       pins.append(row);
+      syncShimmer(row);
     }
   }
   const live = [...pins.children].filter((r) => !r.classList.contains("out"));

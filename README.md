@@ -59,10 +59,8 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `fade` | 30 | Seconds before a message fades out (0 = never). Always fades, even with animations off |
 | `emotescale` | 1 | Emote size relative to the text (2 = twice as big) |
 | `outline` | 1 | Text outline thickness in px (0 = none) |
-| `shadow` | 0 | Drop shadow under text |
-| `bg` | 0 | Box behind each message |
 | `twitchicon`, `kickicon` | 0 | Twitch / Kick logo before names |
-| `badges`, `replies` | 1 | Badges, reply line |
+| `replies` | 1 | Reply line (badges always show) |
 | `7tv`, `personal`, `paints`, `7tvbadges` | 1 | 7TV features |
 | `bttv`, `ffz` | 1 | BTTV / FFZ emotes |
 | `modifiers` | 1 | BTTV and FFZ emote modifiers |
@@ -79,7 +77,6 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `gifheight` | 140 | Max GIF height in px |
 | `animin` | none | New message animation: `none`, `fade`, `slideup`, `slideleft`, `slideright`, `pop` |
 | `animspeed` | 600 | New message animation length in ms. Messages hidden by `fade` always fade out over 600ms. Deleted, banned and cleared messages always vanish at once |
-| `smooth` | 0 | Older messages glide up when a new one arrives |
 | `combobump` | 1 | Combo counter pops when it goes up |
 | `subgradient` | 0 | Subscribers' names shimmer in a slow gradient of their own colour (7TV paints take priority) |
 | `vipgradient`, `modgradient` | 0 | The same shimmer for VIPs and mods |
