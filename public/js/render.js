@@ -87,6 +87,23 @@ function readable(hex) {
   return `rgb(${r | 0},${g | 0},${b | 0})`;
 }
 
+// The second gradient colour: the same colour turned 55° round the colour wheel and shifted in
+// lightness, so the shimmer is clearly visible. Greys and white (no hue to turn) get a darker or
+// lighter grey instead; very bright colours are darkened so the shimmer still shows.
+function subPartner([r, g, b]) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+  let h = 0, s = 0;
+  if (d) {
+    s = d / (1 - Math.abs(2 * l - 1));
+    h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h *= 60;
+  }
+  if (s < 0.15) return `hsl(${Math.round(h)},${Math.round(s * 100)}%,${Math.round((l > 0.6 ? l - 0.4 : l + 0.3) * 100)}%)`;
+  const l2 = Math.min(0.78, Math.max(0.5, l > 0.68 ? l - 0.22 : l + 0.15));
+  return `hsl(${Math.round(h + 55) % 360},${Math.round(Math.min(1, s + 0.15) * 100)}%,${Math.round(l2 * 100)}%)`;
+}
+
 // Sets a row's name colour, and for subs (subgradient=1) a lighter second shade for the moving gradient.
 function setNameColor(row, color, fallbackName, sub) {
   const c = readable(color) || fallbackColor(fallbackName);
@@ -95,11 +112,7 @@ function setNameColor(row, color, fallbackName, sub) {
   const m = /rgb\((\d+),(\d+),(\d+)\)/.exec(c) || /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c);
   if (!m) return;
   const rgb = m.slice(1, 4).map((v) => (c.startsWith("rgb") ? +v : parseInt(v, 16)));
-  // Bright colours get a darker partner instead, so the gradient still shows.
-  const lum = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
-  const light = lum < 190;
-  const c2 = rgb.map((v) => Math.round(light ? v + (255 - v) * 0.55 : v * 0.6));
-  row.style.setProperty("--name-color2", `rgb(${c2.join(",")})`);
+  row.style.setProperty("--name-color2", subPartner(rgb));
   row.classList.add("subgrad");
 }
 

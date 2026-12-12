@@ -118,7 +118,7 @@ body {
   background-size: 200% 100%;
   text-shadow: none;
   filter: var(--outline-filter);
-  animation: subgrad 6s linear infinite;
+  animation: subgrad 4s linear infinite;
 }
 @keyframes subgrad { to { background-position: -200% 0; } }
 .sep { color: var(--name-color, #fff); }
