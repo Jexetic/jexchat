@@ -32,8 +32,7 @@ body {
   position: absolute; inset: 0;
   display: flex; flex-direction: column; justify-content: flex-end;
   padding: 4px; gap: 4px;
-  /* emotes hang 0.25em past their line (see .emote-stack margin); leave room so the last one isn't cut off */
-  padding-bottom: calc(2px + 0.25em);
+  padding-bottom: 4px;
 }
 
 .msg {
@@ -126,7 +125,7 @@ body {
 /* emotes, with zero-width emotes stacked on the emote before them */
 .emote-stack {
   display: inline-grid; vertical-align: middle;
-  margin: calc(-0.25em * min(var(--emote-scale), 1)) 1px;
+  margin: 1px;
 }
 .emote-stack > .emote { grid-area: 1 / 1; justify-self: center; align-self: center; }
 /* Very wide emotes are capped at three times their height and scaled down to fit. */
@@ -137,7 +136,7 @@ body {
 .emoji { height: 1.2em; width: 1.2em; margin: 0 .05em; vertical-align: -0.25em; }
 /* Twitch cheermotes: animated gem + amount in the tier colour */
 .cheer { white-space: nowrap; }
-.cheer-img { height: var(--emote-h); width: auto; vertical-align: middle; margin: calc(-0.25em * min(var(--emote-scale), 1)) 1px; }
+.cheer-img { height: var(--emote-h); width: auto; vertical-align: middle; margin: 1px; }
 .cheer-bits { font-weight: 900; margin-left: 1px; }
 
 /* options */
