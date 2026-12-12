@@ -4,7 +4,7 @@
   --line-h: 1.6;
   /* At emotescale 1 an emote (plus its 1px margin) fits the line exactly; bigger scales grow the line. */
   --emote-h: calc((var(--font-size) * var(--line-h) - 2px) * var(--emote-scale));
-  /* centre emotes on the middle of the text (Lato), not on the lowercase x-height */
+  /* centre emotes on the middle of the text (Roboto), not on the lowercase x-height */
   --emote-va: calc(0.4em - var(--emote-h) / 2);
   --bg: rgba(12, 12, 16, 0.6);
   --text: #f4f4f6;
@@ -14,7 +14,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
 body {
-  font-family: "Lato", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-family: "Roboto", "Segoe UI", system-ui, -apple-system, sans-serif;
   font-size: var(--font-size);
   color: var(--text);
 }
@@ -47,7 +47,7 @@ body {
   line-height: var(--line-h);
   overflow-wrap: anywhere;
   text-shadow: var(--text-outline);
-  font-weight: 600;
+  font-weight: 500;
 }
 .msg.twitch { border-left-color: var(--twitch); }
 .msg.kick { border-left-color: var(--kick); }
@@ -73,10 +73,10 @@ body {
 /* highlights */
 .note, .reply { font-size: .72em; opacity: .9; line-height: 1.2; margin: 3px 0 -1px; } /* sits snug above the message it belongs to */
 .reply { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.reply-user { font-weight: 700; }
+.reply-user { font-weight: 600; }
 
 /* system messages */
-.sys-text { font-weight: 600; }
+.sys-text { font-weight: 500; }
 .sys-icon { margin-right: 6px; }
 .name-line { margin-top: 4px; }
 
@@ -92,7 +92,7 @@ body {
 .badge { filter: drop-shadow(1px 1px 1px rgba(0,0,0,.9)); height: 1em; vertical-align: -0.13em; margin-right: 4px; }
 .badge.pill {
   display: inline-block; height: auto; padding: 0 5px; border-radius: 4px; vertical-align: 0.08em;
-  font-size: .62em; font-weight: 700; text-transform: uppercase; letter-spacing: .03em;
+  font-size: .62em; font-weight: 600; text-transform: uppercase; letter-spacing: .03em;
   background: rgba(255, 255, 255, .18); line-height: 1.6em; text-shadow: none;
 }
 .badge.pill.broadcaster { background: #e91916; }
@@ -103,7 +103,7 @@ body {
 .badge.pill.verified { background: #1f69ff; }
 .badge.pill.sub_gifter { background: #2f8f83; }
 
-.name { font-weight: 700; color: var(--name-color, #fff); }
+.name { font-weight: 600; color: var(--name-color, #fff); }
 .name.painted {
   color: transparent;
   -webkit-background-clip: text;
@@ -141,7 +141,7 @@ body {
 /* Twitch cheermotes: animated gem + amount in the tier colour */
 .cheer { white-space: nowrap; }
 .cheer-img { height: var(--emote-h); width: auto; vertical-align: var(--emote-va); margin: 1px .12em; }
-.cheer-bits { font-weight: 900; margin-left: 1px; }
+.cheer-bits { font-weight: 800; margin-left: 1px; }
 
 /* options */
 body.no-bg .msg:not(.sys):not(.hl) { background: transparent; border-left-color: transparent; }
@@ -151,12 +151,12 @@ body.hide-twitch-icon .plat.twitch, body.hide-kick-icon .plat.kick { display: no
 body.hide-badges .badges { display: none; }
 
 /* connect / disconnect notices */
-.msg.notice { font-size: .8em; font-weight: 600; color: #c9cbd3; font-style: italic; }
+.msg.notice { font-size: .8em; font-weight: 500; color: #c9cbd3; font-style: italic; }
 .msg.notice.error { color: #ffb4b4; }
 
 /* emote combos */
 /* One line, always: the emote shrinks to fit, the count and label never wrap. */
-.msg.combo { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; font-weight: 900; min-width: 0; }
+.msg.combo { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; font-weight: 800; min-width: 0; }
 .combo-count, .combo-label { flex: none; white-space: nowrap; }
 .combo-emote { flex: 0 1 auto; min-width: 0; display: flex; }
 .combo-emote .emote-stack { margin: 0; max-width: 100%; }
@@ -233,7 +233,7 @@ body.hide-badges .badges { display: none; }
 /* Pronouns (pronouns.alejo.io) */
 .pronouns {
   display: inline-block; margin-right: .35em; padding: 0 .35em;
-  font-size: .72em; font-weight: 700; line-height: 1.5; vertical-align: .1em;
+  font-size: .72em; font-weight: 600; line-height: 1.5; vertical-align: .1em;
   color: #fff; border: 1px solid rgba(255,255,255,.55); border-radius: 4px;
   background: rgba(0,0,0,.45); text-shadow: none;
 }
