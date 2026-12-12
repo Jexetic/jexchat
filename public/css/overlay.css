@@ -129,7 +129,7 @@ body {
 /* emotes, with zero-width emotes stacked on the emote before them */
 .emote-stack {
   display: inline-grid; vertical-align: var(--emote-va);
-  margin: 1px 0;
+  margin: 1px .12em; /* a little room beside emotes, on top of the space character */
 }
 .emote-stack > .emote { grid-area: 1 / 1; justify-self: center; align-self: center; }
 /* Very wide emotes are capped at three times their height and scaled down to fit. */
@@ -140,7 +140,7 @@ body {
 .emoji { height: 1.2em; width: 1.2em; margin: 0 .05em; vertical-align: -0.25em; }
 /* Twitch cheermotes: animated gem + amount in the tier colour */
 .cheer { white-space: nowrap; }
-.cheer-img { height: var(--emote-h); width: auto; vertical-align: var(--emote-va); margin: 1px 0; }
+.cheer-img { height: var(--emote-h); width: auto; vertical-align: var(--emote-va); margin: 1px .12em; }
 .cheer-bits { font-weight: 900; margin-left: 1px; }
 
 /* options */
