@@ -17,12 +17,10 @@ document.documentElement.style.setProperty("--emote-scale", String(config.emoteS
 document.documentElement.style.setProperty("--gif-h", config.gifHeight + "px");
 document.body.classList.toggle("hide-twitch-icon", !config.twitchIcon);
 document.body.classList.toggle("hide-kick-icon", !config.kickIcon);
-document.body.classList.toggle("hide-badges", !config.badges);
-document.body.classList.toggle("no-bg", !config.background);
 document.documentElement.style.setProperty("--anim-ms", config.animSpeed + "ms");
 if (config.animIn !== "none") document.body.classList.add("in-" + config.animIn);
 
-// Thick outline: text-shadows in a ring around the glyphs, plus a drop shadow.
+// Thick outline: text-shadows in a ring around the glyphs.
 {
   const r = Math.max(0, config.outline);
   const ring = [];
@@ -33,12 +31,9 @@ if (config.animIn !== "none") document.body.classList.add("in-" + config.animIn)
       ring.push(`${(Math.cos(a) * r).toFixed(2)}px ${(Math.sin(a) * r).toFixed(2)}px 0 #000`);
     }
   }
-  const d = r + 1;
-  if (config.shadow) ring.push(`${d}px ${d}px ${d + 1}px rgba(0,0,0,.85)`);
   document.documentElement.style.setProperty("--text-outline", ring.length ? ring.join(", ") : "none");
   // Gradient names are clipped backgrounds, which text-shadow would cover; they get the outline as filters.
   const f = r > 0 ? [[r, 0], [-r, 0], [0, r], [0, -r]].map(([x, y]) => `drop-shadow(${x}px ${y}px 0 #000)`) : [];
-  if (config.shadow) f.push(`drop-shadow(${d}px ${d}px ${d / 2 + 0.5}px rgba(0,0,0,.85))`);
   document.documentElement.style.setProperty("--outline-filter", f.length ? f.join(" ") : "none");
 
 }
@@ -131,7 +126,7 @@ function readable(hex) {
 
 // The second gradient colour: the same colour turned 60° round the colour wheel and shifted in
 // lightness, so the shimmer is clearly visible. Greys and white (no hue to turn) get a darker or
-// lighter grey instead; very bright colours are darkened so the shimmer still shows.
+// lighter grey instead; colours that look bright get a much darker partner so the shimmer still shows.
 function subPartner([r, g, b]) {
   r /= 255; g /= 255; b /= 255;
   const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
@@ -141,8 +136,11 @@ function subPartner([r, g, b]) {
     h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
     h *= 60;
   }
-  if (s < 0.15) return `hsl(${Math.round(h)},${Math.round(s * 100)}%,${Math.round((l > 0.6 ? l - 0.45 : l + 0.35) * 100)}%)`;
-  const l2 = Math.min(0.82, Math.max(0.45, l > 0.66 ? l - 0.3 : l + 0.22));
+  // How bright the colour looks (yellow and green look far brighter than blue at the same HSL lightness).
+  const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  if (s < 0.15) return `hsl(${Math.round(h)},${Math.round(s * 100)}%,${Math.round((l > 0.6 ? l - 0.5 : l + 0.35) * 100)}%)`;
+  // Bright colours get a clearly darker partner; darker ones a lighter partner.
+  const l2 = luma > 0.55 ? 0.4 : Math.min(0.82, Math.max(0.45, l > 0.66 ? l - 0.3 : l + 0.22));
   return `hsl(${Math.round(h + 60) % 360},${Math.round(Math.min(1, s + 0.15) * 100)}%,${Math.round(l2 * 100)}%)`;
 }
 
@@ -324,7 +322,7 @@ export function refreshUser(key) {
 // ---------- rows ----------
 const deletedIds = new Set(); // deletions that arrive before their message renders
 
-// Adds a row at the bottom, with the entry and smooth-scroll animations if they're on.
+// Adds a row at the bottom, with the entry animation if it's on.
 function insertRow(row) {
   if (config.pinTime > 0 && (row.classList.contains("sys") || row.classList.contains("hl"))) {
     row.dataset.pinUntil = String(Date.now() + config.pinTime * 1000);
@@ -334,14 +332,15 @@ function insertRow(row) {
     row.addEventListener("animationend", () => row.classList.remove("enter"), { once: true });
   }
   chat.append(row);
-  if (config.smooth && chat.animate) {
-    const gap = parseFloat(getComputedStyle(chat).rowGap) || 0;
-    const h = row.getBoundingClientRect().height + gap;
-    chat.animate(
-      [{ transform: `translateY(${h}px)` }, { transform: "translateY(0)" }],
-      { duration: config.animSpeed, easing: "ease-out", composite: "add" },
-    );
-  }
+  syncShimmer(row);
+}
+
+// Name shimmers all run on one clock: each shimmer's animation is pinned to the
+// page's start time, so every name's bands and glint move together. (A CSS
+// animation otherwise starts when its row appears, and moving a row restarts it.)
+function syncShimmer(row) {
+  if (!row.classList.contains("subgrad")) return;
+  for (const n of row.querySelectorAll(".name")) for (const a of n.getAnimations()) a.startTime = 0;
 }
 
 const pinned = (row) => Number(row.dataset.pinUntil || 0) > Date.now();
@@ -379,6 +378,7 @@ function checkPins() {
     if (pinned(row) && !row.classList.contains("out")) {
       row.classList.remove("enter");
       pins.append(row);
+      syncShimmer(row);
     }
   }
   const live = [...pins.children].filter((r) => !r.classList.contains("out"));

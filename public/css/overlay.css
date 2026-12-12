@@ -6,7 +6,6 @@
   --emote-h: calc((var(--font-size) * var(--line-h) - 2px) * var(--emote-scale));
   /* centre emotes on the middle of the text (Roboto), not on the lowercase x-height */
   --emote-va: calc(0.4em - var(--emote-h) / 2);
-  --bg: rgba(12, 12, 16, 0.6);
   --text: #f4f4f6;
   --twitch: #9146ff;
   --kick: #53fc18;
@@ -22,12 +21,11 @@ body {
 /* Events that must stay on screen sit here, above the chat, until their time is up. */
 #pins {
   position: absolute; top: 0; left: 0; right: 0; z-index: 2;
-  display: flex; flex-direction: column; gap: 4px;
+  display: flex; flex-direction: column; gap: 0;
   padding: 4px 4px 0;
 }
 #pins:empty { padding: 0; }
-/* The box that clips the chat stays still; the list inside it moves (smooth
-   scroll), so messages scroll all the way out of view before they're cut off. */
+/* The box that clips the chat; older messages go under the pinned events. */
 #chatbox {
   position: absolute; inset: 0; top: var(--pins-h, 0px); z-index: 1;
   overflow-y: clip; /* older messages go under the pinned events, not over them */
@@ -35,22 +33,19 @@ body {
 #chat {
   position: absolute; inset: 0;
   display: flex; flex-direction: column; justify-content: flex-end;
-  padding: 4px; gap: 4px;
+  padding: 4px; gap: 0;
   padding-bottom: 4px;
 }
 
 .msg {
-  background: var(--bg);
   border-left: 3px solid transparent;
   border-radius: 8px;
-  padding: 4px 10px;
+  padding: 0 4px;
   line-height: var(--line-h);
   overflow-wrap: anywhere;
   text-shadow: var(--text-outline);
   font-weight: 500;
 }
-.msg.twitch { border-left-color: var(--twitch); }
-.msg.kick { border-left-color: var(--kick); }
 /* Animations (off unless chosen in the URL). */
 .msg.enter { animation-duration: var(--anim-ms, 600ms); animation-timing-function: ease-out; animation-fill-mode: both; }
 .in-fade .msg.enter { animation-name: in-fade; }
@@ -149,11 +144,7 @@ body {
 .cheer-bits { font-weight: 800; margin-left: 1px; }
 
 /* options */
-body.no-bg .msg:not(.sys):not(.hl) { background: transparent; border-left-color: transparent; }
-body.no-bg .msg { padding: 0 4px; }
-body.no-bg #chat, body.no-bg #pins { gap: 0; }
 body.hide-twitch-icon .plat.twitch, body.hide-kick-icon .plat.kick { display: none; }
-body.hide-badges .badges { display: none; }
 
 /* connect / disconnect notices */
 .msg.notice { font-size: .8em; font-weight: 500; color: #c9cbd3; font-style: italic; }
@@ -202,14 +193,12 @@ body.hide-badges .badges { display: none; }
 @keyframes fx-bounce { from { transform: translateY(0); } to { transform: translateY(-25%); } }
 
 /* Highlights: subs, gifts, raids, watch streaks, bits, announcements…
-   A solid dark card tinted with the event's colour, with an accent edge.
-   Shown with or without message boxes. */
+   A solid dark card tinted with the event's colour, with an accent edge. */
 .msg.sys, .msg.hl {
   --accent: 145, 70, 255;
   background: linear-gradient(90deg, rgba(var(--accent), .42), rgba(var(--accent), .2)), rgba(14, 14, 20, .9);
   border-left: 3px solid rgba(var(--accent), .95);
   border-radius: 6px;
-  padding: 4px 8px;
 }
 .msg.sys.kick { --accent: 83, 252, 24; }
 .msg.kind-subgift, .msg.kind-submysterygift, .msg.kind-communitypayforward, .msg.kind-standardpayforward { --accent: 255, 105, 180; }

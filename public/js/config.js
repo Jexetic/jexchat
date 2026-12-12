@@ -27,12 +27,12 @@ const list = (key) =>
 // these too, so the generator and the overlay can never disagree.
 export const DEFAULTS = {
   size: 20, emotescale: 1, max: 40, pintime: 10, fade: 30, gifheight: 140,
-  outline: 1, shadow: false, bg: false, twitchicon: false, kickicon: false, badges: true, replies: true,
+  outline: 1, twitchicon: false, kickicon: false, replies: true,
   system: true, shared: true, hidecmds: false, combo: true, dedupe: true, gifs: true, redeems: true,
   hidelinks: false, censor: false,
   "7tv": true, personal: true, paints: true, "7tvbadges": true,
   bttv: true, ffz: true, modifiers: true, extbadges: true,
-  animin: "none", animspeed: 600, smooth: false, combobump: true,
+  animin: "none", animspeed: 600, combobump: true,
   pronouns: false, subgradient: false, vipgradient: false, modgradient: false, twemoji: true, demo: false,
 };
 const D = DEFAULTS;
@@ -73,10 +73,7 @@ export const config = {
   fade: int("fade", D.fade),           // seconds before a message hides, 0 = never
   twitchIcon: bool("twitchicon", bool("icons", D.twitchicon)), // Twitch logo before names
   kickIcon: bool("kickicon", bool("icons", D.kickicon)),     // Kick logo before names
-  badges: bool("badges", D.badges),
-  background: bool("bg", D.bg),         // box behind each message
   outline: int("outline", D.outline),           // text outline thickness in px, 0 = none
-  shadow: bool("shadow", D.shadow),         // drop shadow under text
   hideCommands: bool("hidecmds", D.hidecmds),
   ignore: new Set(list("ignore")),
   system: bool("system", D.system),   // subs, gifts, raids, watch streaks…
@@ -105,7 +102,6 @@ export const config = {
   // Animations (only the combo pop is on by default).
   animIn: pick("animin", ["none", "fade", "slideup", "slideleft", "slideright", "pop"], D.animin),
   animSpeed: Math.min(3000, Math.max(50, int("animspeed", D.animspeed))), // ms
-  smooth: bool("smooth", D.smooth),        // older messages glide up instead of jumping
   comboBump: bool("combobump", D.combobump),  // combo counter pops when it goes up
   pronouns: bool("pronouns", D.pronouns),   // Twitch pronouns from pronouns.alejo.io
   demo: bool("demo", D.demo),

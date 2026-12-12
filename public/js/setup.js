@@ -8,12 +8,12 @@ const pickDefaults = (keys) => Object.fromEntries(keys.map((k) => [k, DEFAULTS[k
 const NUM = pickDefaults(["size", "emotescale", "outline", "max", "fade", "pintime", "gifheight", "animspeed"]);
 const SELECT = pickDefaults(["animin"]);
 const BOOL = pickDefaults([
-  "twitchicon", "kickicon", "badges", "bg", "shadow", "replies",
+  "twitchicon", "kickicon", "replies",
   "7tv", "personal", "paints", "7tvbadges", "bttv", "ffz", "modifiers", "extbadges",
   "system", "shared", "hidecmds", "combo", "dedupe", "gifs", "redeems", "hidelinks", "censor",
-  "smooth", "combobump", "pronouns", "twemoji", "subgradient", "vipgradient", "modgradient",
+  "combobump", "pronouns", "twemoji", "subgradient", "vipgradient", "modgradient",
 ]);
-const LOOK = ["size", "emotescale", "outline", "shadow", "bg", "twitchicon", "kickicon", "badges", "bg", "replies", "7tv", "personal", "paints", "7tvbadges", "bttv", "ffz", "modifiers", "extbadges", "system", "hidecmds", "combo", "dedupe", "gifs", "redeems", "hidelinks", "censor", "censorwords", "gifheight", "pintime", "fade", "animin", "animspeed", "smooth", "combobump", "pronouns", "twemoji", "subgradient", "vipgradient", "modgradient"];
+const LOOK = ["size", "emotescale", "outline", "twitchicon", "kickicon", "replies", "7tv", "personal", "paints", "7tvbadges", "bttv", "ffz", "modifiers", "extbadges", "system", "hidecmds", "combo", "dedupe", "gifs", "redeems", "hidelinks", "censor", "censorwords", "gifheight", "pintime", "fade", "animin", "animspeed", "combobump", "pronouns", "twemoji", "subgradient", "vipgradient", "modgradient"];
 
 const STORE = "jexchat-setup";
 
