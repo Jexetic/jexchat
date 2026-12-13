@@ -400,7 +400,7 @@ function scheduleFade(row) {
 
 // ---------- spam dedupe ----------
 // The same user sending the same message again (often with an invisible
-// character added to get past Twitch's duplicate check) pulses the row that's
+// character added to get past Twitch's duplicate check) hits the row that's
 // already on screen instead of adding another one.
 const INVISIBLE = /[\u{E0000}-\u{E007F}\u034F\u200B-\u200F\u2060-\u2064\uFEFF\u{1D173}-\u{1D17A}]/gu;
 function spamSig(m) {
@@ -419,11 +419,29 @@ function findDuplicate(m, sig) {
   if (!last || last.classList.contains("sys") || last.dataset.user !== key || last._sig !== sig) return null;
   return last;
 }
+// Each repeat lands as its own short "hit". Repeats that arrive while a hit is
+// still playing queue up (a few at most) so a burst reads as several hits, and
+// each hit in a streak lands a little harder.
+const HIT_QUEUE_MAX = 3;
 function pulseRow(row, id) {
   if (id) row.dataset.ids = ((row.dataset.ids || "") + " " + id).trim();
-  row.classList.remove("pulse");
+  row._streak = Math.min((row._streak || 0) + 1, 6);
+  if (row.classList.contains("hit")) { row._hits = Math.min((row._hits || 0) + 1, HIT_QUEUE_MAX); return; }
+  playHit(row);
+}
+function playHit(row) {
+  const line = row.querySelector(":scope > .line");
+  row.style.setProperty("--hit", String(1 + (row._streak - 1) * 0.12));
+  row.classList.remove("hit");
   void row.offsetWidth; // restart the animation
-  row.classList.add("pulse");
+  row.classList.add("hit");
+  if (!line || line._hitBound) return;
+  line._hitBound = true;
+  line.addEventListener("animationend", (e) => {
+    if (e.animationName !== "dup-hit") return;
+    row.classList.remove("hit");
+    if (row._hits > 0) { row._hits--; playHit(row); }
+  });
 }
 
 function platIcon(platform) {
