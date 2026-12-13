@@ -82,7 +82,7 @@ export const config = {
   censor: bool("censor", D.censor),       // replace swear words with ****
   censorWords: list("censorwords"),    // extra words to censor (whole words)
   redeems: bool("redeems", D.redeems),  // highlight channel point redemptions that come with text
-  dedupe: bool("dedupe", D.dedupe),   // a user repeating the same message pulses the existing row instead
+  dedupe: bool("dedupe", D.dedupe),   // a user repeating the same message hits the existing row instead
   combo: bool("combo", D.combo),     // collapse repeated emote-only messages into a counter
   gifs: bool("gifs", D.gifs),       // Twitch chat GIFs (Tier 2/3 subs)
   gifHeight: int("gifheight", D.gifheight), // max GIF height in px

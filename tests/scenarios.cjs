@@ -372,7 +372,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     const b = T.msg(70, 'spammer', 'buy followers now \u{E0000}');
     const c = T.msg(70, 'spammer', 'Buy  followers now');
     const one = T.rows().length === before && T.rows().filter((x) => x.textContent.toLowerCase().includes('buy followers')).length === 1;
-    const pulsed = T.rows().pop().classList.contains('pulse');
+    const pulsed = T.rows().pop().classList.contains('hit');
     T.feed(`@login=spammer;target-msg-id=${c} :tmi.twitch.tv CLEARMSG #chan :x`);
     T.msg(71, 'other', 'buy followers now');
     T.msg(70, 'spammer', 'something else');
@@ -381,7 +381,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     const gone = !T.rows().some((x) => x.dataset.user && x.textContent.includes('buy followers') && x.textContent.includes('spammer'));
     return { one, pulsed, others, gone };
   });
-  ok('Repeated message pulses instead of adding a row', r.one && r.pulsed, JSON.stringify(r));
+  ok('Repeated message hits instead of adding a row', r.one && r.pulsed, JSON.stringify(r));
   ok('Other users / other text still add rows', r.others, JSON.stringify(r));
   ok('Deleting a collapsed duplicate removes the row', r.gone, JSON.stringify(r));
   await pg.close();
@@ -402,6 +402,20 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     return T.rows().filter((x) => x.textContent.includes('hello again')).length;
   });
   ok('Repeat after the first copy expired gets a new line', r === 1, String(r));
+  await pg.close();
+  pg = await open('twitch=x');
+  r = await E(pg, async () => {
+    T.msg(95, 'burst', 'again and again');
+    const row = T.rows().pop();
+    let starts = 0;
+    row.addEventListener('animationstart', (e) => { if (e.animationName === 'dup-hit') starts++; });
+    T.msg(95, 'burst', 'again and again');
+    T.msg(95, 'burst', 'again and again');
+    T.msg(95, 'burst', 'again and again');
+    await T.wait(1200);
+    return { starts, rows: T.rows().length, hit: getComputedStyle(row).getPropertyValue('--hit') };
+  });
+  ok('A burst of repeats plays one hit per repeat', r.starts === 3 && r.rows === 1, JSON.stringify(r));
   await pg.close();
   pg = await open('twitch=x&dedupe=0');
   r = await E(pg, () => { T.msg(70, 'spammer', 'hi'); T.msg(70, 'spammer', 'hi'); return T.rows().length; });

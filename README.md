@@ -68,7 +68,7 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `system` | 1 | Subs, gifts, raids, watch streaks… |
 | `shared` | 1 | Show Twitch shared chat messages (chat only; partner channels' subs, raids and other events are never shown) |
 | `combo` | 1 | Collapse back-to-back emote-only messages from different people into a combo counter |
-| `dedupe` | 1 | When someone sends the same message twice in a row with nothing in between, pulse the existing line instead of adding another |
+| `dedupe` | 1 | When someone sends the same message twice in a row with nothing in between, the existing line takes a quick "hit" (one per repeat) instead of adding another |
 | `gifs` | 1 | Show Twitch chat GIFs |
 | `redeems` | 1 | Highlight channel point redemptions that come with text |
 | `hidelinks` | 0 | Replace links in messages with `[link]` |
