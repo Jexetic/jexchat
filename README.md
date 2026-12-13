@@ -72,7 +72,7 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `gifs` | 1 | Show Twitch chat GIFs |
 | `redeems` | 1 | Highlight channel point redemptions that come with text |
 | `hidelinks` | 0 | Replace links in messages with `[link]` |
-| `censor` | 0 | Replace swear words and slurs with asterisks |
+| `censor` | 0 | Replace swear words and slurs with asterisks (endings like -ing or -ed stay visible; slurs are hidden whole) |
 | `censorwords` | | Extra words to censor, comma separated (needs `censor=1`) |
 | `gifheight` | 140 | Max GIF height in px |
 | `animin` | none | New message animation: `none`, `fade`, `slideup`, `slideleft`, `slideright`, `pop` |

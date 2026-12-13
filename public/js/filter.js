@@ -1,4 +1,4 @@
-// Optional text filters: links -> [link], swear words -> asterisks.
+// Optional text filters: links -> [link], swear words -> asterisks (endings like -ing/-ed stay visible).
 import { config } from "./config.js";
 
 // URLs with a scheme or www., and bare domains with a common TLD (twitch.tv/x, discord.gg/abc).
@@ -16,6 +16,33 @@ const WORDS = ["ass", "asses", "arse", "cock", "cocks", "tits", "titties", "boob
 // Real words that start with a stem.
 const ALLOW = new Set(["dickens", "dickinson", "cumulative", "cumbersome", "cumin", "retardant", "retardation", "cucumber", "document", "spicy", "spice", "spices", "cocktail", "cocktails", "cockpit", "shitake", "shiitake", "prickly", "pussycat", "fagin", "coonhound", "raccoon", "scunthorpe", "assassin", "assess", "assessment", "assist", "assistant", "assume", "class", "pass", "bass", "grass", "mass"]);
 
+// Slurs stay fully hidden: a visible ending would still give the word away.
+const SLURS = new Set(["nigg", "n1gg", "nigga", "fag", "f4g", "faggot", "retard", "tranny", "kike", "spic", "chink", "gook", "wetback", "beaner", "coon", "dyke"]);
+// Roots to hide when a word is root + common ending ("fucking" -> "****ing"). Longer roots are
+// tried first, so "motherfucker" hides "motherfuck" and keeps "er".
+const ROOTS = [...STEMS, ...WORDS, "motherfuck", "cocksucker", "cocksuck"]
+  .filter((r) => !SLURS.has(r))
+  .sort((a, b) => b.length - a.length);
+const ENDING = /^(?:s|es|ed|d|ing|ings|in|er|ers|y|ty|ie|ies|ier|iest|ish)$/;
+
+// Hide a matched swear word. Only the root goes when the rest is a plain ending; a doubled last
+// letter goes with the root ("shitting" -> "*****ing"). Anything else is hidden whole.
+function mask(w) {
+  const low = w.toLowerCase();
+  if (ALLOW.has(low)) return w;
+  const chars = [...w];
+  if (![...SLURS].some((s) => low.startsWith(s))) {
+    for (const root of ROOTS) {
+      if (!low.startsWith(root) || low.length === root.length) continue;
+      let cut = root.length;
+      let rest = low.slice(cut);
+      if (!ENDING.test(rest) && rest[0] === root.at(-1)) { cut += 1; rest = rest.slice(1); }
+      if (ENDING.test(rest)) return "*".repeat(cut) + chars.slice(cut).join("");
+    }
+  }
+  return "*".repeat(chars.length);
+}
+
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const extra = (config.censorWords || []).map(esc);
 const SWEAR = new RegExp(
@@ -27,7 +54,7 @@ export function cleanText(text) {
   if (!text) return text;
   if (config.hideLinks) text = text.replace(LINK, "[link]");
   if (config.censor) {
-    text = text.replace(SWEAR, (w) => (ALLOW.has(w.toLowerCase()) ? w : "*".repeat([...w].length)));
+    text = text.replace(SWEAR, mask);
   }
   return text;
 }
@@ -35,7 +62,7 @@ export function cleanText(text) {
 // Usernames only get the swear filter (a name can't hold a link).
 export function cleanName(name) {
   if (!name || !config.censor) return name;
-  return name.replace(SWEAR, (w) => (ALLOW.has(w.toLowerCase()) ? w : "*".repeat([...w].length)));
+  return name.replace(SWEAR, mask);
 }
 
 export const filtersOn = () => config.hideLinks || config.censor;
