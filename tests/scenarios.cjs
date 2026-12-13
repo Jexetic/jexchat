@@ -215,7 +215,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
       ok('Filters off by default', r.texts[0].includes('https://evil.example') && r.texts[2].includes('fuck'), JSON.stringify(r.texts));
     } else {
       ok('Links become [link]', r.texts[0] === 'go to [link] now' && r.texts[1] === 'follow [link] and [link]', JSON.stringify(r.texts.slice(0, 2)));
-      ok('Swear words become asterisks', r.texts[2] === 'what the **** is this **** lmao ******* *******', r.texts[2]);
+      ok('Swear words become asterisks, endings stay', r.texts[2] === 'what the **** is this **** lmao ****ING *****es', r.texts[2]);
       ok('Innocent words are left alone', r.texts[3] === 'classic assessment of the cocktail, spicy cucumber, shitake', r.texts[3]);
       ok('Extra censor words, whole words only', r.texts[4] === '***** ***** grapefruit *****', r.texts[4]);
       ok('Emotes kept while censoring', r.emotes === 2 && r.texts[5].includes('****'), `${r.emotes} ${r.texts[5]}`);
@@ -514,6 +514,8 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Announcement uses the colour the mod picked', r.ann === '0, 200, 120', r.ann);
   ok('Kick host and Kicks wording', r.kick[0].endsWith('kh is hosting!') && r.kick[1].endsWith('kh2 is hosting with 1 viewer!') && r.kick[2].includes('sent 1 Kick (Hype)'), JSON.stringify(r.kick));
   ok('Swear filter covers usernames', r.name === '********_99', r.name);
+  r = await E(pg, () => ['shitty shitting motherfucker pissed shithead nigger retarded'].map((w) => { T.msg(96, 'sw', w); return T.rows().pop().querySelector('.text').textContent; })[0]);
+  ok('Only the root of a swear word is hidden; slurs and compounds fully', r === '****ty *****ing **********er ****ed ******** ****** ********', r);
   await pg.close();
   pg = await open('twitch=x');
   r = await E(pg, () => { T.msg(95, 'Shithead_99', 'x'); return T.rows().pop().querySelector('.name').textContent; });
