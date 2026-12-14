@@ -81,7 +81,8 @@ body {
 }
 
 .badges:empty { display: none; }
-.badge.tinted { border-radius: 3px; padding: 1px; box-sizing: content-box; }
+/* FFZ tinted badges: the 1px padding sits inside the 1em box, so they match Twitch/7TV badge size */
+.badge.tinted { border-radius: 3px; padding: 1px; box-sizing: border-box; }
 .badge { filter: drop-shadow(1px 1px 1px rgba(0,0,0,.9)); height: 1em; vertical-align: -0.13em; margin-right: 4px; }
 .badge.pill {
   display: inline-block; height: auto; padding: 0 5px; border-radius: 4px; vertical-align: 0.08em;
