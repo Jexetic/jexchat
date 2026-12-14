@@ -1,0 +1,347 @@
+// Stress tests: try to break the overlay. Serve public/ on :8765 like scenarios.cjs, then:
+//   NODE_PATH=... CHROME=... node tests/stress.cjs
+const { chromium } = require('playwright');
+const BASE = process.env.BASE || 'http://localhost:8765';
+const results = [];
+const ok = (name, cond, info = '') => { results.push({ name, pass: !!cond, info }); console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${info ? '  (' + info + ')' : ''}`); };
+
+// A fake WebSocket the tests can drive: every socket the page opens is kept in window.__ws.
+const FAKE_WS = () => {
+  window.__ws = [];
+  class FakeWS {
+    constructor(url) { this.url = url; this.readyState = 0; this.sent = []; window.__ws.push(this); setTimeout(() => { if (this.readyState === 0) { this.readyState = 1; this.onopen?.(); } }, 5); }
+    send(d) { if (this.readyState !== 1) throw new Error('send on closed socket'); this.sent.push(String(d)); }
+    close() { if (this.readyState >= 2) return; this.readyState = 3; setTimeout(() => this.onclose?.({ code: 1000 }), 0); }
+    recv(d) { this.onmessage?.({ data: d }); }
+    die() { if (this.readyState >= 2) return; this.readyState = 3; this.onerror?.(); setTimeout(() => this.onclose?.({ code: 1006 }), 0); }
+  }
+  window.WebSocket = FakeWS;
+};
+
+(async () => {
+  const browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), args: ['--js-flags=--expose-gc', '--enable-precise-memory-info'] });
+  const errors = [];
+  const consoleErrors = [];
+  async function open(q = '', { fakeWs = false, clock = false, setup = null } = {}) {
+    const ctx = await browser.newContext({ viewport: { width: 520, height: 700 } });
+    if (fakeWs) await ctx.addInitScript(FAKE_WS);
+    const pg = await ctx.newPage();
+    if (clock) await pg.clock.install();
+    // Nothing outside the test server: third-party APIs fail fast, like a bad network day.
+    await pg.route((u) => !u.href.startsWith(BASE), (r) => r.abort());
+    if (setup) await setup(pg);
+    pg.on('pageerror', (e) => errors.push(q + ': ' + e.message));
+    pg.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED|WebSocket connection to/.test(m.text())) consoleErrors.push(q + ': ' + m.text()); });
+    await pg.goto(`${BASE}/overlay.html?${q}`);
+    await pg.waitForTimeout(300);
+    await pg.evaluate(async () => {
+      const tw = await import('/js/twitch.js');
+      const kk = await import('/js/kick.js');
+      let n = 0;
+      window.T = {
+        feed: tw.feedTwitchLine, kick: kk.feedKickEvent,
+        msg: (uid, login, text, { id, tags = '', emotes = '' } = {}) => {
+          id = id || `m${++n}`;
+          tw.feedTwitchLine(`@badges=subscriber/12,vip/1;color=#ff0000;display-name=${login};emotes=${emotes};id=${id};room-id=1;user-id=${uid}${tags} :${login.toLowerCase()}!x@x PRIVMSG #chan :${text}`);
+          return id;
+        },
+        kmsg: (uid, name, content, { id } = {}) => {
+          id = id || `k${++n}`;
+          kk.feedKickEvent('ChatMessageEvent', { id, content, type: 'message', sender: { id: uid, username: name, slug: name.toLowerCase(), identity: { color: '#00ff00', badges: [{ type: 'subscriber', count: 3 }] } } });
+          return id;
+        },
+        rows: () => [...document.querySelectorAll('#chat > .msg:not(.out):not(.notice)')],
+        texts: () => T.rows().map((r) => r.textContent.replace(/\s+/g, ' ').trim()),
+        wait: (ms) => new Promise((res) => setTimeout(res, ms)),
+      };
+    });
+    return pg;
+  }
+  const E = (pg, fn, arg) => pg.evaluate(fn, arg);
+
+  // 1. Flood: 5,000 messages from 2,000 chatters, both platforms, as fast as possible.
+  let pg = await open('twitch=x&max=40&animin=pop&subgradient=1&combo=1&dedupe=1');
+  let r = await E(pg, async () => {
+    const t0 = performance.now();
+    for (let i = 0; i < 5000; i++) {
+      const u = i % 2000;
+      if (i % 3) T.msg(u, 'user' + u, `message number ${i} with some words Kappa`, { emotes: '25:' + (`message number ${i} with some words `.length) + '-' + (`message number ${i} with some words `.length + 4) });
+      else T.kmsg(u, 'kuser' + u, `kick ${i} [emote:37226:KEKW] hi`);
+    }
+    const dt = performance.now() - t0;
+    await T.wait(300);
+    return { dt, rows: document.querySelectorAll('#chat > .msg').length, nodes: document.getElementsByTagName('*').length };
+  });
+  ok('Flood of 5,000 messages: under 2ms each', r.dt / 5000 < 2, `${(r.dt / 5000).toFixed(2)}ms each`);
+  ok('Flood: rows stay at max', r.rows <= 42, `${r.rows} rows, ${r.nodes} DOM nodes`);
+  await pg.close();
+
+  // 2. Malformed Twitch lines must not throw or show junk.
+  pg = await open('twitch=x');
+  r = await E(pg, () => {
+    const bad = [
+      '', '@', '@;;; ', ':', 'PRIVMSG', '@a=b PRIVMSG', ':x PRIVMSG #c', '@id=1 :x!x@x PRIVMSG #c :',
+      '@emotes=25:abc;id=b1;user-id=5 :x!x@x PRIVMSG #c :hello',
+      '@emotes=25:5-2;id=b2;user-id=5 :x!x@x PRIVMSG #c :hello there',
+      '@emotes=25:100-200;id=b3;user-id=5 :x!x@x PRIVMSG #c :short',
+      '@emotes=::/:/25;id=b4;user-id=5 :x!x@x PRIVMSG #c :hi',
+      '@emotes=25:0-4,0-4,2-3;id=b5;user-id=5 :x!x@x PRIVMSG #c :Kappa',
+      '@gifs=0-5|x|;id=b6;user-id=5 :x!x@x PRIVMSG #c :[gif] ok',
+      '@badges=,,,/,subscriber/;id=b7;user-id=5 :x!x@x PRIVMSG #c :badges',
+      '@bits=abc;id=b8;user-id=5 :x!x@x PRIVMSG #c :Cheer99999999999999999999 x',
+      '@id=b9;user-id=5 :x!x@x PRIVMSG #c :\u0001ACTION\u0001',
+      '@id=b10;user-id=5 :x!x@x PRIVMSG #c :\u0001ACTION',
+      '@id=b11;reply-parent-display-name=;user-id=5 :x!x@x PRIVMSG #c :@ reply',
+      '@msg-id=submysterygift;msg-param-mass-gift-count=NaN;id=b12 :tmi.twitch.tv USERNOTICE #c',
+      '@msg-id=;id=b13 :tmi.twitch.tv USERNOTICE #c',
+      '@msg-id=sharedchatnotice;source-room-id=1;room-id=1;id=b14 :tmi.twitch.tv USERNOTICE #c',
+      ':tmi.twitch.tv CLEARMSG #c', '@target-msg-id= :tmi.twitch.tv CLEARMSG #c :x',
+      '@display-name=<img src=x onerror=window.pwned=1>;id=b15;user-id=6;color=javascript:alert(1) :x!x@x PRIVMSG #c :<b>bold</b><script>window.pwned=1</script>',
+      '@color=#zzzzzz;id=b16;user-id=7 :x!x@x PRIVMSG #c :bad colour',
+    ];
+    const thrown = [];
+    for (const l of bad) { try { T.feed(l); } catch (e) { thrown.push(l + ' -> ' + e.message); } }
+    return { thrown, injected: !!document.querySelector('#chat b, #chat script, #chat img:not(.emote):not(.badge):not(.emoji):not(.plat):not(.gif):not(.cheer-img)') || !!window.pwned,
+      texts: T.texts() };
+  });
+  ok('Malformed Twitch lines never throw', r.thrown.length === 0, r.thrown.join(' | '));
+  ok('Names/text with HTML are shown as text, never as markup', !r.injected);
+  ok('Malformed emote positions still show the text, once', r.texts.some((t) => t.endsWith('x: hello')) && r.texts.some((t) => t.endsWith('x: hello there')) && r.texts.some((t) => t.endsWith('x: short')), r.texts.slice(0, 6).join(' / '));
+  r = await E(pg, () => { T.feed('@id=c1;user-id=3;display-name=C;emotes=25:9-1 :c!c@c PRIVMSG #c :three'); return T.texts().pop(); });
+  ok('Emote range that ends before it starts is ignored', r.endsWith('C: three'), r);
+  await pg.close();
+
+  // 3. Malformed Kick events.
+  pg = await open('twitch=x');
+  r = await E(pg, () => {
+    const thrown = [];
+    const tries = [
+      ['ChatMessageEvent', null], ['ChatMessageEvent', 'not json'], ['ChatMessageEvent', {}], ['ChatMessageEvent', { sender: null, content: null }],
+      ['ChatMessageEvent', { id: 'k1', content: 12345, sender: { id: 1, username: 'num', identity: null } }],
+      ['ChatMessageEvent', { id: 'k2', content: '[emote:1:', sender: { id: 1, username: 'a', identity: { badges: 'x', badges_v2: 'y' } } }],
+      ['ChatMessageEvent', { id: 'k3', content: 'r', type: 'reply', metadata: { original_sender: {}, original_message: {} }, sender: { id: 2, username: 'b' } }],
+      ['ChatMessageEvent', { id: 'k4', content: '', type: 'celebration', metadata: null, sender: { id: 3 } }],
+      ['MessageDeletedEvent', null], ['MessageDeletedEvent', {}], ['UserBannedEvent', null], ['ChatroomClearEvent', null],
+      ['SubscriptionEvent', {}], ['GiftedSubscriptionsEvent', { gifted_usernames: 'nope' }], ['StreamHostEvent', null],
+      ['RewardRedeemedEvent', { user_input: { x: 1 } }], ['KicksGifted', { gift: null }], ['SomethingNew', null],
+    ];
+    for (const [e, d] of tries) { try { T.kick(e, d); } catch (err) { thrown.push(e + ' ' + JSON.stringify(d) + ' -> ' + err.message); } }
+    return { thrown, texts: T.texts() };
+  });
+  ok('Malformed Kick events never throw', r.thrown.length === 0, r.thrown.join(' | '));
+  await pg.close();
+
+  // 4. Removal storms and edge cases.
+  pg = await open('twitch=x&combo=1&dedupe=1');
+  r = await E(pg, async () => {
+    for (let i = 0; i < 3000; i++) T.feed(`@target-msg-id=nope${i} :tmi.twitch.tv CLEARMSG #c :x`);
+    for (let i = 0; i < 300; i++) T.feed(`@target-user-id=${i} :tmi.twitch.tv CLEARCHAT #c :u`);
+    T.feed(':tmi.twitch.tv CLEARCHAT #c');
+    // Combo, then delete every member one by one.
+    const ids = [];
+    for (let u = 0; u < 5; u++) ids.push(T.msg(100 + u, 'c' + u, 'Kappa', { emotes: '25:0-4' }));
+    const combo = !!document.querySelector('.msg.combo');
+    for (const id of ids) T.feed(`@target-msg-id=${id} :tmi.twitch.tv CLEARMSG #c :x`);
+    const comboGone = !document.querySelector('#chat .msg.combo:not(.out)');
+    // Spam hits, then the user is banned mid-hit.
+    for (let i = 0; i < 20; i++) T.msg(200, 'spammer', 'same thing');
+    T.feed('@target-user-id=200 :tmi.twitch.tv CLEARCHAT #c :spammer');
+    const spamGone = !T.texts().some((t) => t.includes('same thing'));
+    // A message, its deletion, then the same id again (reconnect replay).
+    const id = T.msg(300, 'z', 'deleted then replayed');
+    T.feed(`@target-msg-id=${id} :tmi.twitch.tv CLEARMSG #c :x`);
+    T.msg(300, 'z', 'deleted then replayed', { id });
+    await T.wait(100);
+    return { combo, comboGone, spamGone, replay: !T.texts().some((t) => t.includes('replayed')), rows: T.rows().length };
+  });
+  ok('Thousands of deletes/bans for unknown messages are harmless', r.rows === 0, `${r.rows} rows left`);
+  ok('Deleting every combo member removes the combo', r.combo && r.comboGone);
+  ok('Ban during spam hits removes the row', r.spamGone);
+  ok('Deleted message replayed after a reconnect stays hidden', r.replay);
+  await pg.close();
+
+  // 5. Messages built to wreck the layout.
+  pg = await open('twitch=x&max=20');
+  r = await E(pg, async () => {
+    const long = 'A'.repeat(500);
+    T.msg(1, 'longword', long);
+    const zalgo = 'h' + '̶̷̸̀́̂̃̄'.repeat(40) + 'i';
+    T.msg(2, 'zalgo', zalgo + ' ' + zalgo);
+    T.msg(3, 'rtl', '‮abc reversed ‭ tail');
+    const many = Array.from({ length: 150 }, () => 'Kappa').join(' ');
+    const em = Array.from({ length: 150 }, (_, i) => `${i * 6}-${i * 6 + 4}`).join(',');
+    T.msg(4, 'emotes', many, { emotes: '25:' + em });
+    T.msg(5, 'Ａ'.repeat(25) + 'VeryLongDisplayNameThatGoesOnAndOn', 'name');
+    T.msg(6, 'newline', 'line1\nline2\r\nline3');
+    T.msg(7, 'emoji', '👨‍👩‍👧‍👦'.repeat(100));
+    await T.wait(200);
+    const w = document.getElementById('chat').getBoundingClientRect().width;
+    const rows = T.rows().map((row) => ({ w: row.scrollWidth, h: row.getBoundingClientRect().height, t: row.textContent.slice(0, 20) }));
+    const zrow = T.rows()[1].getBoundingClientRect();
+    const next = T.rows()[2].getBoundingClientRect();
+    return { w, rows, overlap: zrow.bottom > next.top + 1, zh: zrow.height };
+  });
+  ok('Very long words, emote walls and emoji walls stay inside the overlay width', r.rows.every((x) => x.w <= r.w + 1), r.rows.map((x) => `${x.t.trim()}:${x.w}`).join(', '));
+  ok('Zalgo text does not cover the next message', !r.overlap, `zalgo row ${r.zh}px`);
+  await pg.close();
+
+  // 6. Event bursts: 200-sub gift bomb with every recipient line, plus 100 raids.
+  pg = await open('twitch=x&pintime=10&max=30');
+  r = await E(pg, async () => {
+    const t0 = performance.now();
+    T.feed('@msg-id=submysterygift;msg-param-mass-gift-count=200;msg-param-community-gift-id=G1;system-msg=Big\\sgifted\\s200;id=g0;user-id=9;room-id=1 :tmi.twitch.tv USERNOTICE #c');
+    for (let i = 0; i < 200; i++) T.feed(`@msg-id=subgift;msg-param-community-gift-id=G1;system-msg=Big\\sgifted\\sto\\sU${i};id=g${i + 1};user-id=9;room-id=1 :tmi.twitch.tv USERNOTICE #c`);
+    for (let i = 0; i < 100; i++) T.feed(`@msg-id=raid;system-msg=raid\\s${i};id=r${i};user-id=${1000 + i};room-id=1 :tmi.twitch.tv USERNOTICE #c`);
+    for (let i = 0; i < 50; i++) T.msg(i, 'after' + i, 'chat after the burst ' + i);
+    const dt = performance.now() - t0;
+    await T.wait(700);
+    return { dt, gifts: document.querySelectorAll('.kind-subgift').length, pins: document.querySelectorAll('#pins .msg:not(.out)').length, rows: document.querySelectorAll('#chat > .msg').length,
+      lastVisible: (() => { const l = T.rows().pop(); return l && l.getBoundingClientRect().bottom <= innerHeight + 1; })() };
+  });
+  ok('Gift bomb of 200 shows one line', r.gifts === 0, `${r.gifts} per-recipient lines`);
+  ok('100 raids at once: at most 3 pinned, newest chat still visible', r.pins <= 3 && r.lastVisible && r.rows <= 33, `pins ${r.pins}, rows ${r.rows}, ${r.dt.toFixed(0)}ms`);
+  await pg.close();
+
+  // 7. Silly URL values.
+  for (const q of ['max=0', 'max=-5', 'size=0', 'size=-10', 'size=99999', 'outline=500', 'outline=-3', 'emotescale=1e9', 'gifheight=-1', 'fade=-1', 'pintime=99999999', 'animspeed=abc', 'animin=<script>', 'censorwords=(,),[,*,\\', 'ignore=,,,', 'twitch=%00%0d%0aPRIVMSG']) {
+    pg = await open('twitch=x&' + q);
+    r = await E(pg, async () => {
+      const t0 = performance.now();
+      for (let i = 0; i < 50; i++) T.msg(i, 'u' + i, 'hello there ' + i);
+      const dt = performance.now() - t0;
+      await T.wait(50);
+      const last = T.rows().pop();
+      const b = last?.getBoundingClientRect();
+      return { dt, n: T.rows().length, visible: !!b && b.height > 4 && b.bottom <= innerHeight + 2 };
+    });
+    ok(`URL ${q}: messages still show`, r.n > 0 && r.visible && r.dt < 500, `${r.n} rows, ${r.dt.toFixed(0)}ms`);
+    await pg.close();
+  }
+
+  // 8. Twitch connection: drops, RECONNECT, half-open socket, flapping.
+  pg = await open('twitch=chan', { fakeWs: true, clock: true });
+  r = await E(pg, async () => {
+    const tw = () => window.__ws.filter((w) => w.url.includes('twitch'));
+    const live = () => tw().filter((w) => w.readyState === 1);
+    const join = (w) => w.recv('@room-id=1 :tmi.twitch.tv ROOMSTATE #chan\r\n');
+    return { n: tw().length, sent: tw()[0]?.sent };
+  });
+  ok('Twitch connects once', r.n === 1);
+  await pg.clock.runFor(100);
+  r = await E(pg, async () => {
+    const tw = window.__ws.filter((w) => w.url.includes('twitch'));
+    tw[0].recv('@room-id=1 :tmi.twitch.tv ROOMSTATE #chan\r\n');
+    tw[0].recv('PING :tmi.twitch.tv\r\n@id=a;user-id=1;display-name=A :a!a@a PRIVMSG #chan :one\r\nGARBAGE LINE\r\n@id=b;user-id=2;display-name=B :b!b@b PRIVMSG #chan :two\r\n');
+    tw[0].recv('@id=c;user-id=3;display-name=C;emotes=25:9-1 :c!c@c PRIVMSG #chan :three\r\n@id=d;user-id=4;display-name=D :d!d@d PRIVMSG #chan :four\r\n');
+    return { pong: tw[0].sent.some((s) => s.startsWith('PONG')), texts: T.texts() };
+  });
+  ok('Twitch answers PING and handles a batch with junk lines', r.pong && ['one', 'two', 'four'].every((w) => r.texts.some((t) => t.endsWith(w))), r.texts.join(' / '));
+  // Half-open socket: no data at all for a long time must trigger a reconnect.
+  await pg.clock.runFor(6 * 60 * 1000);
+  r = await E(pg, () => window.__ws.filter((w) => w.url.includes('twitch')).length);
+  ok('Twitch: a silent dead socket is noticed and replaced', r >= 2, `${r} sockets opened`);
+  // Flapping: 20 drops in a row never leave two sockets open at once.
+  for (let i = 0; i < 20; i++) {
+    await E(pg, () => { const tw = window.__ws.filter((w) => w.url.includes('twitch') && w.readyState === 1); tw.forEach((w) => w.die()); });
+    await pg.clock.runFor(31000);
+  }
+  r = await E(pg, () => ({ open: window.__ws.filter((w) => w.url.includes('twitch') && w.readyState <= 1).length, notices: document.querySelectorAll('.msg.notice').length }));
+  ok('Twitch: 20 drops in a row leave exactly one live socket', r.open === 1, `${r.open} open`);
+  ok('Twitch: drops don\'t pile up notice lines', r.notices <= 6, `${r.notices} notices`);
+  // RECONNECT command: the backoff is short (not the 30s cap reached while flapping).
+  r = await E(pg, async () => {
+    const w = window.__ws.filter((x) => x.url.includes('twitch') && x.readyState === 1)[0];
+    w.recv('@room-id=1 :tmi.twitch.tv ROOMSTATE #chan\r\n');
+    const before = window.__ws.length;
+    w.recv(':tmi.twitch.tv RECONNECT\r\n');
+    return before;
+  });
+  await pg.clock.runFor(2500);
+  r = await E(pg, (before) => window.__ws.length - before, r);
+  ok('Twitch RECONNECT after a good connection reconnects within ~2s', r === 1, `${r} new sockets`);
+  // 7TV live updates: a socket that goes quiet after its hello is replaced.
+  r = await E(pg, () => { const s = window.__ws.filter((w) => w.url.includes('7tv')); s.at(-1)?.recv(JSON.stringify({ op: 1, d: { heartbeat_interval: 25000 } })); return s.length; });
+  await pg.clock.runFor(3 * 60 * 1000);
+  r = await E(pg, (before) => ({ before, after: window.__ws.filter((w) => w.url.includes('7tv')).length, open: window.__ws.filter((w) => w.url.includes('7tv') && w.readyState <= 1).length }), r);
+  ok('7TV: a silent live-update socket is noticed and replaced', r.after > r.before && r.open === 1, `${r.before} -> ${r.after} sockets, ${r.open} open`);
+  await pg.close();
+
+  // 9. Kick connection: relay drops, token failures, silent socket.
+  let tokenOk = true;
+  pg = await open('kick=chan&kickchatroom=1&kickchannel=2&kickuser=3', { fakeWs: true, clock: true, setup: (p) => p.route(/\/api\/kick\/token/, (route) => tokenOk
+    ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ token: 't' }) })
+    : route.fulfill({ status: 502, body: '<html>bad gateway</html>' })) });
+  await pg.clock.runFor(2000);
+  r = await E(pg, () => {
+    const k = window.__ws.filter((w) => w.url.includes('/api/kick/ws'));
+    const w = k[k.length - 1];
+    if (!w) return { n: 0 };
+    w.recv(JSON.stringify({ id: 1, connect: { ttl: 3600 } }) + '\n' + JSON.stringify({ id: 2, subscribe: {} }));
+    w.recv('{}\nnot json\n' + JSON.stringify({ push: { pub: { data: { event: 'ChatMessageEvent', data: JSON.stringify({ id: 'kk1', content: 'hello kick', sender: { id: 5, username: 'kx', identity: {} } }) } } } }) + '\n' +
+      JSON.stringify({ push: { pub: { data: { event: 'ChatMessageEvent', data: '{broken' } } } }) + '\n' +
+      JSON.stringify({ push: { pub: { data: { event: 'ChatMessageEvent', data: JSON.stringify({ id: 'kk2', content: 'still here', sender: { id: 6, username: 'ky' } }) } } } }));
+    return { n: k.length, texts: T.texts() };
+  });
+  ok('Kick: pings, junk and broken payloads don\'t stop later messages', r.n >= 1 && r.texts.length === 2 && r.texts.some((t) => t.includes('hello kick')) && r.texts.some((t) => t.includes('still here')), r.texts.join(' / '));
+  await pg.clock.runFor(3 * 60 * 1000);
+  r = await E(pg, () => window.__ws.filter((w) => w.url.includes('/api/kick/ws')).length);
+  ok('Kick: a silent dead socket is noticed and replaced', r >= 2, `${r} sockets`);
+  tokenOk = false;
+  await E(pg, () => window.__ws.filter((w) => w.url.includes('/api/kick/ws') && w.readyState === 1).forEach((w) => w.die()));
+  await pg.clock.runFor(5 * 60 * 1000);
+  tokenOk = true;
+  await pg.clock.runFor(65000);
+  r = await E(pg, () => ({ open: window.__ws.filter((w) => w.url.includes('/api/kick/ws') && w.readyState <= 1).length }));
+  ok('Kick: recovers after the token relay fails for 5 minutes', r.open === 1, `${r.open} open`);
+  await pg.close();
+
+  // 10. Long run: 40,000 messages with deletes, bans, combos and events; memory stays flat.
+  pg = await open('twitch=x&max=30&fade=0');
+  r = await E(pg, async () => {
+    const snap = () => ({ nodes: document.getElementsByTagName('*').length, heap: performance.memory?.usedJSHeapSize || 0 });
+    let i = 0;
+    const round = async (n) => {
+      for (let k = 0; k < n; k++, i++) {
+        const u = i % 5000;
+        const id = T.msg(u, 'u' + u, i % 7 ? `talking ${i}` : 'Kappa', { emotes: i % 7 ? '' : '25:0-4' });
+        if (i % 11 === 0) T.feed(`@target-msg-id=${id} :tmi.twitch.tv CLEARMSG #c :x`);
+        if (i % 97 === 0) T.feed(`@target-user-id=${u} :tmi.twitch.tv CLEARCHAT #c :x`);
+        if (i % 50 === 0) T.feed(`@msg-id=sub;system-msg=sub\\s${i};id=s${i};user-id=${u};room-id=1 :tmi.twitch.tv USERNOTICE #c`);
+        if (i % 13 === 0) T.kmsg(u, 'k' + u, `kick ${i}`);
+      }
+      await T.wait(50);
+    };
+    await round(5000);
+    if (window.gc) window.gc();
+    const a = snap();
+    for (let j = 0; j < 7; j++) await round(5000);
+    if (window.gc) window.gc();
+    const b = snap();
+    return { a, b };
+  });
+  ok('Long run (40k messages): DOM stays the same size', r.b.nodes <= r.a.nodes * 1.3 + 50, `${r.a.nodes} -> ${r.b.nodes} nodes`);
+  ok('Long run: JS heap doesn\'t keep growing', !r.a.heap || r.b.heap < r.a.heap * 1.6 + 5e6, `${(r.a.heap / 1e6).toFixed(1)}MB -> ${(r.b.heap / 1e6).toFixed(1)}MB`);
+  await pg.close();
+
+  // 11. Emote wall under a flood.
+  pg = await browser.newPage({ viewport: { width: 800, height: 600 } });
+  pg.on('pageerror', (e) => errors.push('emotewall: ' + e.message));
+  await pg.route((u) => !u.href.startsWith(BASE), (rt) => rt.abort());
+  await pg.goto(`${BASE}/emotewall.html?twitch=x`);
+  await pg.waitForTimeout(300);
+  r = await E(pg, async () => {
+    const tw = await import('/js/twitch.js');
+    for (let i = 0; i < 3000; i++) tw.feedTwitchLine(`@id=w${i};user-id=${i};emotes=25:0-4,6-10,12-16 :u!u@u PRIVMSG #c :Kappa Kappa Kappa`);
+    await new Promise((r) => setTimeout(r, 300));
+    return document.querySelectorAll('.floater').length;
+  });
+  ok('Emote wall: 3,000 emote messages keep floaters capped at maxemotes', r > 0 && r <= 60, `${r} floaters`);
+  await pg.close();
+
+  ok('No page errors', errors.length === 0, errors.slice(0, 5).join(' | '));
+  ok('No console errors', consoleErrors.length === 0, consoleErrors.slice(0, 5).join(' | '));
+  await browser.close();
+  const pass = results.filter((x) => x.pass).length;
+  console.log(`${pass}/${results.length} passed`);
+  process.exit(pass === results.length ? 0 : 1);
+})();

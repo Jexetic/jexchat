@@ -331,27 +331,41 @@ const events = (() => {
   }
   function connect() {
     if (!config.sevenTV) return;
-    ws = new WebSocket(EVENTS);
+    const sock = (ws = new WebSocket(EVENTS));
+    let lastData = Date.now();
+    let beat = 30000; // 7TV's heartbeat interval, from its hello
+    let closed = false;
+    // A socket that goes quiet for three heartbeats (or never opens) is dead: start a new one.
+    const watchdog = setInterval(() => { if (Date.now() - lastData > beat * 3) finish({ code: 0 }); }, 10000);
+    const finish = (ev) => {
+      if (closed) return;
+      closed = true;
+      clearInterval(watchdog);
+      sock.onmessage = sock.onclose = sock.onerror = null;
+      try { sock.close(); } catch { /* already closed */ }
+      if (ws === sock) ready = false;
+      const wait = ev?.code === 4007 ? 300000 : Math.min(60000, 1000 * 2 ** attempt++);
+      setTimeout(connect, wait + Math.random() * 1000);
+    };
     ws.onmessage = (ev) => {
+      lastData = Date.now();
       let msg;
       try { msg = JSON.parse(ev.data); } catch { return; }
       if (msg.op === 1) {
+        if (msg.d?.heartbeat_interval > 0) beat = msg.d.heartbeat_interval;
         ready = true;
         attempt = 0;
         for (const s of subs.values()) send(s.type, s.condition);
       } else if (msg.op === 0) {
-        handle(msg.d?.type, msg.d?.body || {});
+        try { handle(msg.d?.type, msg.d?.body || {}); } catch (e) { console.warn("[7tv events] bad event", e); }
       } else if (msg.op === 4) {
-        ws.close();
+        finish({ code: 0 });
       } else if (msg.op === 6) {
         console.warn("[7tv events] error", msg.d);
       }
     };
-    ws.onclose = (ev) => {
-      ready = false;
-      const wait = ev.code === 4007 ? 300000 : Math.min(60000, 1000 * 2 ** attempt++);
-      setTimeout(connect, wait + Math.random() * 1000);
-    };
+    ws.onclose = finish;
+    ws.onerror = () => finish({ code: 0 });
   }
   setTimeout(connect, 0);
 

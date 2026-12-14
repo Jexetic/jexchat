@@ -66,14 +66,14 @@ export const config = {
   kickChannel: (p.get("kickchannel") || "").trim(),
   kickUser: (p.get("kickuser") || "").trim(),
 
-  size: int("size", D.size),          // font size in px
-  emoteScale: num("emotescale", D.emotescale), // emote size multiplier, relative to the font
-  max: int("max", D.max),            // messages kept on screen
+  size: Math.min(300, Math.max(6, int("size", D.size))),          // font size in px
+  emoteScale: Math.min(10, num("emotescale", D.emotescale)), // emote size multiplier, relative to the font
+  max: Math.min(500, Math.max(1, int("max", D.max))),            // messages kept on screen
   pinTime: Math.max(0, int("pintime", D.pintime)), // seconds subs/bits/etc. stay on screen before chat can push them off
   fade: int("fade", D.fade),           // seconds before a message hides, 0 = never
   twitchIcon: bool("twitchicon", bool("icons", D.twitchicon)), // Twitch logo before names
   kickIcon: bool("kickicon", bool("icons", D.kickicon)),     // Kick logo before names
-  outline: int("outline", D.outline),           // text outline thickness in px, 0 = none
+  outline: Math.min(10, Math.max(0, int("outline", D.outline))),           // text outline thickness in px, 0 = none
   hideCommands: bool("hidecmds", D.hidecmds),
   ignore: new Set(list("ignore")),
   system: bool("system", D.system),   // subs, gifts, raids, watch streaks…
@@ -85,7 +85,7 @@ export const config = {
   dedupe: bool("dedupe", D.dedupe),   // a user repeating the same message hits the existing row instead
   combo: bool("combo", D.combo),     // collapse repeated emote-only messages into a counter
   gifs: bool("gifs", D.gifs),       // Twitch chat GIFs (Tier 2/3 subs)
-  gifHeight: int("gifheight", D.gifheight), // max GIF height in px
+  gifHeight: Math.min(1000, Math.max(10, int("gifheight", D.gifheight))), // max GIF height in px
   sevenTV: bool("7tv", D["7tv"]),
   paints: bool("paints", D.paints),
   stvBadges: bool("7tvbadges", D["7tvbadges"]),
