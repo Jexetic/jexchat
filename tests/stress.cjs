@@ -161,7 +161,7 @@ const FAKE_WS = () => {
   await pg.close();
 
   // 5. Messages built to wreck the layout.
-  pg = await open('twitch=x&max=20');
+  pg = await open('twitch=x');
   r = await E(pg, async () => {
     const long = 'A'.repeat(500);
     T.msg(1, 'longword', long);
@@ -203,7 +203,7 @@ const FAKE_WS = () => {
   await pg.close();
 
   // 7. Silly URL values.
-  for (const q of ['max=0', 'max=-5', 'size=0', 'size=-10', 'size=99999', 'outline=500', 'outline=-3', 'emotescale=1e9', 'gifheight=-1', 'fade=-1', 'pintime=99999999', 'animspeed=abc', 'animin=<script>', 'censorwords=(,),[,*,\\', 'ignore=,,,', 'twitch=%00%0d%0aPRIVMSG']) {
+  for (const q of ['size=0', 'size=-10', 'size=99999', 'emotescale=1e9', 'emotescale=-2', 'fade=-1', 'max=-5&outline=500&gifheight=-1&pintime=99999999&animspeed=abc&animin=<script>', 'censorwords=(,),[,*,\\', 'ignore=,,,', 'twitch=%00%0d%0aPRIVMSG']) {
     pg = await open('twitch=x&' + q);
     r = await E(pg, async () => {
       const t0 = performance.now();
@@ -296,7 +296,7 @@ const FAKE_WS = () => {
   await pg.close();
 
   // 10. Long run: 40,000 messages with deletes, bans, combos and events; memory stays flat.
-  pg = await open('twitch=x&max=30&fade=0');
+  pg = await open('twitch=x&fade=0');
   r = await E(pg, async () => {
     const snap = () => ({ nodes: document.getElementsByTagName('*').length, heap: performance.memory?.usedJSHeapSize || 0 });
     let i = 0;

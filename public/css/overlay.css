@@ -9,6 +9,11 @@
   --text: #f4f4f6;
   --twitch: #9146ff;
   --kick: #53fc18;
+  /* 1px black outline: text-shadows in a ring around the glyphs. Gradient names are clipped
+     backgrounds, which text-shadow would cover, so they get the outline as filters. */
+  --text-outline: 1px 0 0 #000, .71px .71px 0 #000, 0 1px 0 #000, -.71px .71px 0 #000,
+    -1px 0 0 #000, -.71px -.71px 0 #000, 0 -1px 0 #000, .71px -.71px 0 #000;
+  --outline-filter: drop-shadow(1px 0 0 #000) drop-shadow(-1px 0 0 #000) drop-shadow(0 1px 0 #000) drop-shadow(0 -1px 0 #000);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
@@ -50,7 +55,7 @@ body {
 
 .msg.out { pointer-events: none; }
 @keyframes out-fade { to { opacity: 0; } }
-.msg.out.expire { animation: out-fade 600ms ease-in both; } /* fixed: animspeed is for new messages only */
+.msg.out.expire { animation: out-fade 600ms ease-in both; }
 
 .msg.action .text { color: var(--name-color); font-style: italic; }
 

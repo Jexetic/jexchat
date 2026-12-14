@@ -17,23 +17,10 @@ document.documentElement.style.setProperty("--emote-scale", String(config.emoteS
 document.body.classList.toggle("hide-twitch-icon", !config.twitchIcon);
 document.body.classList.toggle("hide-kick-icon", !config.kickIcon);
 
-// Fixed look: messages fade in over 250ms (overlay.css), outline 1px, at most
-// MAX_ROWS rows, and events stay PIN_TIME seconds before chat can push them off.
+// Fixed look (outline, fade-in: overlay.css): at most MAX_ROWS rows, and events
+// stay PIN_TIME seconds before chat can push them off.
 const MAX_ROWS = 40;
 const PIN_TIME = 10;
-
-// 1px outline: text-shadows in a ring around the glyphs.
-{
-  const ring = [];
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    ring.push(`${Math.cos(a).toFixed(2)}px ${Math.sin(a).toFixed(2)}px 0 #000`);
-  }
-  document.documentElement.style.setProperty("--text-outline", ring.join(", "));
-  // Gradient names are clipped backgrounds, which text-shadow would cover; they get the outline as filters.
-  document.documentElement.style.setProperty("--outline-filter",
-    "drop-shadow(1px 0 0 #000) drop-shadow(-1px 0 0 #000) drop-shadow(0 1px 0 #000) drop-shadow(0 -1px 0 #000)");
-}
 
 // ---------- other pages ----------
 // The emote wall reuses the Twitch and Kick connections but draws its own thing:
@@ -596,7 +583,7 @@ export function removeRow(row, expired = false) {
   row.classList.add("out");
   if (expired) row.classList.add("expire");
   if (!expired) row.remove();
-  else setTimeout(() => row.remove(), 650); // the fade in overlay.css lasts 600ms, whatever animspeed is
+  else setTimeout(() => row.remove(), 650); // the fade in overlay.css lasts 600ms
 }
 export function removeById(id) {
   if (!id) return;
@@ -604,7 +591,7 @@ export function removeById(id) {
   deletedIds.add(id);
   if (deletedIds.size > 500) deletedIds.delete(deletedIds.values().next().value);
   const q = CSS.escape(id);
-  allRows(`.msg[data-id="${q}"], .msg[data-ids~="${q}"]`).forEach((r) => removeRow(r));
+  allRows(`.msg[data-id="${q}"]`).forEach((r) => removeRow(r));
   pruneCombos((mid) => mid === id);
 }
 export function removeByUser(key) {
