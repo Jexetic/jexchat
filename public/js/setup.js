@@ -64,7 +64,7 @@ try { localStorage.removeItem(STORE); } catch { /* private mode */ } // clear wh
 reset();
 // Coming back with the Back button can restore the old page from cache; reset that too.
 addEventListener("pageshow", (e) => { if (e.persisted) { reset(); update(); } });
-document.querySelectorAll("input:not(#load), select").forEach((i) => i.addEventListener("input", update));
+document.querySelectorAll("input:not(#load)").forEach((i) => i.addEventListener("input", update));
 $("loadbtn").onclick = () => {
   const raw = $("load").value.trim();
   if (!raw) return;
