@@ -55,6 +55,7 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `kick` | | Kick channel name |
 | `kickchatroom`, `kickchannel`, `kickuser` | | Manual Kick ids, only if the channel lookup is blocked |
 | `size` | 20 | Font size in px. Emotes, badges and GIFs (up to 7× the font size tall) scale with it |
+| `emotescale` | 1 | Emote size relative to the text (2 = twice as big). Lines with bigger emotes grow to fit them |
 | `fade` | 30 | Seconds before a message fades out (0 = never) |
 | `twitchicon`, `kickicon` | 0 | Twitch / Kick logo before names |
 | `pronouns` | 0 | Show Twitch users' pronouns from [pronouns.alejo.io](https://pr.alejo.io/) |
@@ -66,7 +67,7 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 
 Everything else is fixed, and old URLs that still set removed options keep working (those options are ignored):
 
-- Emotes are 1.25× the line height and hang into the gap between lines instead of making lines taller. Text has a 1px black outline.
+- Text has a 1px black outline.
 - Up to 40 messages are kept. New messages fade in over 250ms. Deleted, banned and cleared messages vanish at once; messages hidden by `fade` fade out over 600ms.
 - Subs, gifts, bits, raids, watch streaks, highlighted messages and channel point redeems with text are always shown, and stay on screen for at least 10 seconds: if chat would push one off the top sooner, it's pinned above the chat until the time is up (at most 3 at once).
 - Always on: reply context, Twemoji, 7TV (emotes, zero-width, personal emotes, paints, badges), BTTV and FFZ (emotes, modifiers, badges), Twitch shared chat (chat only), Twitch chat GIFs, emote combos with the counter pop, and name shimmers for subs, VIPs and mods (7TV paints take priority).

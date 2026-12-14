@@ -5,9 +5,9 @@ const $ = (id) => document.getElementById(id);
 const TEXT = ["twitch", "kick", "kickchatroom", "kickchannel", "kickuser", "ignore", "censorwords"];
 // Defaults come from the overlay's own config, so the two always agree.
 const pickDefaults = (keys) => Object.fromEntries(keys.map((k) => [k, DEFAULTS[k]]));
-const NUM = pickDefaults(["size", "fade"]);
+const NUM = pickDefaults(["size", "emotescale", "fade"]);
 const BOOL = pickDefaults(["twitchicon", "kickicon", "pronouns", "hidelinks", "censor"]);
-const LOOK = ["size", "fade", "twitchicon", "kickicon", "pronouns", "hidelinks", "censor", "censorwords"];
+const LOOK = ["size", "emotescale", "fade", "twitchicon", "kickicon", "pronouns", "hidelinks", "censor", "censorwords"];
 
 const STORE = "jexchat-setup";
 
@@ -20,7 +20,7 @@ function read() {
   }
   for (const [k, def] of Object.entries(NUM)) {
     if (!$(k)) continue;
-    const v = parseInt($(k).value, 10);
+    const v = k === "emotescale" ? Math.round(parseFloat($(k).value) * 100) / 100 : parseInt($(k).value, 10);
     if (Number.isFinite(v) && v !== def) p.set(k, String(v));
   }
   for (const [k, def] of Object.entries(BOOL)) {

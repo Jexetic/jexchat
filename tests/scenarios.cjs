@@ -259,7 +259,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   }
 
   // 10. Long words / wide content don't overflow horizontally (narrow overlay)
-  pg = await open('emotescale=3', { width: 300, height: 600 }); // old emotescale is ignored
+  pg = await open('emotescale=3', { width: 300, height: 600 });
   r = await E(pg, () => {
     T.msg(100, 'longname_' + 'x'.repeat(25), 'a'.repeat(120) + ' ' + 'https://example.com/' + 'b'.repeat(80));
     T.msg(101, 'emotes', 'Kappa Kappa Kappa Kappa Kappa Kappa Kappa Kappa', { emotes: '25:0-4,6-10,12-16,18-22,24-28,30-34,36-40,42-46' });
@@ -268,8 +268,8 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     const combo = document.querySelector('.msg.combo');
     return { over, docW: document.documentElement.scrollWidth, comboH: combo?.getBoundingClientRect().height };
   });
-  ok('No horizontal overflow at 300px wide', r.over === 0 && r.docW <= 300, JSON.stringify(r));
-  ok('Combo stays on one line', r.comboH && r.comboH < 140, `height=${r.comboH}`);
+  ok('No horizontal overflow at 300px wide with 3x emotes', r.over === 0 && r.docW <= 300, JSON.stringify(r));
+  ok('Combo stays on one line at 3x', r.comboH && r.comboH < 140, `height=${r.comboH}`);
   await pg.close();
 
   // 11. Kick badges: roles + v2 + sub
@@ -506,7 +506,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     const b = img.getBoundingClientRect();
     return { w: Math.round(b.width), h: Math.round(b.height) };
   });
-  ok('Very wide emotes shrink to 3:1-emote width, keeping their shape, with no empty space', r.w >= 111 && r.w <= 114 && r.h >= 11 && r.h <= 12.5, JSON.stringify(r));
+  ok('Very wide emotes shrink to 3:1-emote width, keeping their shape, with no empty space', r.w >= 89 && r.w <= 91 && r.h >= 9 && r.h <= 10, JSON.stringify(r));
   await pg.close();
 
   // 15. Generator round trip
@@ -565,7 +565,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
       const el = document.getElementById(k);
       if (!el) continue;
       if (el.type === 'checkbox') { el.checked = !def; want[k] = !def; }
-      else if (typeof def === 'number') { const v = def + 3; el.value = v; want[k] = v; }
+      else if (typeof def === 'number') { const v = k === 'emotescale' ? def + 0.5 : def + 3; el.value = v; want[k] = v; }
       else if (el.tagName === 'SELECT') { el.value = el.options[1].value === def ? el.options[2].value : el.options[1].value; want[k] = el.value; }
     }
     document.getElementById('twitch').dispatchEvent(new Event('input'));
@@ -576,7 +576,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   await op.goto(flips.url.replace(/^https?:\/\/[^/]+/, BASE).replace('?', '?demo=0&'));
   r = await op.evaluate(async (want) => {
     const { config } = await import('/js/config.js');
-    const map = { twitchicon: 'twitchIcon', kickicon: 'kickIcon', hidelinks: 'hideLinks' };
+    const map = { emotescale: 'emoteScale', twitchicon: 'twitchIcon', kickicon: 'kickIcon', hidelinks: 'hideLinks' };
     const bad = [];
     for (const [k, v] of Object.entries(want)) { const got = config[map[k] || k]; if (got !== v) bad.push(`${k}: overlay ${got} vs page ${v}`); }
     return bad;

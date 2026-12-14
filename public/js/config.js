@@ -25,10 +25,10 @@ const list = (key) =>
 
 // Every option's default, by its URL name. The setup page (/create) reads
 // these too, so the generator and the overlay can never disagree.
-// Everything else (emote size, outline, max messages, event time, animation,
+// Everything else (outline, max messages, event time, animation,
 // 7TV/BTTV/FFZ, subs, shared chat, combos, GIFs, replies, shimmers…) is fixed.
 export const DEFAULTS = {
-  size: 20, fade: 30, twitchicon: false, kickicon: false,
+  size: 20, emotescale: 1, fade: 30, twitchicon: false, kickicon: false,
   hidelinks: false, censor: false, pronouns: false, demo: false,
 };
 const D = DEFAULTS;
@@ -64,6 +64,7 @@ export const config = {
   kickUser: (p.get("kickuser") || "").trim(),
 
   size: Math.min(300, Math.max(6, int("size", D.size))),          // font size in px
+  emoteScale: Math.min(10, num("emotescale", D.emotescale)), // emote size multiplier, relative to the font
   fade: int("fade", D.fade),           // seconds before a message hides, 0 = never
   twitchIcon: bool("twitchicon", bool("icons", D.twitchicon)), // Twitch logo before names
   kickIcon: bool("kickicon", bool("icons", D.kickicon)),     // Kick logo before names
