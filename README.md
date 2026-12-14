@@ -84,7 +84,7 @@ Optional: set `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` (from [dev.twitch.tv
 
 ```
 public/
-  index.html        homepage = setup page (URL builder + live preview, feature list, copy button for Jexetic's overlay URL)
+  index.html        homepage = setup page (URL builder + live preview, copy button for Jexetic's overlay URL)
   overlay.html      the overlay OBS loads
   js/config.js      reads URL options
   js/render.js      builds rows, paints, zero-width stacking, removals
