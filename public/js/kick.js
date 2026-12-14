@@ -10,7 +10,10 @@ const RELAY_WS = location.origin.replace(/^http/, "ws") + "/api/kick/ws";
 const RELAY_TOKEN = "/api/kick/token";
 
 async function guestToken() {
-  const res = await fetch(RELAY_TOKEN, { method: "POST" });
+  // A hung request would stall reconnecting for good, so give up after 10s.
+  const ac = new AbortController();
+  const t = setTimeout(() => ac.abort(), 10000);
+  const res = await fetch(RELAY_TOKEN, { method: "POST", signal: ac.signal }).finally(() => clearTimeout(t));
   const d = await res.json().catch(() => ({}));
   if (!res.ok || !d.token) throw new Error(d.error || `token HTTP ${res.status}`);
   return d.token;
@@ -50,6 +53,7 @@ async function lookupChannel(slug) {
 }
 
 export function kickFragments(content) {
+  content = typeof content === "string" ? content : content == null ? "" : String(content);
   const out = [];
   const re = /\[emote:(\d+):([^\]]*)\]/g;
   let last = 0, m;
@@ -75,12 +79,12 @@ function kickBadges(list, v2) {
   // Channel roles and sub badges still come in the older "badges" list, so show both.
   const out = [];
   const v2Names = new Set();
-  for (const b of [...(v2 || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))) {
+  for (const b of [...(Array.isArray(v2) ? v2 : [])].filter((b) => b && typeof b === "object").sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))) {
     if (!b.image_url) continue;
     v2Names.add(String(b.name || "").toLowerCase());
     out.push({ src: b.image_url, title: b.name });
   }
-  const roles = [...(list || [])].sort((a, b) => (ROLE_ORDER[a.type] ?? 99) - (ROLE_ORDER[b.type] ?? 99));
+  const roles = [...(Array.isArray(list) ? list : [])].filter((b) => b && typeof b === "object").sort((a, b) => (ROLE_ORDER[a.type] ?? 99) - (ROLE_ORDER[b.type] ?? 99));
   for (const b of roles) {
     if (v2Names.has(String(b.type).toLowerCase())) continue;
     if (b.type === "subscriber") {
@@ -96,14 +100,17 @@ function kickBadges(list, v2) {
   return out;
 }
 
-function kickRoles(badges = []) {
-  const has = (...types) => badges.some((b) => types.includes(b.type));
+function kickRoles(badges) {
+  if (!Array.isArray(badges)) badges = [];
+  const has = (...types) => badges.some((b) => types.includes(b?.type));
   return { sub: has("subscriber", "founder"), vip: has("vip"), mod: has("moderator") };
 }
 
 function handleChat(d) {
   const s = d.sender || {};
   const ident = s.identity || {};
+  if (typeof d.content !== "string") d.content = d.content == null ? "" : String(d.content);
+  if (!s.username && !d.content.trim()) return; // nothing to show (a broken payload)
   const userKey = s.id ? "kick:" + s.id : "";
   const reply =
     d.type === "reply" && d.metadata?.original_sender
@@ -155,6 +162,10 @@ function sys(kind, text, extra = {}) {
 }
 
 function handleEvent(event, d) {
+  if (!d || typeof d !== "object") d = {};
+  try { handleEventData(String(event || ""), d); } catch (e) { console.warn("[kick] bad event", event, e); }
+}
+function handleEventData(event, d) {
   switch (event) {
     case "ChatMessageEvent":
     case "App\\Events\\ChatMessageEvent": handleChat(d); break;
@@ -168,11 +179,11 @@ function handleEvent(event, d) {
     case "App\\Events\\ChatroomClearEvent": clearPlatform("kick"); break;
     case "SubscriptionEvent":
     case "App\\Events\\SubscriptionEvent":
-      sys("sub", d.months > 1 ? `${d.username} subscribed for ${d.months} months!` : `${d.username} just subscribed!`);
+      sys("sub", d.months > 1 ? `${d.username || "Someone"} subscribed for ${d.months} months!` : `${d.username || "Someone"} just subscribed!`);
       break;
     case "GiftedSubscriptionsEvent": // Kick now sends these without the App\\Events\\ prefix
     case "App\\Events\\GiftedSubscriptionsEvent": {
-      const n = d.gifted_usernames?.length || 1;
+      const n = (Array.isArray(d.gifted_usernames) && d.gifted_usernames.length) || 1;
       sys("subgift", `${d.gifter_username || "Anonymous"} gifted ${n} sub${n === 1 ? "" : "s"}!` +
         (+d.gifter_total > n ? ` They've gifted ${d.gifter_total} in the channel.` : ""));
       break;
@@ -181,7 +192,8 @@ function handleEvent(event, d) {
     case "App\\Events\\StreamHostEvent":
       {
         const v = +d.number_viewers || 0;
-        sys("raid", (v > 0 ? `${d.host_username} is hosting with ${v} viewer${v === 1 ? "" : "s"}!` : `${d.host_username} is hosting!`) +
+        const host = d.host_username || "Someone";
+        sys("raid", (v > 0 ? `${host} is hosting with ${v} viewer${v === 1 ? "" : "s"}!` : `${host} is hosting!`) +
           (d.optional_message ? ` "${d.optional_message}"` : ""));
       }
       break;
@@ -254,16 +266,31 @@ export async function connectKick() {
     let nextId = 1;
     const send = (o) => ws.readyState === 1 && ws.send(JSON.stringify(o));
     const firstSubId = 2;
+    let lastData = Date.now();
+    let closed = false;
+    // Kick pings every ~25s. A socket silent for 75s (or never opening) is dead: start a new one.
+    const watchdog = setInterval(() => { if (Date.now() - lastData > 75000) finish(); }, 15000);
+    // One way out, however the socket ends.
+    const finish = () => {
+      if (closed) return;
+      closed = true;
+      clearTimeout(refreshTimer);
+      clearInterval(watchdog);
+      ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
+      try { ws.close(); } catch { /* already closed */ }
+      retry();
+    };
 
     ws.onopen = () => {
       send({ id: nextId++, connect: { token, name: "js" } });
       for (const c of channels) send({ id: nextId++, subscribe: { channel: c } });
     };
     ws.onmessage = (ev) => {
+      lastData = Date.now();
       for (const line of String(ev.data).split("\n")) {
         const text = line.trim();
         if (!text) continue;
-        if (text === "{}") { ws.send("{}"); continue; } // ping -> pong
+        if (text === "{}") { send({}); continue; } // ping -> pong
         let msg;
         try { msg = JSON.parse(text); } catch { continue; }
 
@@ -275,7 +302,7 @@ export async function connectKick() {
         if (msg.id === 1 && msg.connect) {
           // Tokens expire; reconnect with a fresh one shortly before.
           const ttl = msg.connect.ttl;
-          if (ttl) refreshTimer = setTimeout(() => { attempt = 0; ws.close(); }, Math.max(30, ttl - 60) * 1000);
+          if (ttl) refreshTimer = setTimeout(() => { attempt = 0; finish(); }, Math.max(30, ttl - 60) * 1000);
           continue;
         }
         if (msg.id === firstSubId && msg.subscribe) {
@@ -287,12 +314,12 @@ export async function connectKick() {
         if (pub?.event) {
           let d = pub.data;
           if (typeof d === "string") { try { d = JSON.parse(d); } catch { /* keep string */ } }
-          handleEvent(pub.event, d || {});
+          handleEvent(pub.event, d);
         }
       }
     };
-    ws.onclose = () => { clearTimeout(refreshTimer); retry(); };
-    ws.onerror = () => ws.close();
+    ws.onclose = finish;
+    ws.onerror = finish;
   };
   open();
 }

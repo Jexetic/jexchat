@@ -86,7 +86,7 @@ export function twitchFragments(text, emotesTag, gifsTag) {
   if (config.gifs && gifsTag) {
     for (const g of gifsTag.split(/,(?=\d+-\d+\|)/)) {
       const m = /^(\d+)-(\d+)\|([^|]*)\|(.+)$/.exec(g);
-      if (m) ranges.push({ s: +m[1], e: +m[2], gif: { id: m[3], url: m[4] } });
+      if (m && +m[2] >= +m[1] && +m[2] < chars.length && /^https:\/\//.test(m[4])) ranges.push({ s: +m[1], e: +m[2], gif: { id: m[3], url: m[4] } });
     }
   }
   for (const group of (emotesTag || "").split("/")) {
@@ -94,7 +94,8 @@ export function twitchFragments(text, emotesTag, gifsTag) {
     if (!pos) continue;
     for (const r of pos.split(",")) {
       const [s, e] = r.split("-").map(Number);
-      ranges.push({ s, e, id });
+      // Bad positions (not numbers, backwards, past the end) would duplicate or lose text.
+      if (Number.isInteger(s) && Number.isInteger(e) && s >= 0 && e >= s && e < chars.length) ranges.push({ s, e, id });
     }
   }
   ranges.sort((a, b) => a.s - b.s);
@@ -254,52 +255,72 @@ export function connectTwitch(channel) {
     const ws = new WebSocket("wss://irc-ws.chat.twitch.tv:443");
     let pingTimer = null;
     let joinTimer = null;
+    let lastData = Date.now();
+    let closed = false;
+    // One way out, however the socket ends (close, error, or going silent).
+    const reconnect = () => {
+      if (closed) return;
+      closed = true;
+      clearTimeout(openTimer);
+      clearInterval(pingTimer);
+      clearTimeout(joinTimer);
+      ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
+      try { ws.close(); } catch { /* already closed */ }
+      const wait = Math.min(30000, 1000 * 2 ** attempt++);
+      setStatus("Twitch", `disconnected, retrying in ${Math.round(wait / 1000)}s`);
+      setTimeout(open, wait);
+    };
 
+    // A socket that never opens (stuck connecting) is given up on too.
+    const openTimer = setTimeout(() => ws.readyState !== 1 && reconnect(), 15000);
     ws.onopen = () => {
+      clearTimeout(openTimer);
       // Twitch says nothing when a channel doesn't exist, so warn if the join isn't confirmed.
       joinTimer = setTimeout(() => setStatus("Twitch", `#${channel} didn't respond. Check the channel name.`, true), 15000);
       ws.send("CAP REQ :twitch.tv/tags twitch.tv/commands");
       ws.send("PASS SCHMOOPIIE");
       ws.send("NICK justinfan" + Math.floor(10000 + Math.random() * 80000));
       ws.send("JOIN #" + channel);
-      // Our own ping, so a silently dead socket gets noticed.
-      pingTimer = setInterval(() => ws.readyState === 1 && ws.send("PING :keepalive"), 60000);
+      // Our own ping every minute; Twitch answers with a PONG. A socket that has said nothing
+      // for 2.5 minutes is dead (it can stay "open" after a network drop), so start a new one.
+      pingTimer = setInterval(() => {
+        if (Date.now() - lastData > 150000) return reconnect();
+        if (ws.readyState === 1) ws.send("PING :keepalive");
+      }, 30000);
     };
     ws.onmessage = (ev) => {
-      for (const line of ev.data.split("\r\n")) {
+      lastData = Date.now();
+      for (const line of String(ev.data).split("\r\n")) {
         if (!line) continue;
-        const m = parseIrc(line);
-        switch (m.command) {
-          case "PING": ws.send("PONG :" + (m.params[0] || "tmi.twitch.tv")); break;
-          case "RECONNECT": ws.close(); break;
-          case "ROOMSTATE":
-            clearTimeout(joinTimer);
-            if (m.tags["room-id"] && m.tags["room-id"] !== roomId) {
-              roomId = m.tags["room-id"];
-              stv.loadChannel("twitch", roomId);
-              loadThirdPartyChannel(roomId);
-            }
-            attempt = 0;
-            setStatus("Twitch", "connected to #" + channel);
-            break;
-          case "PRIVMSG":
-          case "USERNOTICE":
-          case "CLEARMSG":
-          case "CLEARCHAT": handleChatLine(m); break;
-          case "NOTICE":
-            if (/msg_channel_suspended|msg_banned/.test(m.tags["msg-id"] || "")) setStatus("Twitch", m.params[1] || "notice", true);
-            break;
-        }
+        try { handleLine(line); } catch (e) { console.warn("[twitch] bad line", line, e); }
       }
     };
-    ws.onclose = () => {
-      clearInterval(pingTimer);
-      clearTimeout(joinTimer);
-      const wait = Math.min(30000, 1000 * 2 ** attempt++);
-      setStatus("Twitch", `disconnected, retrying in ${Math.round(wait / 1000)}s`);
-      setTimeout(open, wait);
+    const handleLine = (line) => {
+      const m = parseIrc(line);
+      switch (m.command) {
+        case "PING": ws.send("PONG :" + (m.params[0] || "tmi.twitch.tv")); break;
+        case "RECONNECT": attempt = 0; reconnect(); break;
+        case "ROOMSTATE":
+          clearTimeout(joinTimer);
+          if (m.tags["room-id"] && m.tags["room-id"] !== roomId) {
+            roomId = m.tags["room-id"];
+            stv.loadChannel("twitch", roomId);
+            loadThirdPartyChannel(roomId);
+          }
+          attempt = 0;
+          setStatus("Twitch", "connected to #" + channel);
+          break;
+        case "PRIVMSG":
+        case "USERNOTICE":
+        case "CLEARMSG":
+        case "CLEARCHAT": handleChatLine(m); break;
+        case "NOTICE":
+          if (/msg_channel_suspended|msg_banned/.test(m.tags["msg-id"] || "")) setStatus("Twitch", m.params[1] || "notice", true);
+          break;
+      }
     };
-    ws.onerror = () => ws.close();
+    ws.onclose = reconnect;
+    ws.onerror = reconnect;
   };
   open();
 }
