@@ -4,8 +4,8 @@
   --line-h: 1.6;
   /* At emotescale 1 an emote (plus its 1px margin) fits the line exactly; bigger scales grow the line. */
   --emote-h: calc((var(--font-size) * var(--line-h) - 2px) * var(--emote-scale));
-  /* centre emotes on the middle of the text (Roboto), not on the lowercase x-height */
-  --emote-va: calc(0.4em - var(--emote-h) / 2);
+  /* centre emotes on the middle of the line (Roboto: ~0.35em above the baseline at line-height 1.6), not on the lowercase x-height */
+  --emote-va: calc(0.35em - var(--emote-h) / 2);
   --text: #f4f4f6;
   --twitch: #9146ff;
   --kick: #53fc18;
