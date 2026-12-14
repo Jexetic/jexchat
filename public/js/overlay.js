@@ -9,7 +9,7 @@ import { loadThirdPartyGlobal } from "./thirdparty.js";
 
 onUserChange(refreshUser);
 
-if (config.sevenTV) stv.loadGlobal();
+stv.loadGlobal();
 loadThirdPartyGlobal();
 
 if (config.demo) {

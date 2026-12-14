@@ -1,6 +1,5 @@
 // Draws emoji as Twemoji images (jdecked/twemoji, CC-BY 4.0) so they look the same
 // on every PC instead of depending on the system emoji font.
-import { config } from "./config.js";
 
 const BASE = "https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/";
 
@@ -43,7 +42,7 @@ function emojiImg(s, name) {
 
 // Appends text to parent, with each emoji drawn as an image.
 export function appendText(parent, text) {
-  if (!config.twemoji || !text) { parent.append(document.createTextNode(text)); return; }
+  if (!text) { parent.append(document.createTextNode(text)); return; }
   let last = 0;
   for (const m of text.matchAll(EMOJI_RE)) {
     const s = m[0];

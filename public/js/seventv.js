@@ -1,6 +1,5 @@
 // 7TV: global, channel and personal emotes, zero-width emotes, paints, badges,
 // and live updates through the 7TV EventAPI.
-import { config } from "./config.js";
 
 const V3 = "https://7tv.io/v3";
 const GQL3 = "https://7tv.io/v3/gql";
@@ -84,7 +83,7 @@ async function loadGlobal() {
 }
 
 async function loadChannel(platform, platformUserId) {
-  if (!config.sevenTV || !platformUserId) return;
+  if (!platformUserId) return;
   channelPlatformId[platform] = String(platformUserId);
   const ctx = { ctx: "channel", platform: PLATFORM[platform], id: String(platformUserId) };
   events.sub("cosmetic.*", ctx);
@@ -156,7 +155,6 @@ setInterval(() => {
 }, 5 * 60 * 1000);
 
 export function ensureUser(key) {
-  if (!config.sevenTV) return Promise.resolve();
   let u = users.get(key);
   if (u) { u.seen = Date.now(); return u.ready; }
   let resolve;
@@ -178,9 +176,7 @@ async function flushUsers() {
   if (queue.length) flushTimer = setTimeout(flushUsers, LOOKUP_WAIT);
   if (!batch.length) return;
 
-  const personal = config.personal
-    ? "personalEmoteSet{id emotes(page:1,perPage:1000){items{alias flags{zeroWidth} emote{id defaultName flags{defaultZeroWidth}}}}}"
-    : "";
+  const personal = "personalEmoteSet{id emotes(page:1,perPage:1000){items{alias flags{zeroWidth} emote{id defaultName flags{defaultZeroWidth}}}}}";
   const parts = batch.map((key, i) => {
     const [platform, id] = key.split(":");
     return `u${i}:userByConnection(platform:${PLATFORM[platform]},platformId:${JSON.stringify(id)}){id style{activePaintId activeBadgeId} ${personal}}`;
@@ -256,13 +252,13 @@ export const stv = {
   // For tests: how many users and followed personal sets are held.
   stats: () => ({ users: users.size, personal: personalSubs.size }),
   hasPersonal(key) {
-    return !!(config.personal && users.get(key)?.personal?.size);
+    return !!users.get(key)?.personal?.size;
   },
 
   cosmeticsFor(key) {
     const u = users.get(key);
     if (!u) return {};
-    return { paint: paints.get(u.paintId) || null, badge: config.stvBadges ? badgeInfo(badges.get(u.badgeId)) : null };
+    return { paint: paints.get(u.paintId) || null, badge: badgeInfo(badges.get(u.badgeId)) };
   },
 
   // 7TV paint -> CSS for a text-clipped name.
@@ -294,13 +290,13 @@ export const stv = {
 
   // 7TV emote lookups, by tier, for the shared tokenizer.
   personal(word, userKey) {
-    return config.sevenTV && config.personal ? users.get(userKey)?.personal?.get(word) || null : null;
+    return users.get(userKey)?.personal?.get(word) || null;
   },
   channel(word, platform) {
-    return config.sevenTV ? channelEmotes[platform]?.get(word) || null : null;
+    return channelEmotes[platform]?.get(word) || null;
   },
   global(word) {
-    return config.sevenTV ? globalEmotes.get(word) || null : null;
+    return globalEmotes.get(word) || null;
   },
 
   // Lets the demo page give a fake user a real paint and badge.
@@ -330,7 +326,6 @@ const events = (() => {
     if (ws && ready) ws.send(JSON.stringify({ op: 35, d: { type, condition } }));
   }
   function connect() {
-    if (!config.sevenTV) return;
     const sock = (ws = new WebSocket(EVENTS));
     let lastData = Date.now();
     let beat = 30000; // 7TV's heartbeat interval, from its hello
@@ -439,7 +434,7 @@ function handle(type, body) {
         } else if (o.kind === "BADGE") {
           if (create) { u.badgeId = o.ref_id; needCosmetic(o.ref_id); }
           else if (u.badgeId === o.ref_id) u.badgeId = null;
-        } else if (o.kind === "EMOTE_SET" && config.personal) {
+        } else if (o.kind === "EMOTE_SET") {
           if (create) {
             // Fetch the set, then follow it.
             getJSON(`${V3}/emote-sets/${o.ref_id}`).then((set) => {

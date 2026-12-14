@@ -27,7 +27,7 @@ A single chat overlay for **Twitch** and **Kick**, built for OBS browser sources
 
 `/emotewall` is a second overlay that uses the same Twitch and Kick connections, but shows only emotes: every emote sent in chat (7TV, BTTV, FFZ, Twitch and Kick, with zero-width emotes and modifiers) floats across the screen. Emotes from deleted messages, timeouts and bans are removed. Build its URL on its own setup page, `/create/emotewall`, and add it to OBS as a full-screen Browser Source.
 
-It reads `twitch`, `kick` (and the manual Kick ids), `ignore`, `system`, `7tv`, `personal`, `bttv`, `ffz`, `modifiers` and `demo` from the options below, plus its own:
+It reads `twitch`, `kick` (and the manual Kick ids), `ignore` and `demo` from the options below, and always uses 7TV (with personal emotes), BTTV, FFZ and emote modifiers. Its own options:
 
 | Option | Default | Meaning |
 | --- | --- | --- |
@@ -37,6 +37,7 @@ It reads `twitch`, `kick` (and the manual Kick ids), `ignore`, `system`, `7tv`, 
 | `permsg` | 5 | Most emotes taken from one message |
 | `maxemotes` | 60 | Most emotes on screen at once; extra ones are skipped |
 | `sway` | 1 | Gentle side-to-side drift |
+| `system` | 1 | Emotes from sub and resub messages |
 
 ## Use it
 
@@ -53,38 +54,23 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `twitch` | | Twitch channel name |
 | `kick` | | Kick channel name |
 | `kickchatroom`, `kickchannel`, `kickuser` | | Manual Kick ids, only if the channel lookup is blocked |
-| `size` | 20 | Font size in px |
-| `max` | 40 | Messages kept on screen |
-| `pintime` | 10 | Seconds that subs, gifts, bits, raids, watch streaks and other highlighted messages are kept on screen. If chat would push one off the top sooner, it's pinned above the chat until the time is up (at most 3 at once). 0 = off |
-| `fade` | 30 | Seconds before a message fades out (0 = never). Always fades, even with animations off |
-| `emotescale` | 1 | Emote size relative to the text (2 = twice as big) |
-| `outline` | 1 | Text outline thickness in px (0 = none) |
+| `size` | 20 | Font size in px. Emotes, badges and GIFs (up to 7× the font size tall) scale with it |
+| `emotescale` | 1 | Emote size relative to the text (2 = twice as big). Lines with bigger emotes grow to fit them |
+| `fade` | 30 | Seconds before a message fades out (0 = never) |
 | `twitchicon`, `kickicon` | 0 | Twitch / Kick logo before names |
-| `replies` | 1 | Reply line |
-| `7tv`, `personal`, `paints`, `7tvbadges` | 1 | 7TV features |
-| `bttv`, `ffz` | 1 | BTTV / FFZ emotes |
-| `modifiers` | 1 | BTTV and FFZ emote modifiers |
-| `extbadges` | 1 | BTTV and FFZ badges |
-| `system` | 1 | Subs, gifts, raids, watch streaks… |
-| `shared` | 1 | Show Twitch shared chat messages (chat only; partner channels' subs, raids and other events are never shown) |
-| `combo` | 1 | Collapse back-to-back emote-only messages from different people into a combo counter |
-| `dedupe` | 1 | When someone sends the same message twice in a row with nothing in between, the existing line takes a quick "hit" (one per repeat) instead of adding another |
-| `gifs` | 1 | Show Twitch chat GIFs |
-| `redeems` | 1 | Highlight channel point redemptions that come with text |
+| `pronouns` | 0 | Show Twitch users' pronouns from [pronouns.alejo.io](https://pr.alejo.io/) |
 | `hidelinks` | 0 | Replace links in messages with `[link]` |
 | `censor` | 0 | Replace swear words and slurs with asterisks (endings like -ing or -ed stay visible; slurs are hidden whole) |
 | `censorwords` | | Extra words to censor, comma separated (needs `censor=1`) |
-| `gifheight` | 140 | Max GIF height in px |
-| `animin` | none | New message animation: `none`, `fade`, `slideup`, `slideleft`, `slideright`, `pop` |
-| `animspeed` | 600 | New message animation length in ms. Messages hidden by `fade` always fade out over 600ms. Deleted, banned and cleared messages always vanish at once |
-| `combobump` | 1 | Combo counter pops when it goes up |
-| `subgradient` | 0 | Subscribers' names shimmer in a slow gradient of their own colour (7TV paints take priority) |
-| `vipgradient`, `modgradient` | 0 | The same shimmer for VIPs and mods |
-| `twemoji` | 1 | Draw emoji as [Twemoji](https://github.com/jdecked/twemoji) images instead of the system emoji font |
-| `pronouns` | 0 | Show Twitch users' pronouns from [pronouns.alejo.io](https://pr.alejo.io/) |
-| `hidecmds` | 0 | Hide messages starting with `!` |
 | `ignore` | | Comma separated user names to hide |
 | `demo` | 0 | Sample messages instead of live chat |
+
+Everything else is fixed, and old URLs that still set removed options keep working (those options are ignored):
+
+- Text has a 1px black outline.
+- Up to 40 messages are kept. New messages fade in over 250ms. Deleted, banned and cleared messages vanish at once; messages hidden by `fade` fade out over 600ms.
+- Subs, gifts, bits, raids, watch streaks, highlighted messages and channel point redeems with text are always shown, and stay on screen for at least 10 seconds: if chat would push one off the top sooner, it's pinned above the chat until the time is up (at most 3 at once).
+- Always on: reply context, Twemoji, 7TV (emotes, zero-width, personal emotes, paints, badges), BTTV and FFZ (emotes, modifiers, badges), Twitch shared chat (chat only), Twitch chat GIFs, emote combos with the counter pop, and name shimmers for subs, VIPs and mods (7TV paints take priority).
 
 ## Deploy on Cloudflare Pages
 

@@ -36,71 +36,20 @@
   <section class="card">
     <h2>Look</h2>
     <div class="grid three">
-      <label>Font size (px) <input autocomplete="off" type="number" id="size" value="20" min="10" max="60"></label>
+      <label>Font size (px) <input autocomplete="off" type="number" id="size" value="20" min="10" max="60"><small>emotes, badges and GIFs scale with it</small></label>
       <label>Emote scale <input autocomplete="off" type="number" id="emotescale" value="1" min="0.5" max="4" step="0.25"><small>1 = normal, 2 = double</small></label>
-      <label>Outline (px) <input autocomplete="off" type="number" id="outline" value="1" min="0" max="10"><small>0 = none</small></label>
-      <label>Max messages <input autocomplete="off" type="number" id="max" value="40" min="1" max="200"></label>
-      <label>Keep events on screen (sec) <input autocomplete="off" type="number" id="pintime" value="10" min="0" max="600"><small>subs, bits, streaks… 0 = off</small></label>
       <label>Hide messages after (sec) <input autocomplete="off" type="number" id="fade" value="30" min="0" max="3600"><small>fades out, 0 = never</small></label>
-      <label>GIF max height (px) <input autocomplete="off" type="number" id="gifheight" value="140" min="40" max="600"></label>
     </div>
     <div class="checks">
       <label><input autocomplete="off" type="checkbox" id="twitchicon"> Twitch logo</label>
       <label><input autocomplete="off" type="checkbox" id="kickicon"> Kick logo</label>
-      <label><input autocomplete="off" type="checkbox" id="replies" checked> Reply context</label>
-      <label><input autocomplete="off" type="checkbox" id="subgradient"> Sub name shimmer <small>gradient of their colour</small></label>
-      <label><input autocomplete="off" type="checkbox" id="vipgradient"> VIP name shimmer</label>
-      <label><input autocomplete="off" type="checkbox" id="modgradient"> Mod name shimmer</label>
-      <label><input autocomplete="off" type="checkbox" id="twemoji" checked> Twemoji <small>same emoji on every PC</small></label>
       <label><input autocomplete="off" type="checkbox" id="pronouns"> Pronouns <small>Twitch, from pronouns.alejo.io</small></label>
     </div>
   </section>
 
   <section class="card">
-    <h2>Animations</h2>
-    <div class="grid">
-      <label>New message animation
-        <select autocomplete="off" id="animin">
-          <option value="none">None</option>
-          <option value="fade">Fade in</option>
-          <option value="slideup">Slide up</option>
-          <option value="slideleft">Slide in from right</option>
-          <option value="slideright">Slide in from left</option>
-          <option value="pop">Pop</option>
-        </select>
-      </label>
-      <label>Animation speed (ms)<input autocomplete="off" type="number" id="animspeed" value="600" min="50" max="3000" step="50"></label>
-    </div>
-    <div class="checks">
-      <label><input autocomplete="off" type="checkbox" id="combobump" checked> Combo counter pop</label>
-    </div>
-  </section>
-
-  <section class="card">
-    <h2>7TV, BTTV &amp; FFZ</h2>
-    <div class="checks">
-      <label><input autocomplete="off" type="checkbox" id="7tv" checked> 7TV emotes</label>
-      <label><input autocomplete="off" type="checkbox" id="personal" checked> Personal emotes</label>
-      <label><input autocomplete="off" type="checkbox" id="paints" checked> Name paints</label>
-      <label><input autocomplete="off" type="checkbox" id="7tvbadges" checked> 7TV badges</label>
-      <label><input autocomplete="off" type="checkbox" id="bttv" checked> BTTV emotes</label>
-      <label><input autocomplete="off" type="checkbox" id="ffz" checked> FFZ emotes</label>
-      <label><input autocomplete="off" type="checkbox" id="modifiers" checked> Emote modifiers</label>
-      <label><input autocomplete="off" type="checkbox" id="extbadges" checked> BTTV &amp; FFZ badges</label>
-    </div>
-    <p class="hint">Modifiers: BTTV <code>w!</code> wide, <code>h!</code>/<code>v!</code> flip, <code>z!</code> zero-width, <code>c!</code> cursed, <code>l!</code>/<code>r!</code> rotate, <code>p!</code> party, <code>s!</code> shake (before an emote), and FFZ effect emotes like <code>ffzW</code>, <code>ffzSpin</code>, <code>ffzRainbow</code> (after an emote).</p>
-  </section>
-
-  <section class="card">
     <h2>Chat</h2>
     <div class="checks">
-      <label><input autocomplete="off" type="checkbox" id="system" checked> Subs, gifts, raids, watch streaks</label>
-      <label><input autocomplete="off" type="checkbox" id="shared" checked> Twitch shared chat</label>
-      <label><input autocomplete="off" type="checkbox" id="combo" checked> Emote combos</label>
-      <label><input autocomplete="off" type="checkbox" id="dedupe" checked> Collapse repeated spam (hits the line instead)</label>
-      <label><input autocomplete="off" type="checkbox" id="gifs" checked> Twitch GIFs</label>
-      <label><input autocomplete="off" type="checkbox" id="redeems" checked> Highlight channel point redeems</label>
-      <label><input autocomplete="off" type="checkbox" id="hidecmds"> Hide !commands</label>
       <label><input autocomplete="off" type="checkbox" id="hidelinks"> Replace links with [link]</label>
       <label><input autocomplete="off" type="checkbox" id="censor"> Censor swear words</label>
     </div>
@@ -108,6 +57,7 @@
       <input autocomplete="off" type="text" id="ignore" placeholder="nightbot, streamelements, botrix"></label>
     <label class="wide">Extra words to censor <small>comma separated, used when "Censor swear words" is on</small>
       <input autocomplete="off" type="text" id="censorwords" placeholder="word1, word2"></label>
+    <p class="hint">Always on: 7TV, BTTV and FFZ emotes, badges, paints and modifiers; subs, gifts, raids, watch streaks and redeems (kept on screen 10 seconds); shared chat, replies, GIFs, emote combos, Twemoji and name shimmers for subs, VIPs and mods.</p>
   </section>
 
   <section class="card url">

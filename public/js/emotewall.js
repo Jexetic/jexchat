@@ -100,14 +100,14 @@ function show(fragments, platform, userKey, id, login) {
 }
 
 hooks.message = (m) => show(m.fragments, m.platform, m.userKey, m.id, m.login || m.user);
-hooks.system = (n) => { if (config.system) show(n.fragments, n.platform, n.userKey, n.id, n.user); };
+hooks.system = (n) => { if (wall.system) show(n.fragments, n.platform, n.userKey, n.id, n.user); };
 hooks.status = () => {};
 const drop = (sel) => box.querySelectorAll(sel).forEach((n) => n.remove());
 hooks.removeById = (id) => drop(`.floater[data-id="${CSS.escape(id)}"]`);
 hooks.removeByUser = (key) => drop(`.floater[data-user="${CSS.escape(key)}"]`);
 hooks.clearPlatform = (p) => drop(`.floater[data-user^="${CSS.escape(p)}:"]`);
 
-if (config.sevenTV) stv.loadGlobal();
+stv.loadGlobal();
 loadThirdPartyGlobal();
 
 if (config.demo) {

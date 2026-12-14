@@ -60,7 +60,7 @@ const FAKE_WS = () => {
   const E = (pg, fn, arg) => pg.evaluate(fn, arg);
 
   // 1. Flood: 5,000 messages from 2,000 chatters, both platforms, as fast as possible.
-  let pg = await open('twitch=x&max=40&animin=pop&subgradient=1&combo=1&dedupe=1');
+  let pg = await open('twitch=x');
   let r = await E(pg, async () => {
     const t0 = performance.now();
     for (let i = 0; i < 5000; i++) {
@@ -132,7 +132,7 @@ const FAKE_WS = () => {
   await pg.close();
 
   // 4. Removal storms and edge cases.
-  pg = await open('twitch=x&combo=1&dedupe=1');
+  pg = await open('twitch=x');
   r = await E(pg, async () => {
     for (let i = 0; i < 3000; i++) T.feed(`@target-msg-id=nope${i} :tmi.twitch.tv CLEARMSG #c :x`);
     for (let i = 0; i < 300; i++) T.feed(`@target-user-id=${i} :tmi.twitch.tv CLEARCHAT #c :u`);
@@ -143,7 +143,7 @@ const FAKE_WS = () => {
     const combo = !!document.querySelector('.msg.combo');
     for (const id of ids) T.feed(`@target-msg-id=${id} :tmi.twitch.tv CLEARMSG #c :x`);
     const comboGone = !document.querySelector('#chat .msg.combo:not(.out)');
-    // Spam hits, then the user is banned mid-hit.
+    // Spam, then the user is banned.
     for (let i = 0; i < 20; i++) T.msg(200, 'spammer', 'same thing');
     T.feed('@target-user-id=200 :tmi.twitch.tv CLEARCHAT #c :spammer');
     const spamGone = !T.texts().some((t) => t.includes('same thing'));
@@ -156,7 +156,7 @@ const FAKE_WS = () => {
   });
   ok('Thousands of deletes/bans for unknown messages are harmless', r.rows === 0, `${r.rows} rows left`);
   ok('Deleting every combo member removes the combo', r.combo && r.comboGone);
-  ok('Ban during spam hits removes the row', r.spamGone);
+  ok('Ban during spam removes every row', r.spamGone);
   ok('Deleted message replayed after a reconnect stays hidden', r.replay);
   await pg.close();
 
@@ -186,7 +186,7 @@ const FAKE_WS = () => {
   await pg.close();
 
   // 6. Event bursts: 200-sub gift bomb with every recipient line, plus 100 raids.
-  pg = await open('twitch=x&pintime=10&max=30');
+  pg = await open('twitch=x');
   r = await E(pg, async () => {
     const t0 = performance.now();
     T.feed('@msg-id=submysterygift;msg-param-mass-gift-count=200;msg-param-community-gift-id=G1;system-msg=Big\\sgifted\\s200;id=g0;user-id=9;room-id=1 :tmi.twitch.tv USERNOTICE #c');
@@ -199,7 +199,7 @@ const FAKE_WS = () => {
       lastVisible: (() => { const l = T.rows().pop(); return l && l.getBoundingClientRect().bottom <= innerHeight + 1; })() };
   });
   ok('Gift bomb of 200 shows one line', r.gifts === 0, `${r.gifts} per-recipient lines`);
-  ok('100 raids at once: at most 3 pinned, newest chat still visible', r.pins <= 3 && r.lastVisible && r.rows <= 33, `pins ${r.pins}, rows ${r.rows}, ${r.dt.toFixed(0)}ms`);
+  ok('100 raids at once: at most 3 pinned, newest chat still visible', r.pins <= 3 && r.lastVisible && r.rows <= 43, `pins ${r.pins}, rows ${r.rows}, ${r.dt.toFixed(0)}ms`);
   await pg.close();
 
   // 7. Silly URL values.

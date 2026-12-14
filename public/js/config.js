@@ -25,20 +25,15 @@ const list = (key) =>
 
 // Every option's default, by its URL name. The setup page (/create) reads
 // these too, so the generator and the overlay can never disagree.
+// Everything else (outline, max messages, event time, animation,
+// 7TV/BTTV/FFZ, subs, shared chat, combos, GIFs, replies, shimmers…) is fixed.
 export const DEFAULTS = {
-  size: 20, emotescale: 1, max: 40, pintime: 10, fade: 30, gifheight: 140,
-  outline: 1, twitchicon: false, kickicon: false, replies: true,
-  system: true, shared: true, hidecmds: false, combo: true, dedupe: true, gifs: true, redeems: true,
-  hidelinks: false, censor: false,
-  "7tv": true, personal: true, paints: true, "7tvbadges": true,
-  bttv: true, ffz: true, modifiers: true, extbadges: true,
-  animin: "none", animspeed: 600, combobump: true,
-  pronouns: false, subgradient: false, vipgradient: false, modgradient: false, twemoji: true, demo: false,
+  size: 20, emotescale: 1, fade: 30, twitchicon: false, kickicon: false,
+  hidelinks: false, censor: false, pronouns: false, demo: false,
 };
 const D = DEFAULTS;
 
-// Emote wall (/emotewall) options. It also reads twitch, kick, 7tv, personal, bttv, ffz,
-// modifiers, ignore and demo from the options above.
+// Emote wall (/emotewall) options. It also reads twitch, kick, ignore and demo from below.
 export const WALL_DEFAULTS = {
   emotesize: 72,  // emote height in px
   speed: 8,       // seconds an emote takes to cross the screen
@@ -46,6 +41,7 @@ export const WALL_DEFAULTS = {
   permsg: 5,      // most emotes taken from one message
   maxemotes: 60,  // most emotes on screen at once; extra ones are skipped
   sway: true,     // gentle side to side drift
+  system: true,   // emotes from sub and resub messages
 };
 const W = WALL_DEFAULTS;
 export const wall = {
@@ -55,6 +51,7 @@ export const wall = {
   perMsg: Math.max(1, int("permsg", W.permsg)),
   maxEmotes: Math.max(1, int("maxemotes", W.maxemotes)),
   sway: bool("sway", W.sway),
+  system: bool("system", W.system),
 };
 
 export const config = {
@@ -68,41 +65,13 @@ export const config = {
 
   size: Math.min(300, Math.max(6, int("size", D.size))),          // font size in px
   emoteScale: Math.min(10, num("emotescale", D.emotescale)), // emote size multiplier, relative to the font
-  max: Math.min(500, Math.max(1, int("max", D.max))),            // messages kept on screen
-  pinTime: Math.max(0, int("pintime", D.pintime)), // seconds subs/bits/etc. stay on screen before chat can push them off
   fade: int("fade", D.fade),           // seconds before a message hides, 0 = never
   twitchIcon: bool("twitchicon", bool("icons", D.twitchicon)), // Twitch logo before names
   kickIcon: bool("kickicon", bool("icons", D.kickicon)),     // Kick logo before names
-  outline: Math.min(10, Math.max(0, int("outline", D.outline))),           // text outline thickness in px, 0 = none
-  hideCommands: bool("hidecmds", D.hidecmds),
   ignore: new Set(list("ignore")),
-  system: bool("system", D.system),   // subs, gifts, raids, watch streaks…
-  replies: bool("replies", D.replies),
   hideLinks: bool("hidelinks", D.hidelinks), // replace links with [link]
   censor: bool("censor", D.censor),       // replace swear words with ****
   censorWords: list("censorwords"),    // extra words to censor (whole words)
-  redeems: bool("redeems", D.redeems),  // highlight channel point redemptions that come with text
-  dedupe: bool("dedupe", D.dedupe),   // a user repeating the same message hits the existing row instead
-  combo: bool("combo", D.combo),     // collapse repeated emote-only messages into a counter
-  gifs: bool("gifs", D.gifs),       // Twitch chat GIFs (Tier 2/3 subs)
-  gifHeight: Math.min(1000, Math.max(10, int("gifheight", D.gifheight))), // max GIF height in px
-  sevenTV: bool("7tv", D["7tv"]),
-  paints: bool("paints", D.paints),
-  stvBadges: bool("7tvbadges", D["7tvbadges"]),
-  personal: bool("personal", D.personal),
-  bttv: bool("bttv", D.bttv),
-  ffz: bool("ffz", D.ffz),
-  modifiers: bool("modifiers", D.modifiers), // BTTV w! h! v! … and FFZ ffzW ffzSpin …
-  extBadges: bool("extbadges", D.extbadges), // BTTV and FFZ badges (Twitch users)
-  subGradient: bool("subgradient", D.subgradient), // subs' names shimmer in a gradient of their own colour
-  vipGradient: bool("vipgradient", D.vipgradient), // same for VIPs
-  modGradient: bool("modgradient", D.modgradient), // same for mods
-  twemoji: bool("twemoji", D.twemoji), // draw emoji as Twemoji images instead of the system font
-  sharedChat: bool("shared", D.shared), // show messages from Twitch shared chat partners
-  // Animations (only the combo pop is on by default).
-  animIn: pick("animin", ["none", "fade", "slideup", "slideleft", "slideright", "pop"], D.animin),
-  animSpeed: Math.min(3000, Math.max(50, int("animspeed", D.animspeed))), // ms
-  comboBump: bool("combobump", D.combobump),  // combo counter pops when it goes up
   pronouns: bool("pronouns", D.pronouns),   // Twitch pronouns from pronouns.alejo.io
   demo: bool("demo", D.demo),
 };

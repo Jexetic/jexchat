@@ -1,5 +1,4 @@
 // Twitch chat through anonymous, read-only IRC over WebSocket.
-import { config } from "./config.js";
 import { addMessage, addSystem, removeById, removeByUser, clearPlatform, setStatus } from "./render.js";
 import { stv } from "./seventv.js";
 import { enqueue } from "./pipeline.js";
@@ -83,7 +82,7 @@ export function cheerFragments(frags) {
 export function twitchFragments(text, emotesTag, gifsTag) {
   const chars = Array.from(text);
   const ranges = [];
-  if (config.gifs && gifsTag) {
+  if (gifsTag) {
     for (const g of gifsTag.split(/,(?=\d+-\d+\|)/)) {
       const m = /^(\d+)-(\d+)\|([^|]*)\|(.+)$/.exec(g);
       if (m && +m[2] >= +m[1] && +m[2] < chars.length && /^https:\/\//.test(m[4])) ranges.push({ s: +m[1], e: +m[2], gif: { id: m[3], url: m[4] } });
@@ -128,8 +127,6 @@ let roomId = null;
 
 function handlePrivmsg(m) {
   const t = m.tags;
-  if (t["source-room-id"] && roomId && t["source-room-id"] !== roomId && !config.sharedChat) return;
-
   let text = m.params[1] || "";
   let action = false;
   const am = /^\u0001ACTION (.*?)\u0001?$/s.exec(text); // some clients leave off the closing \u0001
@@ -147,7 +144,7 @@ function handlePrivmsg(m) {
   if (t.bits) { highlight = "bits"; note = `Cheered ${t.bits} bits`; }
   else if (t["msg-id"] === "highlighted-message") { highlight = "highlighted"; note = "Highlighted message"; }
   // Channel point rewards that ask for text: highlighted only (the reward name needs a login to look up).
-  else if (t["custom-reward-id"] && config.redeems) highlight = "redeem";
+  else if (t["custom-reward-id"]) highlight = "redeem";
   else if (t["first-msg"] === "1") { highlight = "first"; note = "First time chatting"; }
 
   let native = twitchFragments(text, t.emotes, t.gifs);

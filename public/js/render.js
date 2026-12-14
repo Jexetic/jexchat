@@ -14,28 +14,25 @@ const allRows = (sel) => [...chat.querySelectorAll(sel), ...(pins ? pins.querySe
 // ---------- look ----------
 document.documentElement.style.setProperty("--font-size", config.size + "px");
 document.documentElement.style.setProperty("--emote-scale", String(config.emoteScale));
-document.documentElement.style.setProperty("--gif-h", config.gifHeight + "px");
 document.body.classList.toggle("hide-twitch-icon", !config.twitchIcon);
 document.body.classList.toggle("hide-kick-icon", !config.kickIcon);
-document.documentElement.style.setProperty("--anim-ms", config.animSpeed + "ms");
-if (config.animIn !== "none") document.body.classList.add("in-" + config.animIn);
 
-// Thick outline: text-shadows in a ring around the glyphs.
+// Fixed look: messages fade in over 250ms (overlay.css), outline 1px, at most
+// MAX_ROWS rows, and events stay PIN_TIME seconds before chat can push them off.
+const MAX_ROWS = 40;
+const PIN_TIME = 10;
+
+// 1px outline: text-shadows in a ring around the glyphs.
 {
-  const r = Math.max(0, config.outline);
   const ring = [];
-  if (r > 0) {
-    const steps = Math.max(8, Math.round(r * 8));
-    for (let i = 0; i < steps; i++) {
-      const a = (i / steps) * Math.PI * 2;
-      ring.push(`${(Math.cos(a) * r).toFixed(2)}px ${(Math.sin(a) * r).toFixed(2)}px 0 #000`);
-    }
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    ring.push(`${Math.cos(a).toFixed(2)}px ${Math.sin(a).toFixed(2)}px 0 #000`);
   }
-  document.documentElement.style.setProperty("--text-outline", ring.length ? ring.join(", ") : "none");
+  document.documentElement.style.setProperty("--text-outline", ring.join(", "));
   // Gradient names are clipped backgrounds, which text-shadow would cover; they get the outline as filters.
-  const f = r > 0 ? [[r, 0], [-r, 0], [0, r], [0, -r]].map(([x, y]) => `drop-shadow(${x}px ${y}px 0 #000)`) : [];
-  document.documentElement.style.setProperty("--outline-filter", f.length ? f.join(" ") : "none");
-
+  document.documentElement.style.setProperty("--outline-filter",
+    "drop-shadow(1px 0 0 #000) drop-shadow(-1px 0 0 #000) drop-shadow(0 1px 0 #000) drop-shadow(0 -1px 0 #000)");
 }
 
 // ---------- other pages ----------
@@ -144,11 +141,11 @@ function subPartner([r, g, b]) {
   return `hsl(${Math.round(h + 60) % 360},${Math.round(Math.min(1, s + 0.15) * 100)}%,${Math.round(l2 * 100)}%)`;
 }
 
-// Sets a row's name colour, and for subs/VIPs/mods (when their shimmer is on) a second colour for the moving gradient.
+// Sets a row's name colour, and for subs/VIPs/mods a second colour for the moving gradient.
 function setNameColor(row, color, fallbackName, roles = {}) {
   const c = readable(color) || fallbackColor(fallbackName);
   row.style.setProperty("--name-color", c);
-  if (!((config.subGradient && roles.sub) || (config.vipGradient && roles.vip) || (config.modGradient && roles.mod))) return;
+  if (!(roles.sub || roles.vip || roles.mod)) return;
   const m = /rgb\((\d+),(\d+),(\d+)\)/.exec(c) || /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c);
   if (!m) return;
   const rgb = m.slice(1, 4).map((v) => (c.startsWith("rgb") ? +v : parseInt(v, 16)));
@@ -270,12 +267,12 @@ function badgeEl(b) {
 // Adds or refreshes the 7TV paint and badge on one row.
 export function applyCosmetics(row) {
   const key = row.dataset.user;
-  if (!key || !config.sevenTV) return;
+  if (!key) return;
   const name = row.querySelector(":scope > .line .name, :scope > .name-line .name");
   const badges = row.querySelector(":scope > .line .badges, :scope > .name-line .badges");
   const c = stv.cosmeticsFor(key);
 
-  if (name && config.paints) {
+  if (name) {
     const css = c.paint ? stv.paintStyle(c.paint) : null;
     if (css) {
       name.classList.add("painted");
@@ -288,7 +285,7 @@ export function applyCosmetics(row) {
       name.style.backgroundImage = name.style.backgroundSize = name.style.filter = "";
     }
   }
-  if (badges && config.stvBadges) {
+  if (badges) {
     badges.querySelector(".stv-badge")?.remove();
     if (c.badge) {
       const img = badgeEl({ src: c.badge.src, srcset: c.badge.srcset, title: c.badge.title });
@@ -322,15 +319,13 @@ export function refreshUser(key) {
 // ---------- rows ----------
 const deletedIds = new Set(); // deletions that arrive before their message renders
 
-// Adds a row at the bottom, with the entry animation if it's on.
+// Adds a row at the bottom, with the fade-in.
 function insertRow(row) {
-  if (config.pinTime > 0 && (row.classList.contains("sys") || row.classList.contains("hl"))) {
-    row.dataset.pinUntil = String(Date.now() + config.pinTime * 1000);
+  if (row.classList.contains("sys") || row.classList.contains("hl")) {
+    row.dataset.pinUntil = String(Date.now() + PIN_TIME * 1000);
   }
-  if (config.animIn !== "none") {
-    row.classList.add("enter");
-    row.addEventListener("animationend", () => row.classList.remove("enter"), { once: true });
-  }
+  row.classList.add("enter");
+  row.addEventListener("animationend", () => row.classList.remove("enter"), { once: true });
   chat.append(row);
   syncShimmer(row);
 }
@@ -349,7 +344,7 @@ function trim() {
   // Oldest first, but events still inside their keep-on-screen time are skipped.
   // Only as many events as can be pinned (PIN_MAX) are spared, so a burst of
   // events can never push out the chat messages that came after it.
-  let extra = chat.children.length - config.max;
+  let extra = chat.children.length - MAX_ROWS;
   let spared = pins ? pins.querySelectorAll(".msg:not(.out)").length : 0;
   for (const row of [...chat.children]) {
     if (extra <= 0) break;
@@ -362,12 +357,12 @@ function trim() {
 
 // ---------- keeping events on screen ----------
 // Subs, bits, watch streaks and other highlighted rows can't be pushed off the top
-// until config.pinTime has passed: once one reaches the top edge it moves into #pins,
+// until PIN_TIME has passed: once one reaches the top edge it moves into #pins,
 // above the chat, and leaves when its time is up. At most PIN_MAX are pinned at once.
 const PIN_MAX = 3;
 let pinQueued = false;
 function queuePinCheck() {
-  if (!pins || config.pinTime <= 0 || pinQueued) return;
+  if (!pins || pinQueued) return;
   pinQueued = true;
   requestAnimationFrame(() => { pinQueued = false; checkPins(); });
 }
@@ -386,7 +381,7 @@ function checkPins() {
   const still = live.filter(pinned);
   for (let i = 0; i < still.length - PIN_MAX; i++) removeRow(still[i], true);
 }
-if (pins && config.pinTime > 0) {
+if (pins) {
   setInterval(checkPins, 500);
   new ResizeObserver(() => {
     document.documentElement.style.setProperty("--pins-h", pins.offsetHeight + "px");
@@ -396,52 +391,6 @@ if (pins && config.pinTime > 0) {
 function scheduleFade(row) {
   clearTimeout(row._fade);
   if (config.fade > 0) row._fade = setTimeout(() => removeRow(row, true), config.fade * 1000);
-}
-
-// ---------- spam dedupe ----------
-// The same user sending the same message again (often with an invisible
-// character added to get past Twitch's duplicate check) hits the row that's
-// already on screen instead of adding another one.
-const INVISIBLE = /[\u{E0000}-\u{E007F}\u034F\u200B-\u200F\u2060-\u2064\uFEFF\u{1D173}-\u{1D17A}]/gu;
-function spamSig(m) {
-  const body = m.fragments.map((f) => f.type === "text" ? f.text : (f.name || f.src || "")).join(" ")
-    .replace(INVISIBLE, "").replace(/\s+/g, " ").trim().toLowerCase();
-  if (!body) return "";
-  return (m.action ? "/me " : "") + (m.reply ? "@" + String(m.reply.user).toLowerCase() + " " : "") + body;
-}
-function findDuplicate(m, sig) {
-  // Only a repeat of the line right above counts: if anything else was shown
-  // in between (another person, an event), the repeat gets a new line.
-  const key = m.userKey || "";
-  if (!key) return null;
-  let last = chat.lastElementChild;
-  while (last && last.classList.contains("out")) last = last.previousElementSibling;
-  if (!last || last.classList.contains("sys") || last.dataset.user !== key || last._sig !== sig) return null;
-  return last;
-}
-// Each repeat lands as its own short "hit". Repeats that arrive while a hit is
-// still playing queue up (a few at most) so a burst reads as several hits, and
-// each hit in a streak lands a little harder.
-const HIT_QUEUE_MAX = 3;
-function pulseRow(row, id) {
-  if (id) row.dataset.ids = ((row.dataset.ids || "") + " " + id).trim();
-  row._streak = Math.min((row._streak || 0) + 1, 6);
-  if (row.classList.contains("hit")) { row._hits = Math.min((row._hits || 0) + 1, HIT_QUEUE_MAX); return; }
-  playHit(row);
-}
-function playHit(row) {
-  const line = row.querySelector(":scope > .line");
-  row.style.setProperty("--hit", String(1 + (row._streak - 1) * 0.12));
-  row.classList.remove("hit");
-  void row.offsetWidth; // restart the animation
-  row.classList.add("hit");
-  if (!line || line._hitBound) return;
-  line._hitBound = true;
-  line.addEventListener("animationend", (e) => {
-    if (e.animationName !== "dup-hit") return;
-    row.classList.remove("hit");
-    if (row._hits > 0) { row._hits--; playHit(row); }
-  });
 }
 
 function platIcon(platform) {
@@ -490,19 +439,9 @@ export function addMessage(m) {
   if (m.id && deletedIds.has(m.id)) return;
   if (!firstSighting(m.id)) return;
   if (config.ignore.has((m.login || m.user || "").toLowerCase())) return;
-  if (config.hideCommands) {
-    const first = m.fragments.find((f) => f.type !== "text" || f.text.trim());
-    if (first && first.type === "text" && first.text.trimStart().startsWith("!")) return;
-  }
-
-  const spam = config.dedupe && !m.highlight && !m.note ? spamSig(m) : "";
-  if (spam) {
-    const dup = findDuplicate(m, spam);
-    if (dup) { pulseRow(dup, m.id); return; }
-  }
 
   // Emote-only messages may join a combo instead of getting their own row.
-  const sig = config.combo && !m.action && !m.reply ? emoteOnly(tokenize(m.fragments, m.platform, m.userKey)) : null;
+  const sig = !m.action && !m.reply ? emoteOnly(tokenize(m.fragments, m.platform, m.userKey)) : null;
   if (sig && joinCombo(sig, m)) return;
 
   const row = el("div", `msg ${m.platform}`);
@@ -511,11 +450,10 @@ export function addMessage(m) {
   if (m.accent) row.classList.add("accent-" + m.accent);
   row.dataset.id = m.id || "";
   row.dataset.user = m.userKey || "";
-  row._sig = spam;
   setNameColor(row, m.color, m.user, m.roles);
 
   if (m.note) row.append(el("div", "note", m.note));
-  if (m.reply && config.replies) {
+  if (m.reply) {
     const r = el("div", "reply");
     r.append(el("span", "reply-arrow", "↪ "), el("span", "reply-user", "@" + m.reply.user), emojiSpan("", " " + cleanText(m.reply.text || "")));
     row.append(r);
@@ -591,11 +529,9 @@ function joinCombo(sig, m) {
 
 function drawCombo(c) {
   c.count.textContent = "×" + c.members.size;
-  if (config.comboBump) {
-    c.count.classList.remove("bump");
-    void c.count.offsetWidth; // restart the pop animation
-    c.count.classList.add("bump");
-  }
+  c.count.classList.remove("bump");
+  void c.count.offsetWidth; // restart the pop animation
+  c.count.classList.add("bump");
   clearTimeout(c.fadeTimer);
   if (config.fade > 0) c.fadeTimer = setTimeout(() => removeRow(c.row, true), config.fade * 1000);
 }
@@ -618,7 +554,6 @@ function pruneCombos(test) {
  */
 export function addSystem(n) {
   if (hooks.system) return hooks.system(n);
-  if (!config.system) return;
   if (!firstSighting(n.id)) return;
   const row = el("div", `msg sys ${n.platform} kind-${n.kind || "notice"}`);
   row.dataset.id = n.id || "";
