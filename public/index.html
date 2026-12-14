@@ -6,17 +6,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="/css/setup.css?v=2">
 <style>
-  main { max-width: 640px; padding-top: 80px; }
-  header p { margin-bottom: 10px; }
-  ul.feats { margin: 0 0 24px; padding-left: 20px; color: #a0a2ab; line-height: 1.7; }
-  a.button {
-    display: inline-block; font-weight: 600; padding: 10px 18px; border-radius: 8px;
-    background: #7c6cff; color: #fff; text-decoration: none;
-  }
-  a.button:hover { background: #8d7fff; color: #fff; }
-  .mine { margin-top: 18px; font-size: 13px; color: #6f717b; }
-  .mine a { color: #8a8c96; text-decoration: underline dotted; text-underline-offset: 3px; cursor: copy; }
-  .mine a:hover { color: #c9cad1; }
+  ul.feats { margin: 8px 0 0; padding-left: 20px; color: #a0a2ab; line-height: 1.7; font-size: 14px; }
+  header p { margin-bottom: 12px; }
+  details.feats-box { margin: 0 0 12px; }
+  .mine { margin: 0 0 24px; }
+  .mine a { cursor: copy; }
   #copied { color: #7fdc9b; margin-left: 6px; }
 </style>
 </head>
@@ -24,32 +18,101 @@
 <main>
   <header>
     <h1>JexChat</h1>
-    <p>A free OBS chat overlay for Twitch and Kick, with full 7TV, BTTV and FFZ support.</p>
-    <ul class="feats">
-      <li>Twitch and Kick chat in one overlay</li>
-      <li>7TV, BTTV and FFZ emotes, including zero-width and effect emotes</li>
-      <li>7TV paints, badges and personal emotes, updated live</li>
-      <li>Twitch and Kick badges as images</li>
-      <li>Subs, gift bombs, resubs, raids and watch streaks on Twitch and Kick, kept on screen for at least 10 seconds</li>
-      <li>Animated cheermotes for bits</li>
-      <li>Channel point redeems with text highlighted, on Twitch and Kick</li>
-      <li>Emote combos</li>
-      <li>Twitch chat GIFs, replies and shared chat</li>
-      <li>Deleted messages, timeouts and bans removed instantly</li>
-      <li>Twemoji emoji that look the same everywhere</li>
-      <li>Name shimmer for subs, VIPs and mods</li>
-      <li>Optional link hiding, swear filter and pronouns</li>
-      <li>Connection notices in chat if Twitch or Kick drops</li>
-      <li>Fade-in for new messages, optional auto-hide and adjustable font and emote size</li>
-      <li>Emote wall: a second overlay where chat's emotes float across the screen (<a href="/create/emotewall">make one</a>)</li>
-    </ul>
+    <p>One chat overlay for Twitch and Kick, with 7TV emotes, zero-width emotes, paints and badges. Fill in your channels, copy the URL, and add it to OBS as a Browser Source.</p>
+    <p class="hint">Want emotes floating across the screen instead? <a href="/create/emotewall">Make an emote wall</a>.</p>
+    <details class="feats-box">
+      <summary>Everything it does</summary>
+      <ul class="feats">
+        <li>Twitch and Kick chat in one overlay</li>
+        <li>7TV, BTTV and FFZ emotes, including zero-width and effect emotes</li>
+        <li>7TV paints, badges and personal emotes, updated live</li>
+        <li>Twitch and Kick badges as images</li>
+        <li>Subs, gift bombs, resubs, raids and watch streaks on Twitch and Kick, kept on screen for at least 10 seconds</li>
+        <li>Animated cheermotes for bits</li>
+        <li>Channel point redeems with text highlighted, on Twitch and Kick</li>
+        <li>Emote combos</li>
+        <li>Twitch chat GIFs, replies and shared chat</li>
+        <li>Deleted messages, timeouts and bans removed instantly</li>
+        <li>Twemoji emoji that look the same everywhere</li>
+        <li>Name shimmer for subs, VIPs and mods</li>
+        <li>Optional link hiding, swear filter and pronouns</li>
+        <li>Connection notices in chat if Twitch or Kick drops</li>
+        <li>Fade-in for new messages, optional auto-hide and adjustable font and emote size</li>
+        <li>Emote wall: a second overlay where chat's emotes float across the screen (<a href="/create/emotewall">make one</a>)</li>
+      </ul>
+    </details>
+    <p class="hint mine"><a id="copymine" href="https://chat.jexetic.com/overlay.html?twitch=jexetic&amp;kick=jexetic&amp;emotescale=1.25&amp;kickicon=1">Copy Jexetic's overlay URL</a> <span id="copied" hidden>Copied!</span></p>
   </header>
-  <a class="button" href="/create">Create your overlay</a>
-  <p class="mine"><a id="copy" href="https://chat.jexetic.com/overlay.html?twitch=jexetic&amp;kick=jexetic&amp;emotescale=1.25&amp;kickicon=1">Copy Jexetic's overlay URL</a> <span id="copied" hidden>Copied!</span></p>
+
+  <section class="card">
+    <h2>Channels</h2>
+    <div class="grid">
+      <label>Twitch channel <small>blank to skip</small>
+        <input type="text" id="twitch" placeholder="yourname" autocomplete="off"></label>
+      <label>Kick channel <small>blank to skip</small>
+        <input type="text" id="kick" placeholder="yourname" autocomplete="off"></label>
+    </div>
+    <details>
+      <summary>Kick won't connect?</summary>
+      <p class="hint">If the overlay shows "couldn't look up", Kick blocked the lookup. Open <code>kick.com/api/v2/channels/YOURNAME</code> in a browser and copy these numbers: <code>chatroom.id</code>, <code>id</code> and <code>user_id</code>.</p>
+      <div class="grid three">
+        <label>Chatroom ID <input autocomplete="off" type="text" id="kickchatroom" placeholder="chatroom.id"></label>
+        <label>Channel ID <input autocomplete="off" type="text" id="kickchannel" placeholder="id"><small>for subs/gifts</small></label>
+        <label>User ID <input autocomplete="off" type="text" id="kickuser" placeholder="user_id"><small>for 7TV</small></label>
+      </div>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>Look</h2>
+    <div class="grid three">
+      <label>Font size (px) <input autocomplete="off" type="number" id="size" value="20" min="10" max="60"><small>emotes, badges and GIFs scale with it</small></label>
+      <label>Emote scale <input autocomplete="off" type="number" id="emotescale" value="1" min="0.5" max="4" step="0.25"><small>1 = normal, 2 = double</small></label>
+      <label>Hide messages after (sec) <input autocomplete="off" type="number" id="fade" value="30" min="0" max="3600"><small>fades out, 0 = never</small></label>
+    </div>
+    <div class="checks">
+      <label><input autocomplete="off" type="checkbox" id="twitchicon"> Twitch logo</label>
+      <label><input autocomplete="off" type="checkbox" id="kickicon"> Kick logo</label>
+      <label><input autocomplete="off" type="checkbox" id="pronouns"> Pronouns <small>Twitch, from pronouns.alejo.io</small></label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Chat</h2>
+    <div class="checks">
+      <label><input autocomplete="off" type="checkbox" id="hidelinks"> Replace links with [link]</label>
+      <label><input autocomplete="off" type="checkbox" id="censor"> Censor swear words</label>
+    </div>
+    <label class="wide">Ignore users <small>comma separated</small>
+      <input autocomplete="off" type="text" id="ignore" placeholder="nightbot, streamelements, botrix"></label>
+    <label class="wide">Extra words to censor <small>comma separated, used when "Censor swear words" is on</small>
+      <input autocomplete="off" type="text" id="censorwords" placeholder="word1, word2"></label>
+    <p class="hint">Always on: 7TV, BTTV and FFZ emotes, badges, paints and modifiers; subs, gifts, raids, watch streaks and redeems (kept on screen 10 seconds); shared chat, replies, GIFs, emote combos, Twemoji and name shimmers for subs, VIPs and mods.</p>
+  </section>
+
+  <section class="card url">
+    <h2>Your overlay URL</h2>
+    <div class="urlbox">
+      <input autocomplete="off" type="text" id="url" readonly placeholder="Enter a channel above">
+      <button id="copy">Copy</button>
+      <button id="open" class="secondary">Open</button>
+    </div>
+    <div class="urlbox load">
+      <input autocomplete="off" type="text" id="load" placeholder="Paste an existing overlay URL to edit it">
+      <button id="loadbtn" class="secondary">Load</button>
+    </div>
+    <p class="hint">In OBS: <b>Sources → + → Browser</b>, paste the URL, and set a size such as 450 × 800. The background is transparent.</p>
+  </section>
+
+  <section class="card">
+    <h2>Preview <small>sample messages</small></h2>
+    <iframe id="preview" title="Overlay preview"></iframe>
+  </section>
 </main>
+<script type="module" src="/js/setup.js"></script>
 <script>
-  // Clicking copies the overlay URL instead of opening it.
-  document.getElementById("copy").addEventListener("click", async (e) => {
+  // Clicking copies Jexetic's overlay URL instead of opening it.
+  document.getElementById("copymine").addEventListener("click", async (e) => {
     e.preventDefault();
     const url = e.currentTarget.href;
     try { await navigator.clipboard.writeText(url); }
