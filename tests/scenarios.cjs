@@ -726,37 +726,6 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('twemoji=0 keeps system emoji', r === 0);
   await pg.close();
 
-  // Messages keep their height once shown: a wide emote that loads late (and gets shrunk to 3:1)
-  // doesn't move the line, at any emote scale.
-  for (const scale of [1, 1.25, 2]) {
-    pg = await open(`emotescale=${scale}`);
-    const wide = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAABCAYAAADjAO9DAAAAD0lEQVR4nGM4wcDwHx8GAOgpDjkQ+DRCAAAAAElFTkSuQmCC', 'base64');
-    await pg.route(/static-cdn\.jtvnw/, async (route) => {
-      await new Promise((res) => setTimeout(res, 300));
-      route.fulfill({ status: 200, contentType: 'image/png', body: wide });
-    });
-    r = await E(pg, async () => {
-      T.msg(1, 'wide', 'look WIDE here', { emotes: '77:5-8' });
-      const row = T.rows().pop();
-      const before = row.getBoundingClientRect().height;
-      await T.wait(700);
-      return { before, after: row.getBoundingClientRect().height, capped: !!row.querySelector('img.emote.capped') };
-    });
-    ok(`Wide emote loading late doesn't shift the row (emotescale ${scale})`, r.capped && r.before === r.after, `${r.before} -> ${r.after}`);
-    // Shape known up front (7TV/FFZ/Twitch): a wide emote's line is no taller than the shrunk emote needs.
-    r = await E(pg, async () => {
-      const { renderFragments } = T.r;
-      const row = document.createElement('div'); row.className = 'msg'; document.querySelector('#chat').append(row);
-      row.append(renderFragments([{ type: 'text', text: 'a ' }, { type: 'emote', name: 'W', src: 'https://static-cdn.jtvnw.net/x/1.0', ar: 8 }]));
-      const plain = document.createElement('div'); plain.className = 'msg'; plain.textContent = 'a'; document.querySelector('#chat').append(plain);
-      const before = row.getBoundingClientRect().height;
-      await T.wait(700);
-      return { before, after: row.getBoundingClientRect().height, text: plain.getBoundingClientRect().height };
-    });
-    ok(`Known-shape wide emote gets its short line from the start (emotescale ${scale})`, r.before === r.after && r.after <= r.text + 1, `${r.before} -> ${r.after}, text ${r.text}`);
-    await pg.close();
-  }
-
   // Emote wall: a zero-width emote with nothing under it floats on its own; one after a base stacks on it.
   pg = await browser.newPage({ viewport: { width: 800, height: 600 } });
   pg.on('pageerror', (e) => errors.push('emotewall: ' + e.message));

@@ -116,7 +116,6 @@ export function twitchFragments(text, emotesTag, gifsTag) {
       name: chars.slice(r.s, r.e + 1).join(""),
       src: `${base}/1.0`,
       srcset: `${base}/1.0 1x, ${base}/2.0 2x, ${base}/3.0 4x`,
-      ar: 1, // Twitch emotes are square
     });
     cur = r.e + 1;
   }
