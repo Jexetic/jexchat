@@ -219,7 +219,8 @@ const FAKE_WS = () => {
   }
 
   // 8. Twitch connection: drops, RECONNECT, half-open socket, flapping.
-  pg = await open('twitch=chan', { fakeWs: true, clock: true });
+  let stvChannelLoads = 0;
+  pg = await open('twitch=chan', { fakeWs: true, clock: true, setup: (p) => p.route(/7tv\.io\/v3\/users\/twitch\//, (route) => { stvChannelLoads++; route.abort(); }) });
   r = await E(pg, async () => {
     const tw = () => window.__ws.filter((w) => w.url.includes('twitch'));
     const live = () => tw().filter((w) => w.readyState === 1);
@@ -264,6 +265,17 @@ const FAKE_WS = () => {
   await pg.clock.runFor(3 * 60 * 1000);
   r = await E(pg, (before) => ({ before, after: window.__ws.filter((w) => w.url.includes('7tv')).length, open: window.__ws.filter((w) => w.url.includes('7tv') && w.readyState <= 1).length }), r);
   ok('7TV: a silent live-update socket is noticed and replaced', r.after > r.before && r.open === 1, `${r.before} -> ${r.after} sockets, ${r.open} open`);
+  // After a drop, the new socket's hello must reload the channel's emote set (updates sent while down are lost).
+  const hello = () => E(pg, () => { const s = window.__ws.filter((w) => w.url.includes('7tv') && w.readyState === 1).at(-1); s?.recv(JSON.stringify({ op: 1, d: { heartbeat_interval: 25000 } })); return !!s; });
+  r = await hello();
+  await pg.clock.runFor(1000);
+  stvChannelLoads = 0;
+  await E(pg, () => window.__ws.filter((w) => w.url.includes('7tv') && w.readyState === 1).forEach((w) => w.die()));
+  await pg.clock.runFor(65000);
+  r = r && (await hello());
+  await pg.clock.runFor(1000);
+  await pg.waitForTimeout(200);
+  ok('7TV: reconnecting reloads the channel emote set', r && stvChannelLoads === 1, `${stvChannelLoads} reloads`);
   await pg.close();
 
   // 9. Kick connection: relay drops, token failures, silent socket.

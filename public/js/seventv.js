@@ -321,6 +321,7 @@ const events = (() => {
   let ws = null;
   let ready = false;
   let attempt = 0;
+  let everReady = false; // a hello seen before: the next one is a reconnect
 
   function send(type, condition) {
     if (ws && ready) ws.send(JSON.stringify({ op: 35, d: { type, condition } }));
@@ -340,6 +341,7 @@ const events = (() => {
       try { sock.close(); } catch { /* already closed */ }
       if (ws === sock) ready = false;
       const wait = ev?.code === 4007 ? 300000 : Math.min(60000, 1000 * 2 ** attempt++);
+      console.log(`[7tv events] socket closed (code ${ev?.code ?? "?"}), reconnecting in ${Math.round(wait / 1000)}s`);
       setTimeout(connect, wait + Math.random() * 1000);
     };
     ws.onmessage = (ev) => {
@@ -351,6 +353,12 @@ const events = (() => {
         ready = true;
         attempt = 0;
         for (const s of subs.values()) send(s.type, s.condition);
+        if (everReady) {
+          // Updates sent while the socket was down are lost: reload the channel emote sets.
+          console.log("[7tv events] reconnected, reloading channel emotes");
+          for (const p of ["twitch", "kick"]) if (channelPlatformId[p]) loadChannel(p, channelPlatformId[p]);
+        }
+        everReady = true;
       } else if (msg.op === 0) {
         try { handle(msg.d?.type, msg.d?.body || {}); } catch (e) { console.warn("[7tv events] bad event", e); }
       } else if (msg.op === 4) {
