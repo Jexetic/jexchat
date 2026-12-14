@@ -166,17 +166,31 @@ function emoteImg(f, { onStack = false } = {}) {
   if (f.srcset) img.srcset = f.srcset;
   img.alt = f.name;
   img.decoding = "async";
-  img.onerror = () => img.replaceWith(document.createTextNode(f.name));
+  // A broken emote shows its name as plain text: the whole stack goes when the
+  // base emote breaks, a broken zero-width emote just drops off.
+  img.onerror = () => {
+    const stack = img.parentElement;
+    if (img.classList.contains("zw")) img.remove();
+    else if (stack?.classList.contains("emote-stack") && stack.firstElementChild === img) stack.replaceWith(document.createTextNode(f.name));
+    else img.replaceWith(document.createTextNode(f.name));
+  };
   for (const fx of f.effects || []) {
     if (onStack && MOVING.has(fx)) continue;
     img.classList.add("fx-" + fx);
   }
   // Emotes wider than 3:1 are shrunk as a whole (same shape) so they're no
-  // wider than a 3:1 emote, and their box shrinks with them.
+  // wider than a 3:1 emote, and their box shrinks with them. When the shape is
+  // known up front the emote gets its width before it loads, so the line
+  // doesn't re-wrap when it arrives.
   if (!f.effects?.includes("wide")) {
-    img.addEventListener("load", () => {
-      const ar = img.naturalWidth / img.naturalHeight;
+    const setShape = (ar) => {
+      if (!(ar > 0)) return;
+      img.style.aspectRatio = String(ar);
       if (ar > 3) { img.style.setProperty("--ar", ar); img.classList.add("capped"); }
+    };
+    setShape(f.ar);
+    img.addEventListener("load", () => {
+      if (img.naturalHeight) setShape(img.naturalWidth / img.naturalHeight);
     }, { once: true });
   }
   if (f.effects?.includes("wide")) {

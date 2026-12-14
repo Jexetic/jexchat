@@ -726,6 +726,26 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('twemoji=0 keeps system emoji', r === 0);
   await pg.close();
 
+  // Messages keep their height once shown: a wide emote that loads late (and gets shrunk to 3:1)
+  // doesn't move the line, at any emote scale.
+  for (const scale of [1, 1.25, 2]) {
+    pg = await open(`emotescale=${scale}`);
+    const wide = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAABCAYAAADjAO9DAAAAD0lEQVR4nGM4wcDwHx8GAOgpDjkQ+DRCAAAAAElFTkSuQmCC', 'base64');
+    await pg.route(/static-cdn\.jtvnw/, async (route) => {
+      await new Promise((res) => setTimeout(res, 300));
+      route.fulfill({ status: 200, contentType: 'image/png', body: wide });
+    });
+    r = await E(pg, async () => {
+      T.msg(1, 'wide', 'look WIDE here', { emotes: '77:5-8' });
+      const row = T.rows().pop();
+      const before = row.getBoundingClientRect().height;
+      await T.wait(700);
+      return { before, after: row.getBoundingClientRect().height, capped: !!row.querySelector('img.emote.capped') };
+    });
+    ok(`Wide emote loading late doesn't shift the row (emotescale ${scale})`, r.capped && r.before === r.after, `${r.before} -> ${r.after}`);
+    await pg.close();
+  }
+
   // Emote wall: a zero-width emote with nothing under it floats on its own; one after a base stacks on it.
   pg = await browser.newPage({ viewport: { width: 800, height: 600 } });
   pg.on('pageerror', (e) => errors.push('emotewall: ' + e.message));
