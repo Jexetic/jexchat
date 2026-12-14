@@ -126,9 +126,18 @@ body {
 
 /* emotes, with zero-width emotes stacked on the emote before them */
 .emote-stack {
-  display: inline-grid; vertical-align: var(--emote-va);
+  --stack-h: var(--emote-h);
+  display: inline-grid; vertical-align: calc(0.4em - var(--stack-h) / 2); /* centred like --emote-va */
   margin: 1px .12em; /* a little room beside emotes, on top of the space character */
+  /* A fixed height, so a line doesn't change height when an emote loads, gets shrunk (wide
+     emotes) or fails and shows its name instead. */
+  height: var(--stack-h); align-items: center;
 }
+/* A wide emote whose shape is known before it loads gets its shorter box from the start. */
+.emote-stack.capped { --stack-h: calc(var(--emote-h) * 3 / var(--ar)); }
+.emote-stack > *, .emote-stack::before { grid-area: 1 / 1; }
+/* an empty first item fills the box and gives it a fixed baseline (its bottom), whatever is inside */
+.emote-stack::before { content: ""; align-self: stretch; }
 .emote-stack > .emote { grid-area: 1 / 1; justify-self: center; align-self: center; }
 /* Very wide emotes are capped at three times their height and scaled down to fit. */
 .emote { height: var(--emote-h); width: auto; max-width: min(100%, calc(var(--emote-h) * 3)); object-fit: contain; vertical-align: middle; }
@@ -153,7 +162,8 @@ body.hide-twitch-icon .plat.twitch, body.hide-kick-icon .plat.kick { display: no
 .msg.combo { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; font-weight: 800; min-width: 0; }
 .combo-count, .combo-label { flex: none; white-space: nowrap; }
 .combo-emote { flex: 0 1 auto; min-width: 0; display: flex; }
-.combo-emote .emote-stack { margin: 0; max-width: 100%; }
+.combo-emote .emote-stack { margin: 0; max-width: 100%; --stack-h: calc(var(--emote-h) * 1.25); }
+.combo-emote .emote-stack.capped { --stack-h: calc(var(--emote-h) * 3.75 / var(--ar)); }
 .combo-emote .emote { height: calc(var(--emote-h) * 1.25); max-width: min(100%, calc(var(--emote-h) * 3.75)); object-fit: contain; }
 .combo-emote .emote.capped { height: calc(var(--emote-h) * 3.75 / var(--ar)); }
 .combo-count { font-size: 1.5em; line-height: 1; display: inline-block; }

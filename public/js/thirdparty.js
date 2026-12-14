@@ -48,6 +48,7 @@ function ffzEmote(e) {
   const src = u["1"];
   const srcset = Object.entries(u).map(([k, v]) => `${v} ${k}x`).join(", ");
   const em = { type: "emote", provider: "ffz", id: e.id, name: e.name, src, srcset };
+  if (e.width > 0 && e.height > 0) em.ar = e.width / e.height;
   if (e.modifier) {
     em.modifier = true;
     em.effects = effectsFromFlags(e.modifier_flags || 0);
