@@ -170,25 +170,25 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Combo after a text message starts a new combo', r.combos >= 1, `combos=${r.combos}`);
   await pg.close();
 
-  // 8. Options: max, ignore, hidecmds, fade, icon off; old badges/bg/shadow/smooth params are ignored
-  pg = await open('max=5&ignore=nightbot,StreamElements&hidecmds=1&fade=1&badges=0&twitchicon=0&bg=1&shadow=1&smooth=1');
+  // 8. Options: ignore, fade, icon off; fixed 40 rows; !commands always shown; old removed params are ignored
+  pg = await open('max=5&ignore=nightbot,StreamElements&hidecmds=1&fade=2&badges=0&twitchicon=0&bg=1&shadow=1&smooth=1');
   r = await E(pg, async () => {
-    for (let i = 0; i < 12; i++) T.msg(60 + i, 'u' + i, 'msg ' + i);
+    for (let i = 0; i < 45; i++) T.msg(60 + i, 'u' + i, 'msg ' + i);
     const capped = document.querySelectorAll('#chat > .msg').length;
     T.msg(80, 'Nightbot', 'bot spam'); T.msg(81, 'streamelements', 'se spam'); T.msg(82, 'viewer', '!command');
     const t = T.texts().join('|');
     const icon = getComputedStyle(document.querySelector('.msg.twitch .plat') || document.body).display;
     const badges = document.body.classList.contains('hide-badges') ? 'none' : 'shown';
     const box = getComputedStyle(document.querySelector('#chat > .msg')).backgroundColor;
-    await T.wait(1200);
+    await T.wait(2200);
     const fading = [...document.querySelectorAll('#chat > .msg.out.expire')].map((r) => getComputedStyle(r).animationName);
     await T.wait(800);
     return { fading, capped, ignored: !t.includes('spam'), cmd: !t.includes('!command'), faded: document.querySelectorAll('#chat > .msg').length, icon, badges, box };
   });
-  ok('max=5 keeps at most 5 rows', r.capped <= 5, `rows=${r.capped}`);
+  ok('Keeps at most 40 rows (old max=5 ignored)', r.capped === 40, `rows=${r.capped}`);
   ok('Ignore list (case-insensitive)', r.ignored);
-  ok('Hide !commands', r.cmd);
-  ok('fade=1 hides messages after 1s', r.faded === 0, `rows left=${r.faded}`);
+  ok('!commands are always shown (old hidecmds=1 ignored)', !r.cmd);
+  ok('fade=2 hides messages after 2s', r.faded === 0, `rows left=${r.faded}`);
   ok('Expired messages fade out even with animations off', r.fading.length > 0 && r.fading.every((a) => a === 'out-fade'), JSON.stringify(r.fading));
   ok('Twitch logo can be hidden; badges always show (old badges=0 ignored)', r.icon === 'none' && r.badges !== 'none', `${r.icon}/${r.badges}`);
   ok('Old bg=1 in the URL draws no box', r.box === 'rgba(0, 0, 0, 0)', r.box);
@@ -224,8 +224,8 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     await pg.close();
   }
 
-  // 8c. Events stay on screen for pintime
-  pg = await open('pintime=2&max=40', { width: 400, height: 300 });
+  // 8c. Events stay on screen for 10 seconds (old pintime=2 ignored)
+  pg = await open('pintime=2', { width: 400, height: 300 });
   r = await E(pg, async () => {
     T.feed('@badges=;color=;display-name=Subby;emotes=;id=pin1;login=subby;room-id=1;user-id=77;msg-id=sub;system-msg=Subby\\ssubscribed! :tmi.twitch.tv USERNOTICE #chan');
     T.msg(78, 'cheery', 'Cheer100 hi', { id: 'pin2', tags: ';bits=100' });
@@ -238,26 +238,28 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     T.feed('@login=cheery;target-msg-id=pin2 :tmi.twitch.tv CLEARMSG #chan :x');
     await T.wait(50);
     res.deleted = !document.querySelector('[data-id="pin2"]:not(.out)');
-    await T.wait(3600); // pin time 2s + up to 0.5s until the next check + 0.6s fade-out
+    await T.wait(1900);
+    res.stillAt2s = !!document.querySelector('#pins [data-id="pin1"]:not(.out)');
+    await T.wait(9300); // pin time 10s + up to 0.5s until the next check + 0.6s fade-out
     res.gone = !document.querySelector('#pins [data-id="pin1"]');
     res.pinsH = document.getElementById('pins').offsetHeight;
     return res;
   });
   ok('Sub stays visible (pinned) while chat scrolls past it', r.inPins === 'pins' && r.visible && r.bitsVisible && r.chatBelow, JSON.stringify(r));
   ok('Deleting a pinned message removes it', r.deleted);
-  ok('Pinned event leaves after pintime', r.gone && r.pinsH === 0, JSON.stringify(r));
+  ok('Pinned event stays 10s, then leaves', r.stillAt2s && r.gone && r.pinsH === 0, JSON.stringify(r));
   await pg.close();
 
-  // 9. GIFs on/off
+  // 9. GIFs always on (old gifs=0 ignored)
   for (const q of ['', 'gifs=0']) {
     pg = await open(q);
     r = await E(pg, () => { T.msg(90, 'gifer', '[Wow GIF] nice', { tags: ';gifs=0-8|abc|https://media.giphy.com/media/abc/giphy.gif' }); const row = T.rows().pop(); return { gif: !!row.querySelector('img.gif'), text: row.textContent }; });
-    ok(`GIF ${q || 'on'}`, q ? !r.gif && r.text.includes('[Wow GIF]') : r.gif && !r.text.includes('[Wow GIF]'), r.text);
+    ok(`GIF shown ${q}`, r.gif && !r.text.includes('[Wow GIF]'), r.text);
     await pg.close();
   }
 
   // 10. Long words / wide content don't overflow horizontally (narrow overlay)
-  pg = await open('emotescale=3', { width: 300, height: 600 });
+  pg = await open('emotescale=3', { width: 300, height: 600 }); // old emotescale is ignored
   r = await E(pg, () => {
     T.msg(100, 'longname_' + 'x'.repeat(25), 'a'.repeat(120) + ' ' + 'https://example.com/' + 'b'.repeat(80));
     T.msg(101, 'emotes', 'Kappa Kappa Kappa Kappa Kappa Kappa Kappa Kappa', { emotes: '25:0-4,6-10,12-16,18-22,24-28,30-34,36-40,42-46' });
@@ -266,8 +268,8 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     const combo = document.querySelector('.msg.combo');
     return { over, docW: document.documentElement.scrollWidth, comboH: combo?.getBoundingClientRect().height };
   });
-  ok('No horizontal overflow at 300px wide with 3x emotes', r.over === 0 && r.docW <= 300, JSON.stringify(r));
-  ok('Combo stays on one line at 3x', r.comboH && r.comboH < 140, `height=${r.comboH}`);
+  ok('No horizontal overflow at 300px wide', r.over === 0 && r.docW <= 300, JSON.stringify(r));
+  ok('Combo stays on one line', r.comboH && r.comboH < 140, `height=${r.comboH}`);
   await pg.close();
 
   // 11. Kick badges: roles + v2 + sub
@@ -280,21 +282,21 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Kick role, sub and v2 badges are images', r.pills === 0 && r.srcs.length === 4 && r.srcs.includes('/img/kick/moderator.svg') && r.srcs.includes('/img/kick/subscriber.svg'), r.srcs.join(' '));
   await pg.close();
 
-  // 12. Animations
+  // 12. Animations: always a 250ms fade-in (old animin/animout/smooth ignored)
   let pg2;
-  pg = await open('animin=slideleft&animout=fade&smooth=1');
+  pg = await open('animin=slideleft&animspeed=2000&animout=fade&smooth=1');
   r = await E(pg, async () => {
     T.msg(130, 'anim', 'hello');
     const row = T.rows().pop();
-    const enter = row.classList.contains('enter') && getComputedStyle(row).animationName;
+    const enter = row.classList.contains('enter') && getComputedStyle(row).animationName + ' ' + getComputedStyle(row).animationDuration;
     const chatAnims = document.getElementById('chat').getAnimations().length;
-    await T.wait(700);
+    await T.wait(400);
     const after = row.classList.contains('enter');
     T.r.removeById(row.dataset.id);
     const goneAtOnce = !row.isConnected;
     return { enter, chatAnims, after, goneAtOnce };
   });
-  ok('Slide-in plays then clears', r.enter === 'in-slideleft' && !r.after, JSON.stringify(r));
+  ok('250ms fade-in plays then clears', r.enter === 'in-fade 0.25s' && !r.after, JSON.stringify(r));
   ok('Old smooth=1 in the URL does nothing', r.chatAnims === 0);
   ok('Deleted messages vanish at once, even with an old animout in the URL', r.goneAtOnce);
   pg2 = await open('demo=0&fade=1&animspeed=2000');
@@ -316,7 +318,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     T.r.removeById(row.dataset.id);
     return { anim, gone: !row.isConnected };
   });
-  ok('Default: no animations, removal is instant', r.anim === 'none' && r.gone, JSON.stringify(r));
+  ok('Default: fade-in, removal is instant', r.anim === 'in-fade' && r.gone, JSON.stringify(r));
   await pg.close();
 
   // 13. Burst: 500 messages quickly
@@ -364,68 +366,16 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
       && JSON.stringify(r.c.slice(1)) === JSON.stringify(['Disconnected from Kick chat. Reconnecting…', 'Reconnected to Kick chat', "Twitch: #nope didn't respond. Check the channel name."]) && !r.status, JSON.stringify(r));
   await pg.close();
 
-  // 14c. Spam dedupe: same user + same message pulses the existing row
-  pg = await open('twitch=x');
-  r = await E(pg, async () => {
-    const a = T.msg(70, 'spammer', 'buy followers now');
-    const before = T.rows().length;
-    const b = T.msg(70, 'spammer', 'buy followers now \u{E0000}');
-    const c = T.msg(70, 'spammer', 'Buy  followers now');
-    const one = T.rows().length === before && T.rows().filter((x) => x.textContent.toLowerCase().includes('buy followers')).length === 1;
-    const pulsed = T.rows().pop().classList.contains('hit');
-    T.feed(`@login=spammer;target-msg-id=${c} :tmi.twitch.tv CLEARMSG #chan :x`);
-    T.msg(71, 'other', 'buy followers now');
-    T.msg(70, 'spammer', 'something else');
-    const others = T.rows().length === before + 1;
-    await T.wait(50);
-    const gone = !T.rows().some((x) => x.dataset.user && x.textContent.includes('buy followers') && x.textContent.includes('spammer'));
-    return { one, pulsed, others, gone };
-  });
-  ok('Repeated message hits instead of adding a row', r.one && r.pulsed, JSON.stringify(r));
-  ok('Other users / other text still add rows', r.others, JSON.stringify(r));
-  ok('Deleting a collapsed duplicate removes the row', r.gone, JSON.stringify(r));
-  await pg.close();
-  pg = await open('twitch=x');
-  r = await E(pg, async () => {
-    T.msg(80, 'waiter', 'same old line');
-    T.msg(81, 'someone', 'in between');
-    T.msg(80, 'waiter', 'same old line');
-    return T.rows().filter((x) => x.textContent.includes('same old line')).length;
-  });
-  ok('Duplicate after someone else spoke gets a new line', r === 2, String(r));
-  await pg.close();
-  pg = await open('twitch=x&fade=1');
-  r = await E(pg, async () => {
-    T.msg(90, 'patient', 'hello again');
-    await T.wait(1150); // expired, still fading out
-    T.msg(90, 'patient', 'hello again');
-    return T.rows().filter((x) => x.textContent.includes('hello again')).length;
-  });
-  ok('Repeat after the first copy expired gets a new line', r === 1, String(r));
-  await pg.close();
-  pg = await open('twitch=x');
-  r = await E(pg, async () => {
-    T.msg(95, 'burst', 'again and again');
-    const row = T.rows().pop();
-    let starts = 0;
-    row.addEventListener('animationstart', (e) => { if (e.animationName === 'dup-hit') starts++; });
-    T.msg(95, 'burst', 'again and again');
-    T.msg(95, 'burst', 'again and again');
-    T.msg(95, 'burst', 'again and again');
-    await T.wait(1200);
-    return { starts, rows: T.rows().length, hit: getComputedStyle(row).getPropertyValue('--hit') };
-  });
-  ok('A burst of repeats plays one hit per repeat', r.starts === 3 && r.rows === 1, JSON.stringify(r));
-  await pg.close();
-  pg = await open('twitch=x&dedupe=0');
-  r = await E(pg, () => { T.msg(70, 'spammer', 'hi'); T.msg(70, 'spammer', 'hi'); return T.rows().length; });
-  ok('dedupe=0 keeps every copy', r === 2, String(r));
+  // 14c. Repeated messages always get their own row (spam collapsing was removed)
+  pg = await open('twitch=x&dedupe=1');
+  r = await E(pg, () => { T.msg(70, 'spammer', 'hi'); T.msg(70, 'spammer', 'hi'); return { rows: T.rows().length, hit: document.querySelectorAll('.hit').length }; });
+  ok('Repeated messages each get a row', r.rows === 2 && r.hit === 0, JSON.stringify(r));
   await pg.close();
 
   // 14d. Gift bombs, single gifts, event bursts
   const gift = (id, gifter, recip, giftId) => `@badges=;color=;display-name=${gifter};emotes=;id=${id};login=${gifter.toLowerCase()};msg-id=subgift;msg-param-recipient-display-name=${recip};msg-param-sub-plan=1000;${giftId ? `msg-param-community-gift-id=${giftId};` : ''}system-msg=${gifter}\\sgifted\\sa\\sTier\\s1\\ssub\\sto\\s${recip}!;room-id=1;user-id=30 :tmi.twitch.tv USERNOTICE #chan`;
   const mystery = (id, gifter, count, giftId) => `@badges=;color=;display-name=${gifter};emotes=;id=${id};login=${gifter.toLowerCase()};msg-id=submysterygift;msg-param-mass-gift-count=${count};msg-param-community-gift-id=${giftId};msg-param-sub-plan=1000;system-msg=${gifter}\\sis\\sgifting\\s${count}\\sTier\\s1\\sSubs!;room-id=1;user-id=30 :tmi.twitch.tv USERNOTICE #chan`;
-  pg = await open('twitch=x&pintime=10&max=40', { width: 400, height: 600 });
+  pg = await open('twitch=x', { width: 400, height: 600 });
   const bombLines = [mystery('gb0', 'Santa', 50, 'G1'), ...Array.from({ length: 50 }, (_, i) => gift('gb' + (i + 1), 'Santa', 'r' + i, 'G1'))];
   const laterLines = [gift('single1', 'Elf', 'lucky', ''), gift('single2', 'Elf', 'lucky2', 'UNSEEN'), mystery('one0', 'Solo', 1, 'G2'), gift('one1', 'Solo', 'onlyone', 'G2')];
   r = await E(pg, async ({ bombLines, laterLines }) => {
@@ -446,14 +396,14 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('A "gifting 1" shows the recipient line instead', r.one, JSON.stringify(r));
   await pg.close();
 
-  pg = await open('twitch=x&pintime=30&max=15', { width: 400, height: 600 });
+  pg = await open('twitch=x', { width: 400, height: 600 });
   r = await E(pg, async () => {
     for (let i = 0; i < 12; i++) T.feed(`@badges=;color=;display-name=S${i};emotes=;id=sb${i};login=s${i};msg-id=sub;msg-param-sub-plan=1000;system-msg=S${i}\\ssubscribed!;room-id=1;user-id=${700 + i} :tmi.twitch.tv USERNOTICE #chan`);
-    for (let i = 0; i < 10; i++) T.msg(800 + i, 'c' + i, 'after subs ' + i);
+    for (let i = 0; i < 34; i++) T.msg(800 + i, 'c' + i, 'after subs ' + i);
     await T.wait(600);
     return T.rows().filter((x) => x.textContent.includes('after subs')).length;
   });
-  ok('A burst of events never pushes out newer chat', r === 10, String(r));
+  ok('A burst of events never pushes out newer chat', r === 34, String(r));
   await pg.close();
 
   pg = await open('twitch=x');
@@ -556,7 +506,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     const b = img.getBoundingClientRect();
     return { w: Math.round(b.width), h: Math.round(b.height) };
   });
-  ok('Very wide emotes shrink to 3:1-emote width, keeping their shape, with no empty space', r.w >= 89 && r.w <= 91 && r.h >= 9 && r.h <= 10, JSON.stringify(r));
+  ok('Very wide emotes shrink to 3:1-emote width, keeping their shape, with no empty space', r.w >= 111 && r.w <= 114 && r.h >= 11 && r.h <= 12.5, JSON.stringify(r));
   await pg.close();
 
   // 15. Generator round trip
@@ -568,22 +518,21 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   await pg.fill('#twitch', 'https://twitch.tv/SomeChannel');
   await pg.fill('#kick', 'kick.com/other');
   await pg.fill('#size', '24');
-  await pg.uncheck('#combo');
+  await pg.check('#hidelinks');
   await pg.check('#pronouns');
-  await pg.selectOption('#animin', 'pop');
   await pg.dispatchEvent('#twitch', 'input');
   await pg.waitForTimeout(400);
   const url = await pg.inputValue('#url');
   const empty = await pg.evaluate(() => { const p = new URLSearchParams(); return p.toString(); });
-  ok('Generator builds URL with only changed options', url.endsWith('overlay.html?twitch=somechannel&kick=other&size=24&combo=0&animin=pop&pronouns=1') || (url.includes('twitch=somechannel') && url.includes('kick=other') && url.includes('size=24') && url.includes('combo=0') && url.includes('animin=pop') && url.includes('pronouns=1') && !url.includes('max=')), url);
-  await pg.fill('#size', '18'); await pg.check('#combo'); await pg.uncheck('#pronouns'); await pg.selectOption('#animin', 'none');
+  ok('Generator builds URL with only changed options', url.endsWith('overlay.html?twitch=somechannel&kick=other&size=24&pronouns=1&hidelinks=1'), url);
+  await pg.fill('#size', '18'); await pg.uncheck('#hidelinks'); await pg.uncheck('#pronouns');
   await pg.fill('#load', url); await pg.click('#loadbtn'); await pg.waitForTimeout(200);
   const url2 = await pg.inputValue('#url');
   ok('Load box restores a URL exactly', url2 === url, url2);
-  await pg.fill('#size', '33'); await pg.uncheck('#combo'); await pg.dispatchEvent('#size', 'input');
+  await pg.fill('#size', '33'); await pg.check('#censor'); await pg.dispatchEvent('#size', 'input');
   await pg.reload(); await pg.waitForTimeout(200);
-  const fresh = { size: await pg.inputValue('#size'), combo: await pg.isChecked('#combo'), twitch: await pg.inputValue('#twitch'), stored: await pg.evaluate(() => localStorage.length) };
-  ok('Create page resets to defaults on reload', fresh.size === '20' && fresh.combo && fresh.twitch === '' && fresh.stored === 0, JSON.stringify(fresh));
+  const fresh = { size: await pg.inputValue('#size'), censor: await pg.isChecked('#censor'), twitch: await pg.inputValue('#twitch'), stored: await pg.evaluate(() => localStorage.length) };
+  ok('Create page resets to defaults on reload', fresh.size === '20' && !fresh.censor && fresh.twitch === '' && fresh.stored === 0, JSON.stringify(fresh));
   await pg.uncheck('#twitchicon'); await pg.check('#kickicon'); await pg.fill('#twitch', 'x'); await pg.dispatchEvent('#twitch', 'input'); await pg.waitForTimeout(200);
   const iconUrl = await pg.inputValue('#url');
   ok('Kick logo checked, Twitch unchecked gives kickicon=1 only', iconUrl.includes('kickicon=1') && !iconUrl.includes('twitchicon'), iconUrl);
@@ -606,7 +555,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     }
     return { bad, checked: checked.length, total: Object.keys(DEFAULTS).length };
   });
-  ok('Generator starts with exactly the overlay defaults', r.bad.length === 0 && r.checked >= 35, JSON.stringify(r));
+  ok('Generator starts with exactly the overlay defaults', r.bad.length === 0 && r.checked === r.total - 1, JSON.stringify(r));
   // Flip every checkbox, change every number, and check the overlay reads them all back.
   const flips = await pg.evaluate(async () => {
     const { DEFAULTS } = await import('/js/config.js');
@@ -616,7 +565,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
       const el = document.getElementById(k);
       if (!el) continue;
       if (el.type === 'checkbox') { el.checked = !def; want[k] = !def; }
-      else if (typeof def === 'number') { const v = k === 'emotescale' ? def + 0.5 : def + 3; el.value = v; want[k] = v; }
+      else if (typeof def === 'number') { const v = def + 3; el.value = v; want[k] = v; }
       else if (el.tagName === 'SELECT') { el.value = el.options[1].value === def ? el.options[2].value : el.options[1].value; want[k] = el.value; }
     }
     document.getElementById('twitch').dispatchEvent(new Event('input'));
@@ -627,7 +576,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   await op.goto(flips.url.replace(/^https?:\/\/[^/]+/, BASE).replace('?', '?demo=0&'));
   r = await op.evaluate(async (want) => {
     const { config } = await import('/js/config.js');
-    const map = { emotescale: 'emoteScale', pintime: 'pinTime', gifheight: 'gifHeight', twitchicon: 'twitchIcon', kickicon: 'kickIcon', hidecmds: 'hideCommands', hidelinks: 'hideLinks', '7tv': 'sevenTV', '7tvbadges': 'stvBadges', extbadges: 'extBadges', shared: 'sharedChat', animin: 'animIn', animspeed: 'animSpeed', combobump: 'comboBump', subgradient: 'subGradient', vipgradient: 'vipGradient', modgradient: 'modGradient' };
+    const map = { twitchicon: 'twitchIcon', kickicon: 'kickIcon', hidelinks: 'hideLinks' };
     const bad = [];
     for (const [k, v] of Object.entries(want)) { const got = config[map[k] || k]; if (got !== v) bad.push(`${k}: overlay ${got} vs page ${v}`); }
     return bad;
@@ -667,8 +616,8 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     r.plain === 0 && r.texts.some((t) => t.includes('LaNebulaa resubscribed for 36 months!') && !t.includes('🎉')) && r.texts.some((t) => t.includes('snow resubscribed for 9 months!') && t.includes('Josh deserves gold stars')), JSON.stringify(r));
   await pg.close();
 
-  // Sub name gradient (subgradient=1): subs only, both platforms, off by default.
-  pg = await open('demo=0&subgradient=1');
+  // Name shimmer: always on for subs, VIPs and mods, both platforms; others plain. Old subgradient=0 ignored.
+  pg = await open('demo=0&subgradient=0');
   r = await E(pg, () => {
     T.msg(1, 'plain', 'hi');
     T.feed('@badges=subscriber/6;color=#1E90FF;display-name=subby;emotes=;id=sg1;room-id=1;user-id=2 :subby!x@x PRIVMSG #chan :hello');
@@ -681,10 +630,6 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     !r[0].cls && r[0].anim === 'none' && r[1].cls && r[1].anim === 'subgrad' && r[1].c2 && r[1].filter.includes('drop-shadow') && r[2].cls && r[2].anim === 'subgrad', JSON.stringify(r));
   await pg.close();
   pg = await open('demo=0');
-  r = await E(pg, () => { T.feed('@badges=subscriber/6;color=#1E90FF;display-name=subby;emotes=;id=sg2;room-id=1;user-id=2 :subby!x@x PRIVMSG #chan :hello'); return T.rows().pop().classList.contains('subgrad'); });
-  ok('Sub gradient is off by default', r === false);
-  await pg.close();
-  pg = await open('demo=0&subgradient=1');
   r = await E(pg, async () => {
     const L = (id) => T.feed(`@badges=subscriber/6;color=#1E90FF;display-name=s${id};emotes=;id=sy${id};room-id=1;user-id=${id} :s${id}!x@x PRIVMSG #chan :hi`);
     L(1); await T.wait(700); L(2); await T.wait(1300); L(3);
@@ -692,7 +637,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   });
   ok('Name shimmers run in sync', r.length === 3 && Math.max(...r) - Math.min(...r) <= 20, JSON.stringify(r));
   await pg.close();
-  pg = await open('demo=0&vipgradient=1&modgradient=1');
+  pg = await open('demo=0&vipgradient=0&modgradient=0');
   r = await E(pg, () => {
     const L = (id, b) => T.feed(`@badges=${b};color=#1E90FF;display-name=u${id};emotes=;id=r${id};room-id=1;user-id=${id} :u${id}!x@x PRIVMSG #chan :hi`);
     L(1, 'subscriber/6'); L(2, 'vip/1'); L(3, 'moderator/1');
@@ -700,7 +645,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     T.kmsg(5, 'kmod', 'yo', { badges: [{ type: 'moderator', text: 'Mod' }] });
     return T.rows().map((r) => r.classList.contains('subgrad'));
   });
-  ok('VIP and mod shimmer toggles work on both platforms, independent of subs', JSON.stringify(r) === '[false,true,true,true,true]', JSON.stringify(r));
+  ok('Subs, VIPs and mods shimmer on both platforms (old toggles ignored)', JSON.stringify(r) === '[true,true,true,true,true]', JSON.stringify(r));
   await pg.close();
 
   // Twemoji: emoji become images with Twemoji's file names; text-style symbols stay text.
@@ -723,7 +668,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   await pg.close();
   pg = await open('demo=0&twemoji=0');
   r = await E(pg, () => { T.msg(1, 'emo', 'hi 😀'); return document.querySelectorAll('img.emoji').length; });
-  ok('twemoji=0 keeps system emoji', r === 0);
+  ok('Twemoji is always on (old twemoji=0 ignored)', r === 1);
   await pg.close();
 
   // Emote wall: a zero-width emote with nothing under it floats on its own; one after a base stacks on it.

@@ -3,7 +3,6 @@
 //  - BTTV text modifiers typed before an emote: w! h! v! z! c! l! r! p! s!
 //    (as their own word, "w! KEKW", or stuck on, "w!KEKW"; they can be stacked)
 //  - FFZ modifier emotes typed after an emote: ffzW ffzX ffzY ffzSpin ffzRainbow …
-import { config } from "./config.js";
 import { cleanText, filtersOn } from "./filter.js";
 import { stv } from "./seventv.js";
 import { third } from "./thirdparty.js";
@@ -51,7 +50,7 @@ export function tokenize(fragments, platform, userKey) {
       pendingText = "";
     }
     // FFZ modifier emote: applies to the emote before it.
-    if (em.modifier && config.modifiers) {
+    if (em.modifier) {
       let i = out.length - 1;
       while (i >= 0 && out[i].type === "text" && !out[i].text.trim()) i--;
       if (i >= 0 && out[i].type === "emote" && !out[i].modifier) {
@@ -73,7 +72,7 @@ export function tokenize(fragments, platform, userKey) {
         else out.push({ type: "text", text: word });
         continue;
       }
-      if (config.modifiers && MODS_ONLY.test(word)) {
+      if (MODS_ONLY.test(word)) {
         flushPending();
         pending = parseMods(word);
         pendingText = word;
@@ -82,7 +81,7 @@ export function tokenize(fragments, platform, userKey) {
       const em = lookup(word, platform, userKey);
       if (em) { pushEmote({ ...em }); continue; }
 
-      const glued = config.modifiers ? MODS_PREFIX.exec(word) : null;
+      const glued = MODS_PREFIX.exec(word);
       const gluedEm = glued ? lookup(glued[2], platform, userKey) : null;
       if (gluedEm) {
         flushPending();

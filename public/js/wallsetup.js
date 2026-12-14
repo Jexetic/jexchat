@@ -1,10 +1,9 @@
 // Emote wall setup page (/create/emotewall): builds the /emotewall URL and drives the preview.
-import { DEFAULTS, WALL_DEFAULTS } from "./config.js";
+import { WALL_DEFAULTS } from "./config.js";
 const $ = (id) => document.getElementById(id);
 
 const TEXT = ["twitch", "kick", "kickchatroom", "kickchannel", "kickuser", "ignore"];
-const SHARED = Object.fromEntries(["7tv", "personal", "bttv", "ffz", "modifiers", "system"].map((k) => [k, DEFAULTS[k]]));
-const ALL = { ...SHARED, ...WALL_DEFAULTS };
+const ALL = WALL_DEFAULTS;
 const CHANNEL = new Set(["twitch", "kick", "kickchatroom", "kickchannel", "kickuser"]);
 
 function read() {

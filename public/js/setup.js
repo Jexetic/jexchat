@@ -5,15 +5,9 @@ const $ = (id) => document.getElementById(id);
 const TEXT = ["twitch", "kick", "kickchatroom", "kickchannel", "kickuser", "ignore", "censorwords"];
 // Defaults come from the overlay's own config, so the two always agree.
 const pickDefaults = (keys) => Object.fromEntries(keys.map((k) => [k, DEFAULTS[k]]));
-const NUM = pickDefaults(["size", "emotescale", "outline", "max", "fade", "pintime", "gifheight", "animspeed"]);
-const SELECT = pickDefaults(["animin"]);
-const BOOL = pickDefaults([
-  "twitchicon", "kickicon", "replies",
-  "7tv", "personal", "paints", "7tvbadges", "bttv", "ffz", "modifiers", "extbadges",
-  "system", "shared", "hidecmds", "combo", "dedupe", "gifs", "redeems", "hidelinks", "censor",
-  "combobump", "pronouns", "twemoji", "subgradient", "vipgradient", "modgradient",
-]);
-const LOOK = ["size", "emotescale", "outline", "twitchicon", "kickicon", "replies", "7tv", "personal", "paints", "7tvbadges", "bttv", "ffz", "modifiers", "extbadges", "system", "hidecmds", "combo", "dedupe", "gifs", "redeems", "hidelinks", "censor", "censorwords", "gifheight", "pintime", "fade", "animin", "animspeed", "combobump", "pronouns", "twemoji", "subgradient", "vipgradient", "modgradient"];
+const NUM = pickDefaults(["size", "fade"]);
+const BOOL = pickDefaults(["twitchicon", "kickicon", "pronouns", "hidelinks", "censor"]);
+const LOOK = ["size", "fade", "twitchicon", "kickicon", "pronouns", "hidelinks", "censor", "censorwords"];
 
 const STORE = "jexchat-setup";
 
@@ -26,12 +20,8 @@ function read() {
   }
   for (const [k, def] of Object.entries(NUM)) {
     if (!$(k)) continue;
-    const v = k === "emotescale" ? Math.round(parseFloat($(k).value) * 100) / 100 : parseInt($(k).value, 10);
+    const v = parseInt($(k).value, 10);
     if (Number.isFinite(v) && v !== def) p.set(k, String(v));
-  }
-  for (const [k, def] of Object.entries(SELECT)) {
-    if (!$(k)) continue;
-    if ($(k).value !== def) p.set(k, $(k).value);
   }
   for (const [k, def] of Object.entries(BOOL)) {
     if (!$(k)) continue;
@@ -61,7 +51,6 @@ function update() {
 function apply(saved) {
   for (const k of TEXT) if ($(k)) $(k).value = saved.get(k) || "";
   for (const [k, def] of Object.entries(NUM)) if ($(k)) $(k).value = saved.get(k) ?? def;
-  for (const [k, def] of Object.entries(SELECT)) if ($(k)) $(k).value = saved.get(k) ?? def;
   for (const [k, def] of Object.entries(BOOL)) if ($(k)) $(k).checked = saved.has(k) ? saved.get(k) === "1" : def;
 }
 
