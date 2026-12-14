@@ -2,8 +2,10 @@
   --font-size: 20px;
   --emote-scale: 1;
   --line-h: 1.6;
-  /* At emotescale 1 an emote (plus its 1px margin) fits the line exactly; bigger scales grow the line. */
+  /* At emotescale 1 an emote (plus its 1px margin) fits the line exactly. */
   --emote-h: calc((var(--font-size) * var(--line-h) - 2px) * var(--emote-scale));
+  /* TEST: bigger emotes never grow the line; this much hangs out above and below it (0 at scale <= 1) */
+  --emote-over: max(0px, calc((var(--emote-h) - (var(--font-size) * var(--line-h) - 2px)) / 2));
   /* centre emotes on the middle of the line (Roboto: ~0.35em above the baseline at line-height 1.6), not on the lowercase x-height */
   --emote-va: calc(0.35em - var(--emote-h) / 2);
   --text: #f4f4f6;
@@ -128,6 +130,7 @@ body {
 .emote-stack {
   display: inline-grid; vertical-align: var(--emote-va);
   margin: 1px .12em; /* a little room beside emotes, on top of the space character */
+  margin-block: calc(1px - var(--emote-over)); /* TEST: emotes above scale 1 overflow instead of growing the line */
 }
 .emote-stack > .emote { grid-area: 1 / 1; justify-self: center; align-self: center; }
 /* Very wide emotes are capped at three times their height and scaled down to fit. */
@@ -138,7 +141,7 @@ body {
 .emoji { height: 1.2em; width: 1.2em; margin: 0 .05em; vertical-align: -0.25em; }
 /* Twitch cheermotes: animated gem + amount in the tier colour */
 .cheer { white-space: nowrap; }
-.cheer-img { height: var(--emote-h); width: auto; vertical-align: var(--emote-va); margin: 1px .12em; }
+.cheer-img { height: var(--emote-h); width: auto; vertical-align: calc(var(--emote-va) + var(--emote-over)); margin: calc(1px - var(--emote-over)) .12em; }
 .cheer-bits { font-weight: 800; margin-left: 1px; }
 
 /* options */
