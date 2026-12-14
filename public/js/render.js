@@ -166,31 +166,17 @@ function emoteImg(f, { onStack = false } = {}) {
   if (f.srcset) img.srcset = f.srcset;
   img.alt = f.name;
   img.decoding = "async";
-  // A broken emote shows its name as plain text: the whole stack goes when the
-  // base emote breaks, a broken zero-width emote just drops off.
-  img.onerror = () => {
-    const stack = img.parentElement;
-    if (img.classList.contains("zw")) img.remove();
-    else if (stack?.classList.contains("emote-stack") && stack.firstElementChild === img) stack.replaceWith(document.createTextNode(f.name));
-    else img.replaceWith(document.createTextNode(f.name));
-  };
+  img.onerror = () => img.replaceWith(document.createTextNode(f.name));
   for (const fx of f.effects || []) {
     if (onStack && MOVING.has(fx)) continue;
     img.classList.add("fx-" + fx);
   }
   // Emotes wider than 3:1 are shrunk as a whole (same shape) so they're no
-  // wider than a 3:1 emote, and their box shrinks with them. When the shape is
-  // known up front the emote gets its width before it loads, so the line
-  // doesn't re-wrap when it arrives.
+  // wider than a 3:1 emote, and their box shrinks with them.
   if (!f.effects?.includes("wide")) {
-    const setShape = (ar) => {
-      if (!(ar > 0)) return;
-      img.style.aspectRatio = String(ar);
-      if (ar > 3) { img.style.setProperty("--ar", ar); img.classList.add("capped"); }
-    };
-    setShape(f.ar);
     img.addEventListener("load", () => {
-      if (img.naturalHeight) setShape(img.naturalWidth / img.naturalHeight);
+      const ar = img.naturalWidth / img.naturalHeight;
+      if (ar > 3) { img.style.setProperty("--ar", ar); img.classList.add("capped"); }
     }, { once: true });
   }
   if (f.effects?.includes("wide")) {
@@ -248,8 +234,6 @@ export function renderFragments(fragments) {
       const stack = el("span", "emote-stack");
       for (const fx of f.effects || []) if (MOVING.has(fx)) stack.classList.add("fx-" + fx);
       stack.append(emoteImg(f, { onStack: true }));
-      // Shape known up front and wider than 3:1: the box is shortened with the emote.
-      if (f.ar > 3 && !f.effects?.includes("wide")) { stack.style.setProperty("--ar", f.ar); stack.classList.add("capped"); }
       out.append(stack);
       lastStack = stack;
       pendingSpace = null;

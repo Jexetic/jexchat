@@ -29,9 +29,6 @@ function urls(base) {
   };
 }
 
-// Width:height from a 7TV file entry, so the emote takes its width before it loads.
-const aspect = (f) => (f?.width > 0 && f?.height > 0 ? f.width / f.height : undefined);
-
 // v3 "active emote" object -> our emote
 function fromV3(e) {
   const host = e.data?.host?.url;
@@ -42,7 +39,6 @@ function fromV3(e) {
     id: e.id,
     name: e.name,
     zw: !!((e.flags ?? 0) & 1) || !!((e.data?.flags ?? 0) & 256),
-    ar: aspect(e.data?.host?.files?.[0]),
     ...urls(base),
   };
 }
