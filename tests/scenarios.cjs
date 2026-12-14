@@ -743,6 +743,17 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
       return { before, after: row.getBoundingClientRect().height, capped: !!row.querySelector('img.emote.capped') };
     });
     ok(`Wide emote loading late doesn't shift the row (emotescale ${scale})`, r.capped && r.before === r.after, `${r.before} -> ${r.after}`);
+    // Shape known up front (7TV/FFZ/Twitch): a wide emote's line is no taller than the shrunk emote needs.
+    r = await E(pg, async () => {
+      const { renderFragments } = T.r;
+      const row = document.createElement('div'); row.className = 'msg'; document.querySelector('#chat').append(row);
+      row.append(renderFragments([{ type: 'text', text: 'a ' }, { type: 'emote', name: 'W', src: 'https://static-cdn.jtvnw.net/x/1.0', ar: 8 }]));
+      const plain = document.createElement('div'); plain.className = 'msg'; plain.textContent = 'a'; document.querySelector('#chat').append(plain);
+      const before = row.getBoundingClientRect().height;
+      await T.wait(700);
+      return { before, after: row.getBoundingClientRect().height, text: plain.getBoundingClientRect().height };
+    });
+    ok(`Known-shape wide emote gets its short line from the start (emotescale ${scale})`, r.before === r.after && r.after <= r.text + 1, `${r.before} -> ${r.after}, text ${r.text}`);
     await pg.close();
   }
 

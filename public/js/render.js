@@ -248,6 +248,8 @@ export function renderFragments(fragments) {
       const stack = el("span", "emote-stack");
       for (const fx of f.effects || []) if (MOVING.has(fx)) stack.classList.add("fx-" + fx);
       stack.append(emoteImg(f, { onStack: true }));
+      // Shape known up front and wider than 3:1: the box is shortened with the emote.
+      if (f.ar > 3 && !f.effects?.includes("wide")) { stack.style.setProperty("--ar", f.ar); stack.classList.add("capped"); }
       out.append(stack);
       lastStack = stack;
       pendingSpace = null;
