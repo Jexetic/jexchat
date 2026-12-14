@@ -512,7 +512,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   // 15. Generator round trip
   pg = await browser.newPage();
   pg.on('pageerror', (e) => errors.push('setup: ' + e.message));
-  await pg.goto(`${BASE}/create.html`);
+  await pg.goto(`${BASE}/`);
   await pg.evaluate(() => localStorage.clear());
   await pg.reload();
   await pg.fill('#twitch', 'https://twitch.tv/SomeChannel');
@@ -541,7 +541,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   // 16. Every generator default matches the overlay, and every changed option reaches the overlay
   pg = await browser.newPage();
   pg.on('pageerror', (e) => errors.push('setup2: ' + e.message));
-  await pg.goto(`${BASE}/create.html`);
+  await pg.goto(`${BASE}/`);
   await pg.waitForTimeout(300);
   r = await pg.evaluate(async () => {
     const { DEFAULTS } = await import('/js/config.js');

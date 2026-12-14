@@ -23,7 +23,7 @@ const pick = (key, options, def) => {
 const list = (key) =>
   (p.get(key) || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 
-// Every option's default, by its URL name. The setup page (/create) reads
+// Every option's default, by its URL name. The setup page (the homepage, /) reads
 // these too, so the generator and the overlay can never disagree.
 // Everything else (outline, max messages, event time, animation,
 // 7TV/BTTV/FFZ, subs, shared chat, combos, GIFs, replies, shimmers…) is fixed.

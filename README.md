@@ -41,7 +41,7 @@ It reads `twitch`, `kick` (and the manual Kick ids), `ignore` and `demo` from th
 
 ## Use it
 
-1. Open `/create` on the site (linked from the homepage).
+1. Open the site's homepage (the overlay builder; old `/create` links redirect there).
 2. Enter your Twitch and/or Kick channel and pick your options. The preview updates as you go.
 3. Copy the URL, then in OBS add **Sources → + → Browser** and paste it. 450 × 800 is a good start.
 
@@ -84,8 +84,7 @@ Optional: set `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` (from [dev.twitch.tv
 
 ```
 public/
-  index.html        homepage (short blurb, link to /create, copy button for Jexetic's overlay URL)
-  create.html       setup page at /create (URL builder + live preview)
+  index.html        homepage = setup page (URL builder + live preview, copy button for Jexetic's overlay URL)
   overlay.html      the overlay OBS loads
   js/config.js      reads URL options
   js/render.js      builds rows, paints, zero-width stacking, removals
