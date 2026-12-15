@@ -308,7 +308,8 @@ const deletedIds = new Set(); // deletions that arrive before their message rend
 
 // Adds a row at the bottom, with the fade-in.
 function insertRow(row) {
-  if (row.classList.contains("sys") || row.classList.contains("hl")) {
+  // First-time chatters keep their highlight but scroll away like normal chat.
+  if (row.classList.contains("sys") || (row.classList.contains("hl") && !row.classList.contains("hl-first"))) {
     row.dataset.pinUntil = String(Date.now() + PIN_TIME * 1000);
   }
   row.classList.add("enter");
@@ -343,7 +344,7 @@ function trim() {
 }
 
 // ---------- keeping events on screen ----------
-// Subs, bits, watch streaks and other highlighted rows can't be pushed off the top
+// Subs, bits, watch streaks and other highlighted rows (not first-time chatters) can't be pushed off the top
 // until PIN_TIME has passed: once one reaches the top edge it moves into #pins,
 // above the chat, and leaves when its time is up. At most PIN_MAX are pinned at once.
 const PIN_MAX = 3;

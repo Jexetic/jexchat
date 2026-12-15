@@ -136,11 +136,14 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     const hi = T.rows().pop();
     T.msg(44, 'normal', 'just chatting');
     const norm = T.rows().pop();
-    return { red: red.className + '|' + red.querySelector('.note')?.textContent, hi: hi.className + '|' + hi.querySelector('.note')?.textContent, norm: norm.className };
+    T.msg(45, 'newbie', 'hi all', { tags: ';first-msg=1' });
+    const first = T.rows().pop();
+    return { first: first.className + '|' + first.querySelector('.note')?.textContent + '|' + (first.dataset.pinUntil || ''), red: red.className + '|' + red.querySelector('.note')?.textContent, hi: hi.className + '|' + hi.querySelector('.note')?.textContent, norm: norm.className };
   });
   ok('Channel point redeem with text is highlighted, no label', r.red.includes('hl-redeem') && r.red.endsWith('|undefined'), r.red);
   ok('Highlighted message is labelled', r.hi.includes('hl-highlighted') && r.hi.includes('Highlighted message'), r.hi);
   ok('Normal message is not highlighted', !r.norm.includes('hl'), r.norm);
+  ok('First-time chatter is highlighted and labelled but not pinned', r.first.includes('hl-first') && r.first.includes('|First time chatter|') && r.first.endsWith('|'), r.first);
   await pg.close();
 
   // 7. Combos
