@@ -26,4 +26,5 @@ jobs:
       - name: Scenario tests
         run: node tests/scenarios.cjs
       - name: Stress tests
+        if: ${{ !cancelled() }}
         run: node tests/stress.cjs
