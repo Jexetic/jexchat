@@ -186,7 +186,21 @@ function emoteImg(f, { onStack = false } = {}) {
   return img;
 }
 
-// Renders fragments, stacking zero-width emotes on top of the emote before them.
+// An emoji right before a zero-width emote (spaces between are dropped) becomes a stack
+// of its own, so the zero-width emote can sit on it like on any emote.
+function emojiStack(out) {
+  let node = out.lastChild;
+  let space = null;
+  if (node?.nodeType === Node.TEXT_NODE && /^\s+$/.test(node.data)) { space = node; node = node.previousSibling; }
+  if (!(node instanceof HTMLImageElement) || !node.classList.contains("emoji")) return null;
+  space?.remove();
+  const stack = el("span", "emote-stack emoji-stack");
+  node.replaceWith(stack);
+  stack.append(node);
+  return stack;
+}
+
+// Renders fragments, stacking zero-width emotes on top of the emote (or emoji) before them.
 export function renderFragments(fragments) {
   const out = document.createDocumentFragment();
   let lastStack = null;      // the most recent emote stack
@@ -225,6 +239,7 @@ export function renderFragments(fragments) {
       continue;
     }
     if (f.type === "emote") {
+      if (f.zw && !lastStack) lastStack = emojiStack(out);
       if (f.zw && lastStack) {
         if (pendingSpace) { pendingSpace.remove(); pendingSpace = null; }
         const over = emoteImg(f);

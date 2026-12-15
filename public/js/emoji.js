@@ -36,7 +36,12 @@ function emojiImg(s, name) {
   img.draggable = false;
   img.decoding = "async";
   img.src = BASE + name + ".svg";
-  img.onerror = () => { failed.add(name); img.replaceWith(document.createTextNode(s)); };
+  img.onerror = () => {
+    failed.add(name);
+    // Inside an emote stack (a zero-width emote on it) keep an element so it stays under the overlay.
+    const inStack = img.parentElement?.classList.contains("emote-stack");
+    img.replaceWith(inStack ? Object.assign(document.createElement("span"), { className: "emoji-text", textContent: s }) : document.createTextNode(s));
+  };
   return img;
 }
 
