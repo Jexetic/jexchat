@@ -119,7 +119,7 @@ that channel. When no overlay is connected it stops. It stores nothing.
 
 The Pages site binds to it in `wrangler.toml` (`YOUTUBE_CHAT`, `script_name = "jexchat-youtube"`).
 A Pages deploy fails while that binding names a Worker that doesn't exist, so **the Worker
-must be deployed before the binding is added**:
+must be deployed before the binding is added** (on a fresh setup):
 
 - Dashboard: **Workers & Pages → Create → Import a repository**, pick this repo, set the root
   directory to `workers/youtube` (Settings → Build), deploy command `npx wrangler deploy`. It redeploys on each push to `main`.
