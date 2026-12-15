@@ -699,5 +699,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('No page errors', errors.length === 0, errors.join(' || '));
   await browser.close();
   for (const t of results) console.log(`${t.pass ? 'PASS' : 'FAIL'}  ${t.name}${t.info && !t.pass ? '  -- ' + t.info : ''}`);
-  console.log(`${results.filter((t) => t.pass).length}/${results.length} passed`);
+  const passed = results.filter((t) => t.pass).length;
+  console.log(`${passed}/${results.length} passed`);
+  process.exit(passed === results.length ? 0 : 1);
 })();
