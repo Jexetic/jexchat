@@ -1,13 +1,27 @@
 // Entry point for overlay.html.
 import { config } from "./config.js";
-import { refreshUser, setStatus } from "./render.js";
-import { stv, onUserChange } from "./seventv.js";
+import { refreshUser, setStatus, addSystem } from "./render.js";
+import { stv, onUserChange, onChannelEmoteChange } from "./seventv.js";
 import { connectTwitch } from "./twitch.js";
 import { connectKick } from "./kick.js";
 import { loadTwitchBadges } from "./twitch-badges.js";
 import { loadThirdPartyGlobal } from "./thirdparty.js";
 
 onUserChange(refreshUser);
+
+// "Jexetic added 7TV emote [emote] NAME" / "Jexetic renamed 7TV emote OLD to [emote] NEW":
+// a highlighted line with the 7TV logo that scrolls away like chat (not pinned).
+onChannelEmoteChange(({ kind, platform, emote, oldName, actor }) => {
+  const who = actor || "Someone";
+  addSystem({
+    platform,
+    kind: "7tv-emote",
+    icon: "/img/7tv.svg",
+    noPin: true,
+    text: kind === "renamed" ? `${who} renamed 7TV emote ${oldName} to` : `${who} added 7TV emote`,
+    topFragments: [{ type: "text", text: " " }, emote, { type: "text", text: ` ${emote.name}` }],
+  });
+});
 
 stv.loadGlobal();
 loadThirdPartyGlobal();

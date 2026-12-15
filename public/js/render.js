@@ -340,8 +340,8 @@ const deletedIds = new Set(); // deletions that arrive before their message rend
 
 // Adds a row at the bottom, with the fade-in.
 function insertRow(row) {
-  // First-time chatters keep their highlight but scroll away like normal chat.
-  if (row.classList.contains("sys") || (row.classList.contains("hl") && !row.classList.contains("hl-first"))) {
+  // First-time chatters and 7TV emote changes keep their highlight but scroll away like normal chat.
+  if ((row.classList.contains("sys") && !row.classList.contains("no-pin")) || (row.classList.contains("hl") && !row.classList.contains("hl-first"))) {
     row.dataset.pinUntil = String(Date.now() + PIN_TIME * 1000);
   }
   row.classList.add("enter");
@@ -580,15 +580,24 @@ export function addSystem(n) {
   stv.ensureUser(n.userKey);
   if (hooks.system) return hooks.system(n);
   if (!firstSighting(n.id)) return;
-  const row = el("div", `msg sys ${n.platform} kind-${n.kind || "notice"}`);
+  const row = el("div", `msg sys ${n.platform} kind-${n.kind || "notice"}${n.noPin ? " no-pin" : ""}`);
   row.dataset.id = n.id || "";
   row.dataset.user = n.userKey || "";
   setNameColor(row, n.color, n.user || n.text, n.roles);
 
   const top = el("div", "sys-text");
-  top.append(platIcon(n.platform));
-  top.append(emojiSpan("sys-icon", ICONS[n.kind] || "★"));
+  if (n.icon) {
+    // Its own logo in place of the platform logo and event icon (7TV emote changes).
+    const img = el("img", "plat sys-logo");
+    img.src = n.icon;
+    img.alt = "";
+    top.append(img);
+  } else {
+    top.append(platIcon(n.platform));
+    top.append(emojiSpan("sys-icon", ICONS[n.kind] || "★"));
+  }
   appendText(top, cleanText(n.text));
+  if (n.topFragments) top.append(renderFragments(n.topFragments));
   row.append(top);
 
   if (n.fragments && n.fragments.length && n.fragments.some((f) => f.type === "emote" || f.text.trim())) {

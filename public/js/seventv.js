@@ -22,6 +22,12 @@ const listeners = new Set(); // called with a user key when cosmetics change
 export const onUserChange = (fn) => listeners.add(fn);
 const notify = (key) => listeners.forEach((fn) => fn(key));
 
+// Called with { kind: "added" | "renamed", platform, emote, oldName?, actor } when the
+// channel's 7TV set gains an emote or renames one.
+const changeListeners = new Set();
+export const onChannelEmoteChange = (fn) => changeListeners.add(fn);
+const announced = new Map(); // "set:emote" -> time, so one change is announced once
+
 function urls(base) {
   return {
     src: `${base}/1x.webp`,
@@ -409,14 +415,39 @@ function keyForConnections(conns) {
 function handle(type, body) {
   switch (type) {
     case "emote_set.update": {
-      const map = setOwner.get(body.id);
-      if (!map) return;
-      for (const f of body.pushed || []) if (f.key === "emotes" && f.value) { const e = fromV3(f.value); map.set(e.name, e); }
-      for (const f of body.pulled || []) if (f.key === "emotes" && f.old_value) map.delete(f.old_value.name);
-      for (const f of body.updated || []) {
-        if (f.key !== "emotes") continue;
-        if (f.old_value) map.delete(f.old_value.name);
-        if (f.value) { const e = fromV3(f.value); map.set(e.name, e); }
+      // Twitch and Kick can share one 7TV set, so update every map that follows it.
+      const maps = new Set();
+      if (setOwner.get(body.id)) maps.add(setOwner.get(body.id));
+      const channelOf = ["twitch", "kick"].filter((p) => channelSet[p] === body.id);
+      for (const p of channelOf) maps.add(channelEmotes[p]);
+      if (!maps.size) return;
+      for (const map of maps) {
+        for (const f of body.pushed || []) if (f.key === "emotes" && f.value) { const e = fromV3(f.value); map.set(e.name, e); }
+        for (const f of body.pulled || []) if (f.key === "emotes" && f.old_value) map.delete(f.old_value.name);
+        for (const f of body.updated || []) {
+          if (f.key !== "emotes") continue;
+          if (f.old_value) map.delete(f.old_value.name);
+          if (f.value) { const e = fromV3(f.value); map.set(e.name, e); }
+        }
+      }
+      if (channelOf.length) {
+        const actor = body.actor?.display_name || body.actor?.username || "";
+        const changes = [];
+        for (const f of body.pushed || []) if (f.key === "emotes" && f.value) changes.push({ kind: "added", value: f.value });
+        for (const f of body.updated || []) {
+          if (f.key === "emotes" && f.value && f.old_value && f.old_value.name !== f.value.name) {
+            changes.push({ kind: "renamed", value: f.value, oldName: f.old_value.name });
+          }
+        }
+        for (const c of changes) {
+          const key = `${body.id}:${c.kind}:${c.value.id}:${c.value.name}`;
+          const now = Date.now();
+          if (now - (announced.get(key) || 0) < 10000) continue;
+          announced.set(key, now);
+          if (announced.size > 500) announced.delete(announced.keys().next().value);
+          const emote = fromV3(c.value);
+          changeListeners.forEach((fn) => fn({ kind: c.kind, platform: channelOf[0], emote, oldName: c.oldName, actor }));
+        }
       }
       break;
     }

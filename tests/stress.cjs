@@ -278,6 +278,23 @@ const FAKE_WS = () => {
   await pg.clock.runFor(1000);
   await pg.waitForTimeout(200);
   ok('7TV: reconnecting reloads the channel emote set', r && stvChannelLoads === 1, `${stvChannelLoads} reloads`);
+  // A new channel emote is announced once (even if 7TV sends the change twice), and works in chat.
+  r = await E(pg, () => {
+    const s = window.__ws.filter((w) => w.url.includes('7tv') && w.readyState === 1).at(-1);
+    const body = { id: 's1', actor: { display_name: 'Jexetic' }, pushed: [{ key: 'emotes', value: { id: 'n1', name: 'NewOne', data: { host: { url: '/img/twitch.svg#' } } } }] };
+    s.recv(JSON.stringify({ op: 0, d: { type: 'emote_set.update', body } }));
+    s.recv(JSON.stringify({ op: 0, d: { type: 'emote_set.update', body } }));
+    s.recv(JSON.stringify({ op: 0, d: { type: 'emote_set.update', body: { ...body, pushed: [], pulled: [{ key: 'emotes', old_value: { id: 'x', name: 'Gone' } }] } } }));
+    const tw = window.__ws.filter((w) => w.url.includes('twitch') && w.readyState === 1).at(-1);
+    tw.recv('@id=ne;user-id=9;display-name=N :n!n@n PRIVMSG #chan :NewOne\r\n');
+    s.recv(JSON.stringify({ op: 0, d: { type: 'emote_set.update', body: { id: 's1', actor: { display_name: 'Jexetic' }, updated: [{ key: 'emotes', old_value: { id: 'n1', name: 'NewOne' }, value: { id: 'n1', name: 'Renamed', data: { host: { url: '/img/twitch.svg#' } } } }] } } }));
+    tw.recv('@id=rn;user-id=9;display-name=N :n!n@n PRIVMSG #chan :Renamed\r\n');
+    const cards = [...document.querySelectorAll('.msg.kind-7tv-emote')];
+    const c = cards[0];
+    return { n: cards.length, text: c?.textContent, rename: cards[1]?.textContent, img: !!c?.querySelector('img.emote'), logo: c?.querySelector('img.plat')?.getAttribute('src'), plats: c?.querySelectorAll('img.plat').length, icon: !!c?.querySelector('.sys-icon'), pinned: cards.some((x) => x.dataset.pinUntil), chat: !!document.querySelector('.msg[data-id="ne"] img.emote') && !!document.querySelector('.msg[data-id="rn"] img.emote') };
+  });
+  ok('7TV: a newly added channel emote is announced once, with the 7TV logo, not pinned', r.n === 2 && /Jexetic added 7TV emote\s+NewOne/.test(r.text) && r.img && r.chat && r.logo === '/img/7tv.svg' && r.plats === 1 && !r.icon && !r.pinned, JSON.stringify(r));
+  ok('7TV: a renamed channel emote is announced', /Jexetic renamed 7TV emote NewOne to\s+Renamed/.test(r.rename || ''), r.rename);
   await pg.close();
 
   // 9. Kick connection: relay drops, token failures, silent socket.
