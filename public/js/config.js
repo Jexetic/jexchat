@@ -82,7 +82,10 @@ export const config = {
 
   size: Math.min(300, Math.max(6, int("size", D.size))),          // font size in px
   emoteScale: Math.min(10, num("emotescale", D.emotescale)), // emote size multiplier, relative to the font
-  fade: int("fade", D.fade),           // seconds before a message hides, 0 = never
+  // Dock mode (dock=1, URL only): scrollable chat on a dark background, for reading chat in a browser.
+  // Messages stay unless fade= is also given.
+  dock: bool("dock", false),
+  fade: int("fade", bool("dock", false) ? 0 : D.fade), // seconds before a message hides, 0 = never
   twitchIcon: bool("twitchicon", bool("icons", D.twitchicon)), // Twitch logo before names
   kickIcon: bool("kickicon", bool("icons", D.kickicon)),     // Kick logo before names
   youtubeIcon: bool("youtubeicon", bool("icons", false)), // YouTube logo before names (URL only, not on the setup page)

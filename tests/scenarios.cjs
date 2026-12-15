@@ -829,6 +829,38 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Emote wall: later zero-widths stack on a lone one', JSON.stringify(r.zwFirst) === '["Zw+Zw2","Base"]', JSON.stringify(r));
   await pg.close();
 
+  // Dock mode: dark background, scrollable history, follows new messages unless scrolled up.
+  pg = await open('demo=0&dock=1');
+  r = await E(pg, async () => {
+    const box = document.getElementById('chatbox');
+    for (let i = 0; i < 80; i++) T.msg(1, 'Viewer', 'line ' + i);
+    T.feed('@badges=;color=;display-name=Sub1;emotes=;id=vs1;login=sub1;msg-id=sub;msg-param-sub-plan=1000;room-id=1;user-id=901 :tmi.twitch.tv USERNOTICE #chan');
+    await T.wait(300);
+    const bg = getComputedStyle(document.body).backgroundColor;
+    const atBottom = () => box.scrollHeight - box.scrollTop - box.clientHeight < 2;
+    const a = { scrollable: box.scrollHeight > box.clientHeight + 100, bottom: atBottom() };
+    box.scrollTop = 0; box.dispatchEvent(new Event('scroll'));
+    await T.wait(100);
+    T.msg(1, 'Viewer', 'while scrolled up');
+    await T.wait(200);
+    const b = { top: box.scrollTop === 0 };
+    box.scrollTop = box.scrollHeight; box.dispatchEvent(new Event('scroll'));
+    await T.wait(100);
+    T.msg(1, 'Viewer', 'back at bottom');
+    await T.wait(200);
+    return { bg, a, b, c: atBottom(), rows: T.rows().length, pinned: document.querySelectorAll('#pins .msg').length,
+      fadeTimer: T.rows().some((row) => row._fade) };
+  });
+  ok('Dock mode: dark background, scrolls, follows new messages, holds while scrolled up',
+    r.bg === 'rgb(24, 24, 27)' && r.a.scrollable && r.a.bottom && r.b.top && r.c, JSON.stringify(r));
+  ok('Dock mode: keeps history past 40 rows, pins nothing, no fade by default',
+    r.rows >= 80 && r.pinned === 0 && !r.fadeTimer, JSON.stringify(r));
+  await pg.close();
+  pg = await open('demo=0');
+  r = await E(pg, () => ({ bg: getComputedStyle(document.body).backgroundColor, ov: getComputedStyle(document.getElementById('chatbox')).overflowY }));
+  ok('Overlay without dock stays transparent and clipped', r.bg === 'rgba(0, 0, 0, 0)' && r.ov === 'clip', JSON.stringify(r));
+  await pg.close();
+
   ok('No page errors', errors.length === 0, errors.join(' || '));
   await browser.close();
   for (const t of results) console.log(`${t.pass ? 'PASS' : 'FAIL'}  ${t.name}${t.info && !t.pass ? '  -- ' + t.info : ''}`);

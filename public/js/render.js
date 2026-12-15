@@ -8,6 +8,15 @@ import { appendText, emojiSpan } from "./emoji.js";
 
 const chat = document.getElementById("chat");
 const pins = document.getElementById("pins");
+
+// Dock mode: chat follows new messages while scrolled to the bottom, and stays put
+// while you scroll back up.
+if (config.dock && chat) {
+  const box = chat.parentElement;
+  let follow = true;
+  box.addEventListener("scroll", () => { follow = box.scrollHeight - box.scrollTop - box.clientHeight < 40; });
+  new ResizeObserver(() => { if (follow) box.scrollTop = box.scrollHeight; }).observe(chat);
+}
 // Rows in the chat and in the pinned area.
 const allRows = (sel) => [...chat.querySelectorAll(sel), ...(pins ? pins.querySelectorAll(sel) : [])];
 
@@ -17,10 +26,12 @@ document.documentElement.style.setProperty("--emote-scale", String(config.emoteS
 document.body.classList.toggle("hide-twitch-icon", !config.twitchIcon);
 document.body.classList.toggle("hide-kick-icon", !config.kickIcon);
 document.body.classList.toggle("hide-youtube-icon", !config.youtubeIcon);
+document.body.classList.toggle("dock", config.dock);
 
 // Fixed look (outline, fade-in: overlay.css): at most MAX_ROWS rows, and events
 // stay PIN_TIME seconds before chat can push them off.
-const MAX_ROWS = 40;
+// Dock mode keeps more history to scroll back through and pins nothing.
+const MAX_ROWS = config.dock ? 500 : 40;
 const PIN_TIME = 10;
 
 // ---------- other pages ----------
@@ -342,7 +353,7 @@ const deletedIds = new Set(); // deletions that arrive before their message rend
 // Adds a row at the bottom, with the fade-in.
 function insertRow(row) {
   // First-time chatters and 7TV emote changes keep their highlight but scroll away like normal chat.
-  if ((row.classList.contains("sys") && !row.classList.contains("no-pin")) || (row.classList.contains("hl") && !row.classList.contains("hl-first"))) {
+  if (!config.dock && ((row.classList.contains("sys") && !row.classList.contains("no-pin")) || (row.classList.contains("hl") && !row.classList.contains("hl-first")))) {
     row.dataset.pinUntil = String(Date.now() + PIN_TIME * 1000);
   }
   row.classList.add("enter");
