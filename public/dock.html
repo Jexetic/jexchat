@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>JexChat · Chat dock</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/css/setup.css?v=2">
+</head>
+<body>
+<main>
+  <header>
+    <h1>JexChat dock</h1>
+    <p>Read your Twitch and Kick chat in a browser tab or an OBS dock: a dark, scrollable chat that keeps up to 500 messages and follows new ones unless you scroll up. Fill in your channels and open it.</p>
+    <p class="hint">Looking for the stream overlay? <a href="/">Make a chat overlay</a>.</p>
+  </header>
+
+  <section class="card">
+    <h2>Channels</h2>
+    <div class="grid">
+      <label>Twitch channel <small>blank to skip</small>
+        <input type="text" id="twitch" placeholder="yourname" autocomplete="off"></label>
+      <label>Kick channel <small>blank to skip</small>
+        <input type="text" id="kick" placeholder="yourname" autocomplete="off"></label>
+    </div>
+    <details>
+      <summary>Kick won't connect?</summary>
+      <p class="hint">If the overlay shows "couldn't look up", Kick blocked the lookup. Open <code>kick.com/api/v2/channels/YOURNAME</code> in a browser and copy these numbers: <code>chatroom.id</code>, <code>id</code> and <code>user_id</code>.</p>
+      <div class="grid three">
+        <label>Chatroom ID <input autocomplete="off" type="text" id="kickchatroom" placeholder="chatroom.id"></label>
+        <label>Channel ID <input autocomplete="off" type="text" id="kickchannel" placeholder="id"><small>for subs/gifts</small></label>
+        <label>User ID <input autocomplete="off" type="text" id="kickuser" placeholder="user_id"><small>for 7TV</small></label>
+      </div>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>Look</h2>
+    <div class="grid three">
+      <label>Font size (px) <input autocomplete="off" type="number" id="size" value="20" min="10" max="60"><small>emotes, badges and GIFs scale with it</small></label>
+      <label>Emote scale <input autocomplete="off" type="number" id="emotescale" value="1" min="0.5" max="4" step="0.25"><small>1 = normal, 2 = double</small></label>
+      <label>Hide messages after (sec) <input autocomplete="off" type="number" id="fade" value="0" min="0" max="3600"><small>fades out, 0 = never</small></label>
+    </div>
+    <div class="checks">
+      <label><input autocomplete="off" type="checkbox" id="twitchicon"> Twitch logo</label>
+      <label><input autocomplete="off" type="checkbox" id="kickicon"> Kick logo</label>
+      <label><input autocomplete="off" type="checkbox" id="pronouns"> Pronouns <small>Twitch, from pronouns.alejo.io</small></label>
+    </div>
+  </section>
+
+  <section class="card url">
+    <h2>Your chat</h2>
+    <input type="hidden" id="url">
+    <button id="open">Open chat in a new tab</button>
+    <p class="hint">To use it as an OBS dock: <b>Docks → Custom Browser Docks</b>, and paste the address of the tab that opens.</p>
+  </section>
+
+  <section class="card">
+    <h2>Preview <small>sample messages</small></h2>
+    <iframe id="preview" title="Chat preview"></iframe>
+  </section>
+</main>
+<script type="module" src="/js/docksetup.js"></script>
+</body>
+</html>

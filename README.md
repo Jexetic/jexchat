@@ -40,6 +40,10 @@ It reads `twitch`, `kick` (and the manual Kick ids), `youtube`, `ignore` and `de
 | `sway` | 1 | Gentle side-to-side drift |
 | `system` | 1 | Emotes from sub and resub messages |
 
+## Chat dock
+
+`/dock` builds a chat for reading in a browser tab or an OBS custom dock. It has only the Channels and Look settings, always adds `dock=1`, and opens the chat in a new tab instead of offering a URL to copy. Its fade box starts at 0, so messages stay unless you set a time.
+
 ## Use it
 
 1. Open the site's homepage (the overlay builder; old `/create` links redirect there).
