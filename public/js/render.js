@@ -12,10 +12,22 @@ const pins = document.getElementById("pins");
 // Dock mode: chat follows new messages while scrolled to the bottom, and stays put
 // while you scroll back up.
 if (config.dock && chat) {
+  // Only a scroll UP from where we last put it stops following: new rows growing the
+  // chat between our scroll and its scroll event must not count as scrolling away.
   const box = chat.parentElement;
-  let follow = true;
-  box.addEventListener("scroll", () => { follow = box.scrollHeight - box.scrollTop - box.clientHeight < 40; });
-  new ResizeObserver(() => { if (follow) box.scrollTop = box.scrollHeight; }).observe(chat);
+  let follow = true, lastTop = 0;
+  const toBottom = () => { box.scrollTop = box.scrollHeight; lastTop = box.scrollTop; };
+  box.addEventListener("scroll", () => {
+    const gap = box.scrollHeight - box.scrollTop - box.clientHeight;
+    if (box.scrollTop < lastTop - 1 && gap > 1) follow = false; // the bottom row shrinking clamps scrollTop too
+    else if (gap < 40) follow = true;
+    if (follow) lastTop = box.scrollTop;
+    // Scroll anchoring only while scrolled up: while following it would move the view
+    // up when old rows are trimmed from the top.
+    box.style.overflowAnchor = follow ? "none" : "";
+  });
+  box.style.overflowAnchor = "none";
+  new ResizeObserver(() => { if (follow) toBottom(); }).observe(chat);
 }
 // Rows in the chat and in the pinned area.
 const allRows = (sel) => [...chat.querySelectorAll(sel), ...(pins ? pins.querySelectorAll(sel) : [])];

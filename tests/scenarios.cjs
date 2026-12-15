@@ -856,6 +856,30 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Dock mode: keeps history past 40 rows, pins nothing, no fade by default',
     r.rows >= 80 && r.pinned === 0 && !r.fadeTimer, JSON.stringify(r));
   await pg.close();
+  // Fast chat: rows arriving between our scroll and its scroll event must not stop following.
+  pg = await open('demo=0&dock=1');
+  r = await E(pg, async () => {
+    const box = document.getElementById('chatbox');
+    const frame = () => new Promise((res) => requestAnimationFrame(res));
+    let miss = 0;
+    for (let i = 0; i < 300; i++) {
+      for (let k = 0; k <= i % 4; k++) T.msg(1 + (i % 5), 'Fast', 'word '.repeat(i % 30) + i);
+      await T.wait(Math.random() * 20);
+      if (i % 50 === 49) { await frame(); await frame(); if (box.scrollHeight - box.scrollTop - box.clientHeight > 2) miss++; }
+    }
+    // Scrolling up a little (one wheel step) stops following; new rows then leave the view alone.
+    box.scrollTop -= 100; box.dispatchEvent(new Event('scroll'));
+    await frame();
+    // Old rows trimmed off the top shift scrollTop, so check the row on screen stays put.
+    const b = box.getBoundingClientRect();
+    const row = document.elementFromPoint(b.left + 20, b.top + b.height / 2).closest('.msg');
+    const y = row.getBoundingClientRect().top;
+    T.msg(1, 'Fast', 'after scroll up');
+    await frame(); await frame();
+    return { miss, held: Math.abs(row.getBoundingClientRect().top - y) < 1 && row.isConnected };
+  });
+  ok('Dock mode: keeps up with fast chat, a small scroll up still holds', r.miss === 0 && r.held, JSON.stringify(r));
+  await pg.close();
   pg = await open('demo=0');
   r = await E(pg, () => ({ bg: getComputedStyle(document.body).backgroundColor, ov: getComputedStyle(document.getElementById('chatbox')).overflowY }));
   ok('Overlay without dock stays transparent and clipped', r.bg === 'rgba(0, 0, 0, 0)' && r.ov === 'clip', JSON.stringify(r));
