@@ -1,9 +1,8 @@
 // Shared by the setup pages (/ for the overlay, /create/emotewall for the wall): reads the
 // form into a URL, drives the live preview, and handles Load, Copy and Open.
-import { youtubeChannel } from "./config.js";
 const $ = (id) => document.getElementById(id);
 
-const CHANNEL = ["twitch", "kick", "youtube", "kickchatroom", "kickchannel", "kickuser"];
+const CHANNEL = ["twitch", "kick", "kickchatroom", "kickchannel", "kickuser"];
 const LISTS = ["ignore", "censorwords"]; // comma separated, spaces dropped
 
 // defaults: the page's options and their defaults (from config.js), by URL name.
@@ -16,7 +15,7 @@ export function setupForm({ defaults, url, preview }) {
     for (const k of text) {
       if (!$(k)) continue; // a field missing from a stale cached page must not break the generator
       const raw = $(k).value;
-      const v = k === "youtube" ? youtubeChannel(raw) : raw.trim().replace(/^.*(twitch\.tv|kick\.com)\//i, "").replace(/\/.*$/, "");
+      const v = raw.trim().replace(/^.*(twitch\.tv|kick\.com)\//i, "").replace(/\/.*$/, "");
       if (!v) continue;
       p.set(k, LISTS.includes(k) ? raw.replace(/\s+/g, "") : k === "twitch" || k === "kick" ? v.toLowerCase() : v);
     }
@@ -36,7 +35,7 @@ export function setupForm({ defaults, url, preview }) {
   let lastPreview = "";
   function update() {
     const p = read();
-    const hasChannel = p.has("twitch") || p.has("kick") || p.has("kickchatroom") || p.has("youtube");
+    const hasChannel = p.has("twitch") || p.has("kick") || p.has("kickchatroom");
     $("url").value = hasChannel ? `${new URL(url, location.href).href}?${p.toString().replace(/%2C/gi, ",")}` : "";
     // The preview shows the look only: sample chat, no channel.
     const look = new URLSearchParams({ demo: "1" });

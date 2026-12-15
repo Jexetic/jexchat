@@ -43,7 +43,7 @@ It reads `twitch`, `kick` (and the manual Kick ids), `youtube`, `ignore` and `de
 ## Use it
 
 1. Open the site's homepage (the overlay builder; old `/create` links redirect there).
-2. Enter your Twitch, Kick and/or YouTube channel and pick your options. The preview updates as you go.
+2. Enter your Twitch and/or Kick channel and pick your options. The preview updates as you go.
 3. Copy the URL, then in OBS add **Sources → + → Browser** and paste it. 450 × 800 is a good start.
 
 All settings live in the overlay URL, so you can keep several overlays with different looks.
@@ -55,11 +55,11 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `twitch` | | Twitch channel name |
 | `kick` | | Kick channel name |
 | `kickchatroom`, `kickchannel`, `kickuser` | | Manual Kick ids, only if the channel lookup is blocked |
-| `youtube` | | YouTube `@handle` (or channel ID, or a video ID for one stream). Waits for the channel to go live |
+| `youtube` | | YouTube `@handle` (or channel ID, or a video ID for one stream). Waits for the channel to go live. Not on the setup page: add it to the URL by hand. Only channels in `YOUTUBE_CHANNELS` work |
 | `size` | 20 | Font size in px. Emotes, badges and GIFs (up to 7× the font size tall) scale with it |
 | `emotescale` | 1 | Emote size relative to the text (2 = twice as big). Lines with bigger emotes grow to fit them |
 | `fade` | 30 | Seconds before a message fades out (0 = never) |
-| `twitchicon`, `kickicon`, `youtubeicon` | 0 | Twitch / Kick / YouTube logo before names |
+| `twitchicon`, `kickicon`, `youtubeicon` | 0 | Twitch / Kick / YouTube logo before names (`youtubeicon` is URL-only) |
 | `pronouns` | 0 | Show Twitch users' pronouns from [pronouns.alejo.io](https://pr.alejo.io/) |
 | `hidelinks` | 0 | Replace links in messages with `[link]` |
 | `censor` | 0 | Replace swear words and slurs with asterisks (endings like -ing or -ed stay visible; slurs are hidden whole) |

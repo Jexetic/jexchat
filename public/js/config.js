@@ -44,7 +44,7 @@ export function youtubeChannel(raw) {
 // Everything else (outline, max messages, event time, animation,
 // 7TV/BTTV/FFZ, subs, shared chat, combos, GIFs, replies, shimmers…) is fixed.
 export const DEFAULTS = {
-  size: 20, emotescale: 1, fade: 30, twitchicon: false, kickicon: false, youtubeicon: false,
+  size: 20, emotescale: 1, fade: 30, twitchicon: false, kickicon: false,
   pronouns: false, hidelinks: false, censor: false, demo: false,
 };
 const D = DEFAULTS;
@@ -73,7 +73,7 @@ export const wall = {
 export const config = {
   twitch: (p.get("twitch") || "").trim().toLowerCase().replace(/^#/, ""),
   kick: (p.get("kick") || "").trim().toLowerCase(),
-  youtube: youtubeChannel(p.get("youtube")), // @handle, channel ID (UC…) or video ID
+  youtube: youtubeChannel(p.get("youtube")), // @handle, channel ID (UC…) or video ID (URL only, not on the setup page)
 
   // Manual Kick ids, for when the channel lookup is blocked.
   kickChatroom: (p.get("kickchatroom") || "").trim(),
@@ -85,7 +85,7 @@ export const config = {
   fade: int("fade", D.fade),           // seconds before a message hides, 0 = never
   twitchIcon: bool("twitchicon", bool("icons", D.twitchicon)), // Twitch logo before names
   kickIcon: bool("kickicon", bool("icons", D.kickicon)),     // Kick logo before names
-  youtubeIcon: bool("youtubeicon", bool("icons", D.youtubeicon)), // YouTube logo before names
+  youtubeIcon: bool("youtubeicon", bool("icons", false)), // YouTube logo before names (URL only, not on the setup page)
   ignore: new Set(list("ignore")),
   hideLinks: bool("hidelinks", D.hidelinks), // replace links with [link]
   censor: bool("censor", D.censor),       // replace swear words with ****
