@@ -355,6 +355,8 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   pg = await open('demo=0&fade=0&youtubeicon=1');
   r = await E(pg, async () => {
     const { feedYouTubeActions: yt, feedYouTubeStatus: st } = await import('/js/youtube.js');
+    // A real (1px) image, so a failed load can't swap the sticker for its text fallback.
+    const STICKER = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
     const item = (id, ch, name, runs, badges = []) => ({ addChatItemAction: { item: { liveChatTextMessageRenderer: { id, authorName: { simpleText: name }, authorExternalChannelId: ch, authorBadges: badges, message: { runs } } } } });
     yt([
       item('y1', 'UCaaaaaaaaaaaaaaaaaaaaaa', '@Alice', [{ text: 'hi ' }, { emoji: { emojiId: 'UCx/abc', shortcuts: [':chan_emote:'], isCustomEmoji: true, image: { thumbnails: [{ url: 'https://yt3.ggpht.com/e1' }] } } }, { text: ' ' }, { emoji: { emojiId: '😀', shortcuts: [':grin:'] } }],
@@ -366,7 +368,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
       { addChatItemAction: { item: { liveChatMembershipItemRenderer: { id: 'y6', authorName: { simpleText: '@Newbie' }, authorExternalChannelId: 'UCeeeeeeeeeeeeeeeeeeeeee', headerSubtext: { runs: [{ text: 'Welcome to Chan!' }] } } } } },
       { addChatItemAction: { item: { liveChatMembershipItemRenderer: { id: 'y7', authorName: { simpleText: '@Vet' }, authorExternalChannelId: 'UCffffffffffffffffffffff', headerPrimaryText: { runs: [{ text: 'Member for ' }, { text: '12' }, { text: ' months' }] }, headerSubtext: { simpleText: 'Gold' }, message: { runs: [{ text: 'a year!' }] } } } } },
       { addChatItemAction: { item: { liveChatSponsorshipsGiftPurchaseAnnouncementRenderer: { id: 'y8', authorExternalChannelId: 'UCgggggggggggggggggggggg', header: { liveChatSponsorshipsHeaderRenderer: { authorName: { simpleText: '@Giver' }, primaryText: { runs: [{ text: 'Gifted ' }, { text: '5' }, { text: ' Chan memberships' }] } } } } } } },
-      { addChatItemAction: { item: { liveChatPaidStickerRenderer: { id: 'y9', authorName: { simpleText: '@Sticky' }, authorExternalChannelId: 'UChhhhhhhhhhhhhhhhhhhhhh', purchaseAmountText: { simpleText: '$5.00' }, backgroundColor: 4280150454, sticker: { thumbnails: [{ url: '//yt3.ggpht.com/s1' }] } } } } },
+      { addChatItemAction: { item: { liveChatPaidStickerRenderer: { id: 'y9', authorName: { simpleText: '@Sticky' }, authorExternalChannelId: 'UChhhhhhhhhhhhhhhhhhhhhh', purchaseAmountText: { simpleText: '$5.00' }, backgroundColor: 4280150454, sticker: { thumbnails: [{ url: STICKER }] } } } } },
       { addChatItemAction: { item: { weirdNewRenderer: {} } } }, null, { addChatItemAction: { item: { liveChatTextMessageRenderer: { id: 'y10' } } } },
     ]);
     const first = T.rows().find((r) => r.dataset.id === 'y1');
@@ -395,7 +397,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('YouTube deletion and ban', r.del && r.ban);
   ok('YouTube Super Chat with its own colour', r.sc?.includes('$20.00') && r.sc?.includes('great stream') && r.accent === '255, 202, 40', `${r.sc} / ${r.accent}`);
   ok('YouTube memberships and gifts', r.member?.includes('Newbie became a member') && r.vet?.includes('Member for 12 months') && r.vet?.includes('a year!') && r.gift?.includes('Gifted 5 Chan memberships'), `${r.member} | ${r.vet} | ${r.gift}`);
-  ok('YouTube Super Sticker shows the sticker', r.sticker === 'https://yt3.ggpht.com/s1' && r.stickText?.includes('$5.00 Super Sticker'), `${r.sticker} ${r.stickText}`);
+  ok('YouTube Super Sticker shows the sticker', r.sticker?.startsWith('data:image/gif') && r.stickText?.includes('$5.00 Super Sticker'), `${r.sticker} ${r.stickText}`);
   ok('YouTube relay status becomes a connect notice', r.notice.includes('Connected to YouTube chat (@chan)'), r.notice);
   await pg.close();
 
