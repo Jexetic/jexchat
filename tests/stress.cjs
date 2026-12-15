@@ -354,6 +354,19 @@ const FAKE_WS = () => {
   ok('YouTube: keeps reconnecting through repeated drops, one socket at a time', r === 1, `${r} open`);
   await pg.close();
 
+  // 9a2. A channel the site doesn't allow: one notice, then no more reconnecting.
+  pg = await open('youtube=@other&fade=0', { fakeWs: true, clock: true });
+  await pg.clock.runFor(1000);
+  await E(pg, () => {
+    const w = window.__ws.filter((x) => x.url.includes('/api/youtube/ws'))[0];
+    w.recv(JSON.stringify({ type: 'status', state: 'notallowed' }));
+    w.close();
+  });
+  await pg.clock.runFor(5 * 60 * 1000);
+  r = await E(pg, () => ({ n: window.__ws.filter((w) => w.url.includes('/api/youtube/ws')).length, notice: [...document.querySelectorAll('.msg.notice')].map((n) => n.textContent).join('|') }));
+  ok('YouTube: a refused channel shows one notice and stops reconnecting', r.n === 1 && /owner's channels/.test(r.notice), JSON.stringify(r));
+  await pg.close();
+
   // 9b. Network down when the overlay starts: emotes, badges, Kick chat and 7TV users fill in once it's back.
   let netUp = false;
   let gqlCalls = 0;

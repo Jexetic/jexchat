@@ -9,3 +9,8 @@ compatibility_date = "2026-12-01"
 name = "YOUTUBE_CHAT"
 class_name = "YouTubeChat"
 script_name = "jexchat-youtube"
+
+# YouTube channels allowed to use the relay (each live channel uses part of the free daily
+# Durable Object allowance). Comma-separated @handles or channel IDs; empty = any channel.
+[vars]
+YOUTUBE_CHANNELS = "@jexetic,@ludwig"

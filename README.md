@@ -125,6 +125,11 @@ must be deployed before the binding is added** (on a fresh setup):
   directory to `workers/youtube` (Settings → Build), deploy command `npx wrangler deploy`. It redeploys on each push to `main`.
 - Or from a terminal: `cd workers/youtube && npx wrangler deploy`.
 
+To keep the free allowance for your own stream, `YOUTUBE_CHANNELS` in `wrangler.toml` lists
+the allowed `@handles` (or channel IDs), comma-separated. Other
+channels then get a one-time "only works for its owner's channels" notice and the overlay stops
+trying. Empty, any channel can use it.
+
 Without the Worker, `/api/youtube/ws` answers 503 and the overlay keeps retrying; Twitch and
 Kick are unaffected. `node tests/youtube-relay.mjs` tests the relay with a fake YouTube.
 

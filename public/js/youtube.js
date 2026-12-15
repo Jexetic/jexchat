@@ -138,6 +138,9 @@ function handleStatus(d, label) {
     case "offline": case "ended": setStatus("YouTube", `connected to ${label}, waiting for a live stream`); break;
     case "notfound": setStatus("YouTube", d.text || `channel "${label}" not found.`, true); break;
     case "nochat": setStatus("YouTube", `${d.text || "this stream has no live chat"}. Checking again in 5 minutes.`, true); break;
+    case "notallowed":
+      setStatus("YouTube", "this site's YouTube chat only works for its owner's channels.", true);
+      break;
     case "error":
       console.warn("[youtube] relay:", d.text);
       setStatus("YouTube", "couldn't reach YouTube yet. Retrying…", true);
@@ -156,6 +159,7 @@ export function connectYouTube(channel) {
   const label = channel.startsWith("@") || channel.startsWith("UC") ? channel : "stream " + channel;
   const url = location.origin.replace(/^http/, "ws") + "/api/youtube/ws?channel=" + encodeURIComponent(channel);
   let attempt = 0;
+  let refused = false; // the site doesn't allow this channel: don't keep reconnecting
 
   const open = () => {
     const ws = new WebSocket(url);
@@ -172,6 +176,7 @@ export function connectYouTube(channel) {
       clearInterval(timer);
       ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
       try { ws.close(); } catch { /* already closed */ }
+      if (refused) return;
       const wait = Math.min(30000, 1000 * 2 ** attempt++);
       setStatus("YouTube", `disconnected, retrying in ${Math.round(wait / 1000)}s`);
       setTimeout(open, wait);
@@ -184,7 +189,10 @@ export function connectYouTube(channel) {
       let d;
       try { d = JSON.parse(ev.data); } catch { return; }
       if (d?.type === "actions") handleActions(d.actions);
-      else if (d?.type === "status") handleStatus(d, label);
+      else if (d?.type === "status") {
+        if (d.state === "notallowed") refused = true;
+        handleStatus(d, label);
+      }
     };
     ws.onclose = finish;
     ws.onerror = finish;
