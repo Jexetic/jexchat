@@ -41,10 +41,10 @@ document.body.classList.toggle("hide-youtube-icon", !config.youtubeIcon);
 document.body.classList.toggle("dock", config.dock);
 
 // Fixed look (outline, fade-in: overlay.css): at most MAX_ROWS rows, and events
-// stay PIN_TIME seconds before chat can push them off.
+// stay PIN_TIME seconds (pin=, default 10, 0 = never) before chat can push them off.
 // Dock mode keeps more history to scroll back through and pins nothing.
 const MAX_ROWS = config.dock ? 500 : 40;
-const PIN_TIME = 10;
+const PIN_TIME = config.pin;
 
 // ---------- other pages ----------
 // The emote wall reuses the Twitch and Kick connections but draws its own thing:
@@ -365,7 +365,7 @@ const deletedIds = new Set(); // deletions that arrive before their message rend
 // Adds a row at the bottom, with the fade-in.
 function insertRow(row) {
   // First-time chatters and 7TV emote changes keep their highlight but scroll away like normal chat.
-  if (!config.dock && ((row.classList.contains("sys") && !row.classList.contains("no-pin")) || (row.classList.contains("hl") && !row.classList.contains("hl-first")))) {
+  if (!config.dock && PIN_TIME > 0 && ((row.classList.contains("sys") && !row.classList.contains("no-pin")) || (row.classList.contains("hl") && !row.classList.contains("hl-first")))) {
     row.dataset.pinUntil = String(Date.now() + PIN_TIME * 1000);
   }
   row.classList.add("enter");
