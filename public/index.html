@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>JexChat · Twitch, Kick + YouTube chat overlay</title>
+<title>JexChat · Twitch + Kick chat overlay</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="/css/setup.css?v=2">
 <style>
@@ -16,20 +16,18 @@
 <main>
   <header>
     <h1>JexChat</h1>
-    <p>One chat overlay for Twitch, Kick and YouTube, with 7TV emotes, zero-width emotes, paints and badges. Fill in your channels, copy the URL, and add it to OBS as a Browser Source.</p>
+    <p>One chat overlay for Twitch and Kick, with 7TV emotes, zero-width emotes, paints and badges. Fill in your channels, copy the URL, and add it to OBS as a Browser Source.</p>
     <p class="hint">Want emotes floating across the screen instead? <a href="/create/emotewall">Make an emote wall</a>.</p>
     <p class="hint mine"><a id="copymine" href="https://chat.jexetic.com/overlay.html?twitch=jexetic&amp;kick=jexetic&amp;emotescale=1.25&amp;kickicon=1">Copy Jexetic's overlay URL</a> <span id="copied" hidden>Copied!</span></p>
   </header>
 
   <section class="card">
     <h2>Channels</h2>
-    <div class="grid three">
+    <div class="grid">
       <label>Twitch channel <small>blank to skip</small>
         <input type="text" id="twitch" placeholder="yourname" autocomplete="off"></label>
       <label>Kick channel <small>blank to skip</small>
         <input type="text" id="kick" placeholder="yourname" autocomplete="off"></label>
-      <label>YouTube channel <small>@handle, blank to skip</small>
-        <input type="text" id="youtube" placeholder="@yourname" autocomplete="off"></label>
     </div>
     <details>
       <summary>Kick won't connect?</summary>
@@ -52,7 +50,6 @@
     <div class="checks">
       <label><input autocomplete="off" type="checkbox" id="twitchicon"> Twitch logo</label>
       <label><input autocomplete="off" type="checkbox" id="kickicon"> Kick logo</label>
-      <label><input autocomplete="off" type="checkbox" id="youtubeicon"> YouTube logo</label>
       <label><input autocomplete="off" type="checkbox" id="pronouns"> Pronouns <small>Twitch, from pronouns.alejo.io</small></label>
     </div>
   </section>

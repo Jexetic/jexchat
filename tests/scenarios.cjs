@@ -617,7 +617,6 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   await pg.reload();
   await pg.fill('#twitch', 'https://twitch.tv/SomeChannel');
   await pg.fill('#kick', 'kick.com/other');
-  await pg.fill('#youtube', 'https://www.youtube.com/@SomeTuber/streams');
   await pg.fill('#size', '24');
   await pg.check('#hidelinks');
   await pg.check('#pronouns');
@@ -625,7 +624,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   await pg.waitForTimeout(400);
   const url = await pg.inputValue('#url');
   const empty = await pg.evaluate(() => { const p = new URLSearchParams(); return p.toString(); });
-  ok('Generator builds URL with only changed options', url.endsWith('overlay.html?twitch=somechannel&kick=other&youtube=%40SomeTuber&size=24&pronouns=1&hidelinks=1'), url);
+  ok('Generator builds URL with only changed options', url.endsWith('overlay.html?twitch=somechannel&kick=other&size=24&pronouns=1&hidelinks=1'), url);
   await pg.fill('#size', '18'); await pg.uncheck('#hidelinks'); await pg.uncheck('#pronouns');
   await pg.fill('#load', url); await pg.click('#loadbtn'); await pg.waitForTimeout(200);
   const url2 = await pg.inputValue('#url');

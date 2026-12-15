@@ -43,7 +43,7 @@ It reads `twitch`, `kick` (and the manual Kick ids), `youtube`, `ignore` and `de
 ## Use it
 
 1. Open the site's homepage (the overlay builder; old `/create` links redirect there).
-2. Enter your Twitch, Kick and/or YouTube channel and pick your options. The preview updates as you go.
+2. Enter your Twitch and/or Kick channel and pick your options. The preview updates as you go.
 3. Copy the URL, then in OBS add **Sources → + → Browser** and paste it. 450 × 800 is a good start.
 
 All settings live in the overlay URL, so you can keep several overlays with different looks.
@@ -55,11 +55,11 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `twitch` | | Twitch channel name |
 | `kick` | | Kick channel name |
 | `kickchatroom`, `kickchannel`, `kickuser` | | Manual Kick ids, only if the channel lookup is blocked |
-| `youtube` | | YouTube `@handle` (or channel ID, or a video ID for one stream). Waits for the channel to go live |
+| `youtube` | | YouTube `@handle` (or channel ID, or a video ID for one stream). Waits for the channel to go live. Not on the setup page: add it to the URL by hand. Only channels in `YOUTUBE_CHANNELS` work |
 | `size` | 20 | Font size in px. Emotes, badges and GIFs (up to 7× the font size tall) scale with it |
 | `emotescale` | 1 | Emote size relative to the text (2 = twice as big). Lines with bigger emotes grow to fit them |
 | `fade` | 30 | Seconds before a message fades out (0 = never) |
-| `twitchicon`, `kickicon`, `youtubeicon` | 0 | Twitch / Kick / YouTube logo before names |
+| `twitchicon`, `kickicon`, `youtubeicon` | 0 | Twitch / Kick / YouTube logo before names (`youtubeicon` is URL-only) |
 | `pronouns` | 0 | Show Twitch users' pronouns from [pronouns.alejo.io](https://pr.alejo.io/) |
 | `hidelinks` | 0 | Replace links in messages with `[link]` |
 | `censor` | 0 | Replace swear words and slurs with asterisks (endings like -ing or -ed stay visible; slurs are hidden whole) |
@@ -119,11 +119,16 @@ that channel. When no overlay is connected it stops. It stores nothing.
 
 The Pages site binds to it in `wrangler.toml` (`YOUTUBE_CHAT`, `script_name = "jexchat-youtube"`).
 A Pages deploy fails while that binding names a Worker that doesn't exist, so **the Worker
-must be deployed before the binding is added**:
+must be deployed before the binding is added** (on a fresh setup):
 
 - Dashboard: **Workers & Pages → Create → Import a repository**, pick this repo, set the root
   directory to `workers/youtube` (Settings → Build), deploy command `npx wrangler deploy`. It redeploys on each push to `main`.
 - Or from a terminal: `cd workers/youtube && npx wrangler deploy`.
+
+To keep the free allowance for your own stream, `YOUTUBE_CHANNELS` in `wrangler.toml` lists
+the allowed `@handles` (or channel IDs), comma-separated. Other
+channels then get a one-time "only works for its owner's channels" notice and the overlay stops
+trying. Empty, any channel can use it.
 
 Without the Worker, `/api/youtube/ws` answers 503 and the overlay keeps retrying; Twitch and
 Kick are unaffected. `node tests/youtube-relay.mjs` tests the relay with a fake YouTube.

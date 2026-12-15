@@ -12,9 +12,28 @@ export async function onRequest({ request, env }) {
   const channel = normalizeChannel(new URL(request.url).searchParams.get("channel"));
   if (!channel) return new Response("use an @handle, a channel ID or a video ID", { status: 400 });
   if (!env.YOUTUBE_CHAT) return new Response("the YouTube relay isn't set up on this site", { status: 503 });
+  if (!allowed(channel, env.YOUTUBE_CHANNELS)) return refuse();
 
   const stub = env.YOUTUBE_CHAT.get(env.YOUTUBE_CHAT.idFromName(channel));
   return stub.fetch(new Request(`https://youtube-relay/ws?channel=${encodeURIComponent(channel)}`, request));
+}
+
+// YOUTUBE_CHANNELS (a Pages environment variable): comma-separated @handles, channel IDs or
+// video IDs that may use the relay. Unset or empty = any channel. Every live channel uses part
+// of the account's free daily Durable Object allowance, so the owner can keep it to their own.
+function allowed(channel, list) {
+  const names = String(list || "").split(",").map(normalizeChannel).filter(Boolean);
+  return !names.length || names.includes(channel);
+}
+
+// Tells the overlay (once, over a socket it can read) that this channel isn't allowed, so it
+// stops retrying instead of reconnecting every 30 seconds.
+function refuse() {
+  const pair = new WebSocketPair();
+  pair[1].accept();
+  pair[1].send(JSON.stringify({ type: "status", state: "notallowed" }));
+  pair[1].close(4003, "channel not allowed");
+  return new Response(null, { status: 101, webSocket: pair[0] });
 }
 
 // Same rules as workers/youtube/src/youtube.js: handles are case-insensitive, IDs are not.
