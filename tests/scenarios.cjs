@@ -443,6 +443,28 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('A cheermote whose image fails falls back to text', r.fallback.includes('Cheer100') && r.fallback.includes('Kappa1500'), JSON.stringify(r));
   await pg.close();
 
+  // 14e2. Line heights: cheermotes, failed emotes and connect notices are as tall as a plain line.
+  pg = await open('twitch=x');
+  const dot = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+  await pg.route(/d3aqoihi2n8ty8\.cloudfront\.net/, (route) => route.fulfill({ status: 200, contentType: 'image/png', body: dot }));
+  await pg.route(/static-cdn\.jtvnw\.net/, (route) => route.abort());
+  r = await E(pg, async () => {
+    T.msg(15, 'plain', 'just text');
+    T.feed('@badges=;bits=100;color=#ff0;display-name=Gem;emotes=;id=lh1;room-id=1;user-id=16 :gem!x@x PRIVMSG #chan :Cheer100 hi');
+    T.msg(17, 'broke', 'Kappa failed', { emotes: '25:0-4' });
+    await T.wait(1500);
+    T.r.setStatus('Twitch', 'connected to #x');
+    const h = (row) => row.getBoundingClientRect().height;
+    const [plain, cheer, broke] = T.rows().slice(-3);
+    const notice = [...document.querySelectorAll('#chat .msg.notice')].pop();
+    const ln = (row) => h(row.querySelector('.line')); // bits messages also get a note line above, so compare the message lines
+    return { plain: ln(plain), cheer: ln(cheer), broke: h(broke), brokeText: broke.querySelector('.text').textContent, stacks: broke.querySelectorAll('.emote-stack').length, notice: notice && h(notice), noticeSize: notice && getComputedStyle(notice).fontSize, bodySize: getComputedStyle(document.body).fontSize };
+  });
+  ok('A cheermote line is as tall as a plain line', Math.abs(r.cheer - r.plain) < 0.5, JSON.stringify(r));
+  ok('A failed emote turns into plain text without growing the line', Math.abs(r.broke - r.plain) < 0.5 && r.brokeText.includes('Kappa') && r.stacks === 0, JSON.stringify(r));
+  ok('Connect notices are regular chat size', r.noticeSize === r.bodySize && Math.abs(r.notice - r.plain) < 0.5, JSON.stringify(r));
+  await pg.close();
+
   // 14f. Second round of edge cases
   pg = await open('twitch=x&kick=y&censor=1');
   r = await E(pg, () => {

@@ -132,14 +132,13 @@ body {
 .emoji { height: 1.2em; width: 1.2em; margin: 0 .05em; vertical-align: -0.25em; }
 /* Twitch cheermotes: animated gem + amount in the tier colour */
 .cheer { white-space: nowrap; }
-.cheer-img { height: var(--emote-h); width: auto; vertical-align: var(--emote-va); margin: 1px .12em; }
+.cheer-img { height: var(--emote-h); width: auto; }
 .cheer-bits { font-weight: 800; margin-left: 1px; }
 
 /* options */
 body.hide-twitch-icon .plat.twitch, body.hide-kick-icon .plat.kick { display: none; }
 
-/* connect / disconnect notices */
-.msg.notice { font-size: .8em; font-weight: 500; color: #c9cbd3; font-style: italic; }
+/* connection notices look like regular chat lines */
 .msg.notice.error { color: #ffb4b4; }
 
 /* emote combos */
