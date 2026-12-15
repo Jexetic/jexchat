@@ -829,6 +829,62 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Emote wall: later zero-widths stack on a lone one', JSON.stringify(r.zwFirst) === '["Zw+Zw2","Base"]', JSON.stringify(r));
   await pg.close();
 
+  // Dock mode: dark background, scrollable history, follows new messages unless scrolled up.
+  pg = await open('demo=0&dock=1');
+  r = await E(pg, async () => {
+    const box = document.getElementById('chatbox');
+    for (let i = 0; i < 80; i++) T.msg(1, 'Viewer', 'line ' + i);
+    T.feed('@badges=;color=;display-name=Sub1;emotes=;id=vs1;login=sub1;msg-id=sub;msg-param-sub-plan=1000;room-id=1;user-id=901 :tmi.twitch.tv USERNOTICE #chan');
+    await T.wait(300);
+    const bg = getComputedStyle(document.body).backgroundColor;
+    const atBottom = () => box.scrollHeight - box.scrollTop - box.clientHeight < 2;
+    const a = { scrollable: box.scrollHeight > box.clientHeight + 100, bottom: atBottom() };
+    box.scrollTop = 0; box.dispatchEvent(new Event('scroll'));
+    await T.wait(100);
+    T.msg(1, 'Viewer', 'while scrolled up');
+    await T.wait(200);
+    const b = { top: box.scrollTop === 0 };
+    box.scrollTop = box.scrollHeight; box.dispatchEvent(new Event('scroll'));
+    await T.wait(100);
+    T.msg(1, 'Viewer', 'back at bottom');
+    await T.wait(200);
+    return { bg, a, b, c: atBottom(), rows: T.rows().length, pinned: document.querySelectorAll('#pins .msg').length,
+      fadeTimer: T.rows().some((row) => row._fade) };
+  });
+  ok('Dock mode: dark background, scrolls, follows new messages, holds while scrolled up',
+    r.bg === 'rgb(24, 24, 27)' && r.a.scrollable && r.a.bottom && r.b.top && r.c, JSON.stringify(r));
+  ok('Dock mode: keeps history past 40 rows, pins nothing, no fade by default',
+    r.rows >= 80 && r.pinned === 0 && !r.fadeTimer, JSON.stringify(r));
+  await pg.close();
+  // Fast chat: rows arriving between our scroll and its scroll event must not stop following.
+  pg = await open('demo=0&dock=1');
+  r = await E(pg, async () => {
+    const box = document.getElementById('chatbox');
+    const frame = () => new Promise((res) => requestAnimationFrame(res));
+    let miss = 0;
+    for (let i = 0; i < 300; i++) {
+      for (let k = 0; k <= i % 4; k++) T.msg(1 + (i % 5), 'Fast', 'word '.repeat(i % 30) + i);
+      await T.wait(Math.random() * 20);
+      if (i % 50 === 49) { await frame(); await frame(); if (box.scrollHeight - box.scrollTop - box.clientHeight > 2) miss++; }
+    }
+    // Scrolling up a little (one wheel step) stops following; new rows then leave the view alone.
+    box.scrollTop -= 100; box.dispatchEvent(new Event('scroll'));
+    await frame();
+    // Old rows trimmed off the top shift scrollTop, so check the row on screen stays put.
+    const b = box.getBoundingClientRect();
+    const row = document.elementFromPoint(b.left + 20, b.top + b.height / 2).closest('.msg');
+    const y = row.getBoundingClientRect().top;
+    T.msg(1, 'Fast', 'after scroll up');
+    await frame(); await frame();
+    return { miss, held: Math.abs(row.getBoundingClientRect().top - y) < 1 && row.isConnected };
+  });
+  ok('Dock mode: keeps up with fast chat, a small scroll up still holds', r.miss === 0 && r.held, JSON.stringify(r));
+  await pg.close();
+  pg = await open('demo=0');
+  r = await E(pg, () => ({ bg: getComputedStyle(document.body).backgroundColor, ov: getComputedStyle(document.getElementById('chatbox')).overflowY }));
+  ok('Overlay without dock stays transparent and clipped', r.bg === 'rgba(0, 0, 0, 0)' && r.ov === 'clip', JSON.stringify(r));
+  await pg.close();
+
   ok('No page errors', errors.length === 0, errors.join(' || '));
   await browser.close();
   for (const t of results) console.log(`${t.pass ? 'PASS' : 'FAIL'}  ${t.name}${t.info && !t.pass ? '  -- ' + t.info : ''}`);

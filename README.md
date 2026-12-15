@@ -66,6 +66,7 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `censorwords` | | Extra words to censor, comma separated (needs `censor=1`) |
 | `ignore` | | Comma separated user names to hide |
 | `demo` | 0 | Sample messages instead of live chat |
+| `dock` | 0 | For reading chat in a browser or OBS dock: dark background, scrollable, keeps up to 500 messages, nothing pinned, no fade unless `fade` is set. Follows new messages unless you scroll up. URL-only |
 
 Everything else is fixed, and old URLs that still set removed options keep working (those options are ignored):
 

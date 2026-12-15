@@ -42,6 +42,10 @@ body {
   display: flex; flex-direction: column; justify-content: flex-end;
   padding: 4px;
 }
+/* Dock mode (dock=1): dark page, chat scrolls instead of clipping. */
+html:has(body.dock), body.dock { background: #18181b; }
+body.dock #chatbox { overflow-y: auto; }
+body.dock #chat { position: relative; inset: auto; min-height: 100%; }
 
 .msg {
   border-left: 3px solid transparent; /* lines text up with the highlight cards' accent edge */
