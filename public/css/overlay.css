@@ -142,7 +142,7 @@ body {
 .cheer-bits { font-weight: 800; margin-left: 1px; }
 
 /* options */
-body.hide-twitch-icon .plat.twitch, body.hide-kick-icon .plat.kick { display: none; }
+body.hide-twitch-icon .plat.twitch, body.hide-kick-icon .plat.kick, body.hide-youtube-icon .plat.youtube { display: none; }
 
 /* connection notices look like regular chat lines */
 .msg.notice.error { color: #ffb4b4; }
@@ -195,6 +195,8 @@ body.hide-twitch-icon .plat.twitch, body.hide-kick-icon .plat.kick { display: no
   border-radius: 6px;
 }
 .msg.sys.kick { --accent: 83, 252, 24; }
+.msg.sys.youtube { --accent: 255, 0, 0; }
+.msg.sys.youtube.kind-member { --accent: 43, 166, 64; }
 .msg.kind-subgift, .msg.kind-submysterygift, .msg.kind-communitypayforward, .msg.kind-standardpayforward { --accent: 255, 105, 180; }
 .msg.kind-raid, .msg.kind-host { --accent: 255, 140, 0; }
 .msg.kind-viewermilestone { --accent: 255, 120, 40; }

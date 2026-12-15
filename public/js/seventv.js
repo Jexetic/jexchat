@@ -164,7 +164,8 @@ setInterval(() => {
 
 // Starts the 7TV lookup for a chatter (once; again later if the lookup failed).
 export function ensureUser(key) {
-  if (!key) return;
+  // 7TV only looks up Twitch and Kick accounts (YouTube is an "invalid platform" and would break the batch).
+  if (!key || !PLATFORM[String(key).split(":")[0]]) return;
   let u = users.get(key);
   if (u) {
     u.seen = Date.now();

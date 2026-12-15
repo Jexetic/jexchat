@@ -16,6 +16,7 @@ document.documentElement.style.setProperty("--font-size", config.size + "px");
 document.documentElement.style.setProperty("--emote-scale", String(config.emoteScale));
 document.body.classList.toggle("hide-twitch-icon", !config.twitchIcon);
 document.body.classList.toggle("hide-kick-icon", !config.kickIcon);
+document.body.classList.toggle("hide-youtube-icon", !config.youtubeIcon);
 
 // Fixed look (outline, fade-in: overlay.css): at most MAX_ROWS rows, and events
 // stay PIN_TIME seconds before chat can push them off.
@@ -416,7 +417,7 @@ function scheduleFade(row) {
 function platIcon(platform) {
   const img = el("img", `plat ${platform}`);
   img.src = `/img/${platform}.svg`;
-  img.alt = platform === "twitch" ? "Twitch" : "Kick";
+  img.alt = { twitch: "Twitch", kick: "Kick", youtube: "YouTube" }[platform] || platform;
   return img;
 }
 
@@ -584,6 +585,7 @@ export function addSystem(n) {
   row.dataset.id = n.id || "";
   row.dataset.user = n.userKey || "";
   setNameColor(row, n.color, n.user || n.text, n.roles);
+  if (n.tint) row.style.setProperty("--accent", n.tint); // e.g. a Super Chat's own colour
 
   const top = el("div", "sys-text");
   if (n.icon) {
@@ -622,6 +624,7 @@ const ICONS = {
   anongiftpaidupgrade: "★", primepaidupgrade: "★", raid: "⚑", host: "⚑",
   viewermilestone: "🔥", announcement: "📣", bitsbadgetier: "◆", kicks: "◆",
   redeem: "✦", communitypayforward: "🎁", standardpayforward: "🎁",
+  superchat: "$", member: "★",
 };
 
 // Deletes, bans and clears vanish at once; only messages hidden by the "hide after" timer fade out.

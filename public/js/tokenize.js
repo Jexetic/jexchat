@@ -15,7 +15,9 @@ function lookup(word, platform, userKey) {
   return (
     stv.personal(word, userKey) ||
     stv.channel(word, platform) ||
-    (platform === "twitch" ? third.channel(word) : null) ||
+    // 7TV has no YouTube channels: YouTube chat gets the Twitch (else Kick) channel's 7TV emotes.
+    (platform === "youtube" ? stv.channel(word, "twitch") || stv.channel(word, "kick") : null) ||
+    (platform === "twitch" || platform === "youtube" ? third.channel(word) : null) ||
     stv.global(word) ||
     third.global(word)
   );

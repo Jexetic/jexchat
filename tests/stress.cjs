@@ -326,6 +326,34 @@ const FAKE_WS = () => {
   ok('Kick: recovers after the token relay fails for 5 minutes', r.open === 1, `${r.open} open`);
   await pg.close();
 
+  // 9a. YouTube relay socket: junk frames, pings, silence, drops, one socket at a time.
+  pg = await open('youtube=@chan&fade=0', { fakeWs: true, clock: true });
+  await pg.clock.runFor(1000);
+  r = await E(pg, () => {
+    const y = window.__ws.filter((w) => w.url.includes('/api/youtube/ws'));
+    const w = y[y.length - 1];
+    if (!w) return { n: 0 };
+    const act = (id, t) => ({ addChatItemAction: { item: { liveChatTextMessageRenderer: { id, authorName: { simpleText: '@yt' }, authorExternalChannelId: 'UCyyyyyyyyyyyyyyyyyyyyyy', message: { runs: [{ text: t }] } } } } });
+    w.recv(JSON.stringify({ type: 'status', state: 'live' }));
+    w.recv('pong'); w.recv('not json'); w.recv('null'); w.recv(JSON.stringify({ type: 'actions', actions: 'nope' }));
+    w.recv(JSON.stringify({ type: 'actions', actions: [act('ya', 'hello yt'), { addChatItemAction: { item: { liveChatTextMessageRenderer: { id: 'yb', message: { runs: 'bad' }, authorBadges: 'bad' } } } }, act('yc', 'still here')] }));
+    return { n: y.length, url: w.url, texts: T.texts() };
+  });
+  ok('YouTube: junk frames and broken items don\'t stop later messages', r.n === 1 && r.url.endsWith('channel=%40chan') && r.texts.some((t) => t.includes('hello yt')) && r.texts.some((t) => t.includes('still here')), JSON.stringify(r));
+  await pg.clock.runFor(35000);
+  r = await E(pg, () => window.__ws.filter((w) => w.url.includes('/api/youtube/ws'))[0].sent);
+  ok('YouTube: pings the relay every 30s', r.includes('ping'), r.join(','));
+  await pg.clock.runFor(3 * 60 * 1000);
+  r = await E(pg, () => ({ n: window.__ws.filter((w) => w.url.includes('/api/youtube/ws')).length, open: window.__ws.filter((w) => w.url.includes('/api/youtube/ws') && w.readyState <= 1).length }));
+  ok('YouTube: a silent dead socket is noticed and replaced, one open', r.n >= 2 && r.open === 1, JSON.stringify(r));
+  for (let i = 0; i < 6; i++) {
+    await E(pg, () => window.__ws.filter((w) => w.url.includes('/api/youtube/ws') && w.readyState <= 1).forEach((w) => w.die()));
+    await pg.clock.runFor(40000);
+  }
+  r = await E(pg, () => window.__ws.filter((w) => w.url.includes('/api/youtube/ws') && w.readyState <= 1).length);
+  ok('YouTube: keeps reconnecting through repeated drops, one socket at a time', r === 1, `${r} open`);
+  await pg.close();
+
   // 9b. Network down when the overlay starts: emotes, badges, Kick chat and 7TV users fill in once it's back.
   let netUp = false;
   let gqlCalls = 0;

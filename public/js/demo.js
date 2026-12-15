@@ -3,6 +3,7 @@
 import { stv } from "./seventv.js";
 import { feedTwitchLine } from "./twitch.js";
 import { feedKickEvent } from "./kick.js";
+import { feedYouTubeActions } from "./youtube.js";
 
 const FEELSDANK = "01GCVYQFF00002V2TK95VWTGZJ"; // FeelsDankMan
 const STEER = "01FHPDFPMG000DWASEV07BSCYM";     // SteerR (zero-width)
@@ -23,6 +24,11 @@ const script = [
     id: "demo-k" + n, content: "hello from kick! [emote:37226:KEKW]",
     sender: { id: 9101, username: "greenwave", identity: { color: "#53FC18", badges: [{ type: "og", text: "OG" }, { type: "subscriber", text: "Sub", count: 3 }] } },
   }),
+  () => feedYouTubeActions([{ addChatItemAction: { item: { liveChatTextMessageRenderer: {
+    id: "demo-y" + n, authorName: { simpleText: "@TubeWatcher" }, authorExternalChannelId: "UCdemo0000000000000000001",
+    authorBadges: [{ liveChatAuthorBadgeRenderer: { icon: { iconType: "MODERATOR" }, tooltip: "Moderator" } }],
+    message: { runs: [{ text: "watching from YouTube " }, { emoji: { emojiId: "👋", shortcuts: [":wave:"] } }] },
+  } } } }]),
   () => feedTwitchLine(tw(9301, "ModifierFan", "#00CED1", "", "h! CiGrip ffzSpin and :tf: ffzRainbow w! CiGrip")),
   () => feedTwitchLine(tw(9401, "PointSpender", "#40E0D0", "", "play the spooky game next", ";custom-reward-id=demo-reward")),
   () => feedTwitchLine(tw(9402, "Clipper", "#FFA07A", "", "that was some crazy shit, clip it: https://clips.twitch.tv/AbcDef")),

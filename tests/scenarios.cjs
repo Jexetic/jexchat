@@ -351,6 +351,69 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Message HTML is escaped', !r.pwn && !r.b);
   await pg.close();
 
+  // 14a. YouTube chat (actions as the relay forwards them from YouTube)
+  pg = await open('demo=0&fade=0&youtubeicon=1');
+  r = await E(pg, async () => {
+    const { feedYouTubeActions: yt, feedYouTubeStatus: st } = await import('/js/youtube.js');
+    const item = (id, ch, name, runs, badges = []) => ({ addChatItemAction: { item: { liveChatTextMessageRenderer: { id, authorName: { simpleText: name }, authorExternalChannelId: ch, authorBadges: badges, message: { runs } } } } });
+    yt([
+      item('y1', 'UCaaaaaaaaaaaaaaaaaaaaaa', '@Alice', [{ text: 'hi ' }, { emoji: { emojiId: 'UCx/abc', shortcuts: [':chan_emote:'], isCustomEmoji: true, image: { thumbnails: [{ url: 'https://yt3.ggpht.com/e1' }] } } }, { text: ' ' }, { emoji: { emojiId: '😀', shortcuts: [':grin:'] } }],
+        [{ liveChatAuthorBadgeRenderer: { icon: { iconType: 'MODERATOR' } } }, { liveChatAuthorBadgeRenderer: { customThumbnail: { thumbnails: [{ url: 'https://yt3.ggpht.com/m1' }] }, tooltip: 'Member (6 months)' } }]),
+      item('y2', 'UCbbbbbbbbbbbbbbbbbbbbbb', '@Bob', [{ text: 'delete me' }]),
+      item('y3', 'UCcccccccccccccccccccccc', '@Carl', [{ text: 'ban me 1' }]),
+      item('y4', 'UCcccccccccccccccccccccc', '@Carl', [{ text: 'ban me 2' }]),
+      { addChatItemAction: { item: { liveChatPaidMessageRenderer: { id: 'y5', authorName: { simpleText: '@Rich' }, authorExternalChannelId: 'UCdddddddddddddddddddddd', purchaseAmountText: { simpleText: '$20.00' }, bodyBackgroundColor: 4294953512, message: { runs: [{ text: 'great stream' }] } } } } },
+      { addChatItemAction: { item: { liveChatMembershipItemRenderer: { id: 'y6', authorName: { simpleText: '@Newbie' }, authorExternalChannelId: 'UCeeeeeeeeeeeeeeeeeeeeee', headerSubtext: { runs: [{ text: 'Welcome to Chan!' }] } } } } },
+      { addChatItemAction: { item: { liveChatMembershipItemRenderer: { id: 'y7', authorName: { simpleText: '@Vet' }, authorExternalChannelId: 'UCffffffffffffffffffffff', headerPrimaryText: { runs: [{ text: 'Member for ' }, { text: '12' }, { text: ' months' }] }, headerSubtext: { simpleText: 'Gold' }, message: { runs: [{ text: 'a year!' }] } } } } },
+      { addChatItemAction: { item: { liveChatSponsorshipsGiftPurchaseAnnouncementRenderer: { id: 'y8', authorExternalChannelId: 'UCgggggggggggggggggggggg', header: { liveChatSponsorshipsHeaderRenderer: { authorName: { simpleText: '@Giver' }, primaryText: { runs: [{ text: 'Gifted ' }, { text: '5' }, { text: ' Chan memberships' }] } } } } } } },
+      { addChatItemAction: { item: { liveChatPaidStickerRenderer: { id: 'y9', authorName: { simpleText: '@Sticky' }, authorExternalChannelId: 'UChhhhhhhhhhhhhhhhhhhhhh', purchaseAmountText: { simpleText: '$5.00' }, backgroundColor: 4280150454, sticker: { thumbnails: [{ url: '//yt3.ggpht.com/s1' }] } } } } },
+      { addChatItemAction: { item: { weirdNewRenderer: {} } } }, null, { addChatItemAction: { item: { liveChatTextMessageRenderer: { id: 'y10' } } } },
+    ]);
+    const first = T.rows().find((r) => r.dataset.id === 'y1');
+    const r1 = {
+      emote: first?.querySelector('img.emote')?.getAttribute('src'), emoji: !!first?.querySelector('img.emoji[alt="😀"], .emoji') || first?.textContent.includes('😀'),
+      badges: [...(first?.querySelectorAll('img.badge') || [])].map((i) => i.getAttribute('src')),
+      icon: getComputedStyle(first?.querySelector('img.plat.youtube') || document.body).display !== 'none' && first?.querySelector('img.plat.youtube')?.getAttribute('src'),
+      name: first?.querySelector('.name')?.textContent,
+    };
+    yt([{ removeChatItemAction: { targetItemId: 'y2' } }, { markChatItemsByAuthorAsDeletedAction: { externalChannelId: 'UCcccccccccccccccccccccc' } }]);
+    await T.wait(50);
+    const t = T.texts().join('|');
+    r1.del = !t.includes('delete me'); r1.ban = !t.includes('ban me');
+    const sc = [...document.querySelectorAll('.msg')].find((r) => r.dataset.id === 'y5');
+    r1.sc = sc?.textContent; r1.accent = sc?.style.getPropertyValue('--accent');
+    const row = (id) => [...document.querySelectorAll('.msg')].find((r) => r.dataset.id === id)?.textContent;
+    r1.member = row('y6'); r1.vet = row('y7'); r1.gift = row('y8');
+    const stick = [...document.querySelectorAll('.msg')].find((r) => r.dataset.id === 'y9');
+    r1.sticker = stick?.querySelector('img.emote')?.getAttribute('src'); r1.stickText = stick?.textContent;
+    r1.empty = row('y10');
+    st({ state: 'live' }, '@chan');
+    r1.notice = [...document.querySelectorAll('.msg.notice')].map((n) => n.textContent).join('|');
+    return r1;
+  });
+  ok('YouTube message with custom emoji, emoji, mod and member badges, logo', r.emote === 'https://yt3.ggpht.com/e1' && r.emoji && r.badges.includes('/img/youtube/moderator.svg') && r.badges.includes('https://yt3.ggpht.com/m1') && r.icon === '/img/youtube.svg' && r.name === 'Alice', JSON.stringify(r));
+  ok('YouTube deletion and ban', r.del && r.ban);
+  ok('YouTube Super Chat with its own colour', r.sc?.includes('$20.00') && r.sc?.includes('great stream') && r.accent === '255, 202, 40', `${r.sc} / ${r.accent}`);
+  ok('YouTube memberships and gifts', r.member?.includes('Newbie became a member') && r.vet?.includes('Member for 12 months') && r.vet?.includes('a year!') && r.gift?.includes('Gifted 5 Chan memberships'), `${r.member} | ${r.vet} | ${r.gift}`);
+  ok('YouTube Super Sticker shows the sticker', r.sticker === 'https://yt3.ggpht.com/s1' && r.stickText?.includes('$5.00 Super Sticker'), `${r.sticker} ${r.stickText}`);
+  ok('YouTube relay status becomes a connect notice', r.notice.includes('Connected to YouTube chat (@chan)'), r.notice);
+  await pg.close();
+
+  // 14a2. YouTube logo is off by default; YouTube chatters are never sent to 7TV
+  pg = await open('demo=0');
+  r = await E(pg, async () => {
+    const sent = [];
+    const f = window.fetch;
+    window.fetch = (u, o) => { if (String(u).includes('7tv.io')) sent.push(String(o?.body || '')); return f(u, o); };
+    const { feedYouTubeActions: yt } = await import('/js/youtube.js');
+    yt([{ addChatItemAction: { item: { liveChatTextMessageRenderer: { id: 'z1', authorName: { simpleText: '@Z' }, authorExternalChannelId: 'UCzzzzzzzzzzzzzzzzzzzzzz', message: { runs: [{ text: 'yo' }] } } } } }]);
+    await T.wait(600);
+    const img = document.querySelector('.msg.youtube img.plat.youtube');
+    return { hidden: img && getComputedStyle(img).display === 'none', sent: sent.filter((b) => b.includes('YOUTUBE') || b.includes('UCzzz')).length };
+  });
+  ok('YouTube logo hidden by default, no 7TV lookup for YouTube users', r.hidden && r.sent === 0, JSON.stringify(r));
+  await pg.close();
+
   // 14b. Connection notices: connect once, quick drops are silent, real outages show and recover.
   pg = await open('demo=0&fade=0');
   r = await E(pg, async () => {
@@ -552,6 +615,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   await pg.reload();
   await pg.fill('#twitch', 'https://twitch.tv/SomeChannel');
   await pg.fill('#kick', 'kick.com/other');
+  await pg.fill('#youtube', 'https://www.youtube.com/@SomeTuber/streams');
   await pg.fill('#size', '24');
   await pg.check('#hidelinks');
   await pg.check('#pronouns');
@@ -559,7 +623,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   await pg.waitForTimeout(400);
   const url = await pg.inputValue('#url');
   const empty = await pg.evaluate(() => { const p = new URLSearchParams(); return p.toString(); });
-  ok('Generator builds URL with only changed options', url.endsWith('overlay.html?twitch=somechannel&kick=other&size=24&pronouns=1&hidelinks=1'), url);
+  ok('Generator builds URL with only changed options', url.endsWith('overlay.html?twitch=somechannel&kick=other&youtube=%40SomeTuber&size=24&pronouns=1&hidelinks=1'), url);
   await pg.fill('#size', '18'); await pg.uncheck('#hidelinks'); await pg.uncheck('#pronouns');
   await pg.fill('#load', url); await pg.click('#loadbtn'); await pg.waitForTimeout(200);
   const url2 = await pg.inputValue('#url');
@@ -611,7 +675,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   await op.goto(flips.url.replace(/^https?:\/\/[^/]+/, BASE).replace('?', '?demo=0&'));
   r = await op.evaluate(async (want) => {
     const { config } = await import('/js/config.js');
-    const map = { emotescale: 'emoteScale', twitchicon: 'twitchIcon', kickicon: 'kickIcon', hidelinks: 'hideLinks' };
+    const map = { emotescale: 'emoteScale', twitchicon: 'twitchIcon', kickicon: 'kickIcon', youtubeicon: 'youtubeIcon', hidelinks: 'hideLinks' };
     const bad = [];
     for (const [k, v] of Object.entries(want)) { const got = config[map[k] || k]; if (got !== v) bad.push(`${k}: overlay ${got} vs page ${v}`); }
     return bad;

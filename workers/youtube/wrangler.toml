@@ -1,0 +1,16 @@
+# The YouTube chat relay: one small Worker holding a Durable Object per YouTube channel.
+# The Pages site (../../wrangler.toml) binds to it as YOUTUBE_CHAT and sends overlays'
+# WebSockets here. Deploy this Worker before the Pages site that binds to it.
+name = "jexchat-youtube"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+[[durable_objects.bindings]]
+name = "YOUTUBE_CHAT"
+class_name = "YouTubeChat"
+
+# The free plan only allows SQLite-backed Durable Objects. This one stores nothing.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["YouTubeChat"]

@@ -1,4 +1,4 @@
-// Entry point for emotewall.html: the same Twitch and Kick connections as the chat
+// Entry point for emotewall.html: the same Twitch, Kick and YouTube connections as the chat
 // overlay, but each emote sent in chat floats across the screen instead.
 import { config, wall } from "./config.js";
 import { hooks, renderFragments } from "./render.js";
@@ -6,6 +6,7 @@ import { stv } from "./seventv.js";
 import { tokenize } from "./tokenize.js";
 import { connectTwitch } from "./twitch.js";
 import { connectKick } from "./kick.js";
+import { connectYouTube } from "./youtube.js";
 import { loadTwitchBadges } from "./twitch-badges.js";
 import { loadThirdPartyGlobal } from "./thirdparty.js";
 
@@ -118,4 +119,5 @@ if (config.demo) {
 } else {
   if (config.twitch) connectTwitch(config.twitch);
   if (config.kick || config.kickChatroom) connectKick();
+  if (config.youtube) connectYouTube(config.youtube);
 }
