@@ -124,7 +124,10 @@ body {
   margin: 1px .12em; /* a little room beside emotes, on top of the space character */
   max-width: 100%;
 }
-.emote-stack > .emote { grid-area: 1 / 1; justify-self: center; align-self: center; }
+.emote-stack > .emote, .emote-stack > .emoji, .emote-stack > .emoji-text { grid-area: 1 / 1; justify-self: center; align-self: center; }
+/* an emoji with a zero-width emote on it grows to emote size */
+.emoji-stack > .emoji { height: var(--emote-h); width: var(--emote-h); margin: 0; vertical-align: 0; }
+.emoji-stack > .emoji-text { height: var(--emote-h); font-size: calc(var(--emote-h) * .75); line-height: var(--emote-h); overflow: hidden; contain: layout; }
 /* Very wide emotes are capped at three times their height and scaled down to fit. */
 .emote { height: var(--emote-h); width: auto; max-width: min(100%, calc(var(--emote-h) * 3)); object-fit: contain; vertical-align: middle; }
 .emote.capped { height: calc(var(--emote-h) * 3 / var(--ar)); }

@@ -697,6 +697,39 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Twemoji is always on (old twemoji=0 ignored)', r === 1);
   await pg.close();
 
+  // Zero-width emotes stack on an emoji right before them, and that emoji grows to emote size.
+  pg = await browser.newPage({ viewport: { width: 520, height: 700 } });
+  pg.on('pageerror', (e) => errors.push('emoji-zw: ' + e.message));
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#fc0"/></svg>';
+  await pg.route(/cdn\.jsdelivr\.net/, (route) => route.request().url().includes('1f525') ? route.abort() : route.fulfill({ status: 200, contentType: 'image/svg+xml', body: svg }));
+  await pg.route(/zw\.test/, (route) => route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64') }));
+  await pg.goto(`${BASE}/overlay.html?demo=0`);
+  await pg.waitForTimeout(400);
+  r = await E(pg, async () => {
+    const { renderFragments } = await import('/js/render.js');
+    const zw = { type: 'emote', zw: true, name: 'Zw', src: 'https://zw.test/z.png' };
+    const line = (frags) => { const d = document.createElement('div'); d.className = 'msg'; d.style.font = 'inherit'; d.append(renderFragments(frags)); document.querySelector('#chat').append(d); return d; };
+    const a = line([{ type: 'text', text: 'hi 😀 ' }, zw, { type: 'text', text: ' ' }, { ...zw, name: 'Zw2' }]);
+    const b = line([{ type: 'text', text: 'hi 😀 there ' }, zw]);
+    const c = line([{ type: 'text', text: 'x 🔥 ' }, zw]);
+    await new Promise((res) => setTimeout(res, 800));
+    const st = a.querySelector('.emoji-stack');
+    const em = st?.querySelector('img.emoji');
+    return {
+      stacked: st ? [...st.children].map((n) => n.alt || n.className).join('+') : null,
+      emojiH: em?.getBoundingClientRect().height, zwH: st?.querySelector('.zw')?.getBoundingClientRect().height,
+      lineH: a.getBoundingClientRect().height,
+      notAfterText: !b.querySelector('.emoji-stack') && b.querySelectorAll('.emote-stack').length === 1,
+      failed: c.querySelector('.emoji-stack') ? [...c.querySelector('.emoji-stack').children].map((n) => n.className).join('+') : null,
+      failedH: c.getBoundingClientRect().height,
+    };
+  });
+  ok('Zero-width emotes stack on the emoji before them', r.stacked === '😀+Zw+Zw2', JSON.stringify(r));
+  ok('An emoji under a zero-width emote is emote sized, line stays 32px', r.emojiH === r.zwH && r.emojiH > 24 && r.lineH === 32, JSON.stringify(r));
+  ok('A zero-width emote after text (not an emoji) stays on its own', r.notAfterText, JSON.stringify(r));
+  ok('A failed emoji under a zero-width emote stays in the stack as text', r.failed === 'emoji-text+emote zw' && r.failedH === 32, JSON.stringify(r));
+  await pg.close();
+
   // Emote wall: a zero-width emote with nothing under it floats on its own; one after a base stacks on it.
   pg = await browser.newPage({ viewport: { width: 800, height: 600 } });
   pg.on('pageerror', (e) => errors.push('emotewall: ' + e.message));
