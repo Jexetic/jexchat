@@ -13,7 +13,8 @@ stv.loadGlobal();
 loadThirdPartyGlobal();
 
 if (config.demo) {
-  await loadTwitchBadges("");
+  // Badge images for the sample chat, but don't hold the preview up for long.
+  await Promise.race([loadTwitchBadges(""), new Promise((r) => setTimeout(r, 3000))]);
   const { startDemo } = await import("./demo.js");
   startDemo();
 } else {

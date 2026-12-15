@@ -3,6 +3,7 @@ import { config } from "./config.js";
 import { addMessage, addSystem, removeById, removeByUser, clearPlatform, setStatus } from "./render.js";
 import { stv } from "./seventv.js";
 import { enqueue } from "./pipeline.js";
+import { getJSON, retry } from "./net.js";
 
 // Kick moved chat to a Centrifugo socket in Oct 2026. It only accepts kick.com,
 // so the overlay connects through this site's relay (functions/api/kick/).
@@ -22,20 +23,14 @@ async function guestToken() {
 let subBadges = []; // [{months, src}] sorted by months descending
 
 // Channel info: tries Kick directly, then this site's /api/kick function.
+// Throws an error marked `permanent` when the channel doesn't exist.
 async function lookupChannel(slug) {
   const tries = [`https://kick.com/api/v2/channels/${encodeURIComponent(slug)}`];
   if (/^https?:$/.test(location.protocol)) tries.push(`/api/kick/${encodeURIComponent(slug)}`);
   let lastErr;
   for (const url of tries) {
     try {
-      const res = await fetch(url, { headers: { Accept: "application/json" } });
-      if (res.status === 404) {
-        const e = new Error("not found");
-        e.notFound = true;
-        throw e;
-      }
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const d = await res.json();
+      const d = await getJSON(url, { headers: { Accept: "application/json" } });
       if (!d?.chatroom?.id) throw new Error("no chatroom in response");
       return {
         channelId: String(d.id),
@@ -46,7 +41,7 @@ async function lookupChannel(slug) {
     } catch (e) {
       lastErr = e;
       console.warn(`[kick] lookup via ${url} failed: ${e.message}`);
-      if (e.notFound) break;
+      if (e.status === 404) break;
     }
   }
   throw lastErr;
@@ -225,14 +220,14 @@ export async function connectKick() {
   };
   if (config.kick && !info.chatroomId) {
     setStatus("Kick", "looking up channel…");
-    try {
-      info = await lookupChannel(config.kick);
-    } catch (e) {
-      setStatus("Kick", e.notFound
+    // Keeps trying (the network may not be up yet when OBS starts), except for a channel that doesn't exist.
+    info = await retry("kick lookup", () => lookupChannel(config.kick).catch((e) => {
+      setStatus("Kick", e.status === 404
         ? `channel "${config.kick}" not found. Check the spelling.`
-        : `couldn't look up "${config.kick}" (${e.message}). Add kickchatroom=ID to the URL.`, true);
-      return;
-    }
+        : `couldn't look up "${config.kick}" yet. Retrying… (if this keeps happening, add kickchatroom=ID to the URL)`, true);
+      throw e;
+    }));
+    if (!info) return;
   }
   subBadges = (info.subscriberBadges || [])
     .map((b) => ({ months: b.months, src: b.badge_image?.src }))
@@ -249,7 +244,7 @@ export async function connectKick() {
   }
 
   let attempt = 0;
-  const retry = () => {
+  const reconnectLater = () => {
     const wait = Math.min(30000, 1000 * 2 ** attempt++);
     setStatus("Kick", `disconnected, retrying in ${Math.round(wait / 1000)}s`);
     setTimeout(open, wait);
@@ -259,7 +254,7 @@ export async function connectKick() {
     setStatus("Kick", "connecting…");
     let token;
     try { token = await guestToken(); }
-    catch (e) { console.warn("[kick] token failed", e.message); retry(); return; }
+    catch (e) { console.warn("[kick] token failed", e.message); reconnectLater(); return; }
 
     const ws = new WebSocket(RELAY_WS);
     let refreshTimer = null;
@@ -278,7 +273,7 @@ export async function connectKick() {
       clearInterval(watchdog);
       ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
       try { ws.close(); } catch { /* already closed */ }
-      retry();
+      reconnectLater();
     };
 
     ws.onopen = () => {

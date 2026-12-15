@@ -220,7 +220,7 @@ const FAKE_WS = () => {
 
   // 8. Twitch connection: drops, RECONNECT, half-open socket, flapping.
   let stvChannelLoads = 0;
-  pg = await open('twitch=chan', { fakeWs: true, clock: true, setup: (p) => p.route(/7tv\.io\/v3\/users\/twitch\//, (route) => { stvChannelLoads++; route.abort(); }) });
+  pg = await open('twitch=chan', { fakeWs: true, clock: true, setup: (p) => p.route(/7tv\.io\/v3\/users\/twitch\//, (route) => { stvChannelLoads++; route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: { id: 'u1' }, emote_set: { id: 's1', emotes: [] } }) }); }) });
   r = await E(pg, async () => {
     const tw = () => window.__ws.filter((w) => w.url.includes('twitch'));
     const live = () => tw().filter((w) => w.readyState === 1);
@@ -305,6 +305,53 @@ const FAKE_WS = () => {
   await pg.clock.runFor(65000);
   r = await E(pg, () => ({ open: window.__ws.filter((w) => w.url.includes('/api/kick/ws') && w.readyState <= 1).length }));
   ok('Kick: recovers after the token relay fails for 5 minutes', r.open === 1, `${r.open} open`);
+  await pg.close();
+
+  // 9b. Network down when the overlay starts: emotes, badges, Kick chat and 7TV users fill in once it's back.
+  let netUp = false;
+  let gqlCalls = 0;
+  const json = (route, body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+  pg = await open('twitch=chan&kick=kchan', { fakeWs: true, clock: true, setup: async (p) => {
+    await p.route(/7tv\.io\/v3\/emote-sets\/global/, (route) => netUp ? json(route, { id: 'g', emotes: [{ id: 'e1', name: 'GlobalOne', data: { host: { url: '/img/twitch.svg#' } } }] }) : route.abort());
+    await p.route(/kick\.com\/api\/v2\/channels\/|\/api\/kick\/kchan/, (route) => netUp ? json(route, { id: 2, user_id: 3, chatroom: { id: 1 } }) : route.abort());
+    await p.route(/\/api\/kick\/token/, (route) => json(route, { token: 't' }));
+    await p.route(/api\.ivr\.fi\/v2\/twitch\/badges\/global/, (route) => netUp ? json(route, [{ set_id: 'testbadge', versions: [{ id: '1', title: 'Test', image_url_1x: '/img/twitch.svg', image_url_2x: '/img/twitch.svg', image_url_4x: '/img/twitch.svg' }] }]) : route.abort());
+    await p.route(/7tv\.io\/v4\/gql/, (route) => { gqlCalls++; netUp ? json(route, { data: { users: {} } }) : route.abort(); });
+  } });
+  // Small steps, so real network replies land between timers (a 15s request timeout must not beat them).
+  const step = async (ms) => { for (let t = 0; t < ms; t += 1000) { await pg.clock.runFor(1000); await pg.waitForTimeout(15); } };
+  await step(3000);
+  r = await E(pg, () => {
+    window.__ws.filter((w) => w.url.includes('twitch')).forEach((w) => w.recv('@room-id=1 :tmi.twitch.tv ROOMSTATE #chan\r\n'));
+    T.msg(77, 'early', 'first try');
+    return { kick: window.__ws.filter((w) => w.url.includes('/api/kick/ws')).length };
+  });
+  await step(2000);
+  const gqlDown = gqlCalls;
+  netUp = true;
+  await step(30000);
+  r = await E(pg, (before) => {
+    T.feed('@badges=testbadge/1;id=nb1;user-id=78;display-name=later :later!x@x PRIVMSG #chan :GlobalOne');
+    const row = T.rows().pop();
+    return { before, kick: window.__ws.filter((w) => w.url.includes('/api/kick/ws')).length, emote: !!row?.querySelector('img.emote'), badge: !!row?.querySelector('img.badge') };
+  }, r.kick);
+  ok('Network down at start: Kick chat connects once the lookup works', r.before === 0 && r.kick >= 1, `${r.before} -> ${r.kick} sockets`);
+  ok('Network down at start: 7TV global emotes load later', r.emote);
+  ok('Network down at start: Twitch badges load later', r.badge);
+  await step(1000); // the lookup for 'later' goes out
+  const gqlBefore = gqlCalls;
+  await E(pg, () => { T.msg(77, 'early', 'second'); });
+  await step(1000);
+  const gqlSoon = gqlCalls;
+  await step(61000);
+  await E(pg, () => { T.msg(77, 'early', 'third'); });
+  await step(1000);
+  ok('7TV: a failed user lookup is tried again on a later message, not every message', gqlDown >= 1 && gqlSoon === gqlBefore && gqlCalls === gqlSoon + 1, `calls: ${gqlDown} while down, ${gqlSoon - gqlBefore} on a message soon after, ${gqlCalls - gqlSoon} a minute later`);
+  // BTTV live updates: a socket that stays silent for 10 minutes is replaced, leaving one open.
+  r = await E(pg, () => window.__ws.filter((w) => w.url.includes('betterttv')).length);
+  await step(11 * 60 * 1000);
+  r = await E(pg, (before) => ({ before, after: window.__ws.filter((w) => w.url.includes('betterttv')).length, open: window.__ws.filter((w) => w.url.includes('betterttv') && w.readyState <= 1).length }), r);
+  ok('BTTV: a silent live-update socket is replaced', r.before >= 1 && r.after > r.before && r.open === 1, `${r.before} -> ${r.after} sockets, ${r.open} open`);
   await pg.close();
 
   // 10. Long run: 40,000 messages with deletes, bans, combos and events; memory stays flat.

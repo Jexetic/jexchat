@@ -78,7 +78,6 @@ Everything else is fixed, and old URLs that still set removed options keep worki
 2. Build settings: framework preset **None**, build command empty, build output directory **`public`**.
 3. Deploy. The `functions/` folder is picked up automatically.
 
-Optional: set `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` (from [dev.twitch.tv/console](https://dev.twitch.tv/console)) under **Settings → Variables and Secrets** to enable a backup source for Twitch badges. The overlay works without them.
 
 ## How it's put together
 
