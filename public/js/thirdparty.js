@@ -1,5 +1,6 @@
 // BetterTTV and FrankerFaceZ: emotes, modifier emotes and badges.
 // Both are Twitch-only services; their global emotes also work in Kick messages.
+import { getJSON, retry } from "./net.js";
 
 const BTTV_API = "https://api.betterttv.net/3/cached";
 const BTTV_CDN = "https://cdn.betterttv.net/emote";
@@ -9,7 +10,7 @@ const FFZ_API = "https://api.frankerfacez.com/v1";
 const BTTV_ZERO_WIDTH = new Set(["SoSnowy", "IceCold", "SantaHat", "TopHat", "ReinDeer", "CandyCane", "cvMask", "cvHazmat"]);
 
 // FFZ modifier_flags bits (from FFZ's own API data).
-export const FFZ_FLAGS = {
+const FFZ_FLAGS = {
   HIDDEN: 1, FLIP_X: 2, FLIP_Y: 4, GROW_X: 8, SLIDE: 16, ARRIVE: 32, LEAVE: 64, SPIN: 128,
   RAINBOW: 2048, HYPER_RED: 4096, HYPER_SHAKE: 8192, CURSED: 16384, JAM: 32768, BOUNCE: 65536,
 };
@@ -20,19 +21,16 @@ const FLAG_EFFECTS = [
   [FFZ_FLAGS.HYPER_SHAKE, "shake"], [FFZ_FLAGS.CURSED, "cursed"], [FFZ_FLAGS.JAM, "jam"],
   [FFZ_FLAGS.BOUNCE, "bounce"],
 ];
-export const effectsFromFlags = (flags) => FLAG_EFFECTS.filter(([bit]) => flags & bit).map(([, name]) => name);
+const effectsFromFlags = (flags) => FLAG_EFFECTS.filter(([bit]) => flags & bit).map(([, name]) => name);
+
+// FFZ-style url maps ({ "1": url, "2": url, "4": url }) -> srcset.
+export const srcsetOf = (urls) => Object.entries(urls || {}).map(([k, v]) => `${v} ${k}x`).join(", ");
 
 const bttv = { global: new Map(), channel: new Map() };
 const ffz = { global: new Map(), channel: new Map() };
 const bttvBadges = new Map(); // twitch user id -> badge
 const ffzUserBadges = new Map(); // twitch user id -> [badge]
 export const ffzRoom = { mod: null, vip: null }; // channel's custom mod / VIP badge images
-
-async function getJSON(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${res.status} ${url}`);
-  return res.json();
-}
 
 function bttvEmote(e) {
   const base = `${BTTV_CDN}/${e.id}`;
@@ -45,12 +43,10 @@ function bttvEmote(e) {
 function ffzEmote(e) {
   const u = e.animated || e.urls;
   const src = u["1"];
-  const srcset = Object.entries(u).map(([k, v]) => `${v} ${k}x`).join(", ");
-  const em = { type: "emote", provider: "ffz", id: e.id, name: e.name, src, srcset };
+  const em = { type: "emote", provider: "ffz", id: e.id, name: e.name, src, srcset: srcsetOf(u) };
   if (e.modifier) {
     em.modifier = true;
     em.effects = effectsFromFlags(e.modifier_flags || 0);
-    em.hidden = !!((e.modifier_flags || 0) & FFZ_FLAGS.HIDDEN);
   }
   return em;
 }
@@ -61,65 +57,84 @@ function fill(map, list, make) {
 }
 
 // ---------- loading ----------
+// Each source keeps trying until it answers (see retry in net.js); a channel without
+// BTTV or FFZ (404) is not asked again.
 export async function loadThirdPartyGlobal() {
-  const jobs = [];
-  jobs.push(getJSON(`${BTTV_API}/emotes/global`).then((l) => fill(bttv.global, l, bttvEmote)));
-  jobs.push(getJSON(`${FFZ_API}/set/global`).then((d) => {
-    // Every global set, including the effect sets (ffzSpin, ffzRainbow, …).
-    const list = Object.values(d.sets || {}).flatMap((set) => set.emoticons || []);
-    fill(ffz.global, list, ffzEmote);
-  }));
-  jobs.push(getJSON(`${BTTV_API}/badges/twitch`).then((l) => {
-    for (const b of l) if (b.badge?.svg) bttvBadges.set(String(b.providerId), { src: b.badge.svg, title: b.badge.description });
-  }));
-  jobs.push(getJSON(`${FFZ_API}/badges/ids`).then((d) => {
-    const byId = new Map(d.badges.map((b) => [String(b.id), b]));
-    for (const [badgeId, users] of Object.entries(d.users || {})) {
-      const b = byId.get(badgeId);
-      if (!b) continue;
-      const badge = {
-        src: b.urls?.["1"] || b.image,
-        srcset: Object.entries(b.urls || {}).map(([k, v]) => `${v} ${k}x`).join(", "),
-        title: b.title, bg: b.color, ffz: true,
-      };
-      for (const uid of users) {
-        const k = String(uid);
-        if (!ffzUserBadges.has(k)) ffzUserBadges.set(k, []);
-        ffzUserBadges.get(k).push(badge);
+  await Promise.all([
+    retry("bttv global", async () => fill(bttv.global, await getJSON(`${BTTV_API}/emotes/global`), bttvEmote)),
+    retry("ffz global", async () => {
+      const d = await getJSON(`${FFZ_API}/set/global`);
+      // Every global set, including the effect sets (ffzSpin, ffzRainbow, …).
+      fill(ffz.global, Object.values(d.sets || {}).flatMap((set) => set.emoticons || []), ffzEmote);
+    }),
+    retry("bttv badges", async () => {
+      for (const b of await getJSON(`${BTTV_API}/badges/twitch`)) {
+        if (b.badge?.svg) bttvBadges.set(String(b.providerId), { src: b.badge.svg, title: b.badge.description });
       }
-    }
-  }));
-  const results = await Promise.allSettled(jobs);
-  for (const r of results) if (r.status === "rejected") console.warn("[bttv/ffz]", r.reason?.message);
+    }),
+    retry("ffz badges", async () => {
+      const d = await getJSON(`${FFZ_API}/badges/ids`);
+      const byId = new Map(d.badges.map((b) => [String(b.id), b]));
+      for (const [badgeId, users] of Object.entries(d.users || {})) {
+        const b = byId.get(badgeId);
+        if (!b) continue;
+        const badge = { src: b.urls?.["1"] || b.image, srcset: srcsetOf(b.urls), title: b.title, bg: b.color };
+        for (const uid of users) {
+          const k = String(uid);
+          if (!ffzUserBadges.has(k)) ffzUserBadges.set(k, []);
+          ffzUserBadges.get(k).push(badge);
+        }
+      }
+    }),
+  ]);
   console.log(`[bttv/ffz] ${bttv.global.size} BTTV + ${ffz.global.size} FFZ global emotes, ${bttvBadges.size + ffzUserBadges.size} badge holders`);
 }
 
 export async function loadThirdPartyChannel(twitchId) {
-  const jobs = [];
-  jobs.push(getJSON(`${BTTV_API}/users/twitch/${twitchId}`).then((d) => {
-    fill(bttv.channel, [...(d.channelEmotes || []), ...(d.sharedEmotes || [])], bttvEmote);
-  }));
   bttvLive(twitchId);
-  jobs.push(getJSON(`${FFZ_API}/room/id/${twitchId}`).then((d) => {
-    fill(ffz.channel, Object.values(d.sets || {}).flatMap((s) => s.emoticons || []), ffzEmote);
-    ffzRoom.mod = d.room?.mod_urls || null;
-    ffzRoom.vip = d.room?.vip_badge || null;
-  }));
-  const results = await Promise.allSettled(jobs);
-  for (const r of results) if (r.status === "rejected") console.warn("[bttv/ffz] channel:", r.reason?.message);
+  await Promise.all([
+    retry("bttv channel", async () => {
+      const d = await getJSON(`${BTTV_API}/users/twitch/${twitchId}`);
+      fill(bttv.channel, [...(d.channelEmotes || []), ...(d.sharedEmotes || [])], bttvEmote);
+    }),
+    retry("ffz channel", async () => {
+      const d = await getJSON(`${FFZ_API}/room/id/${twitchId}`);
+      fill(ffz.channel, Object.values(d.sets || {}).flatMap((s) => s.emoticons || []), ffzEmote);
+      ffzRoom.mod = d.room?.mod_urls || null;
+      ffzRoom.vip = d.room?.vip_badge || null;
+    }),
+  ]);
   console.log(`[bttv/ffz] ${bttv.channel.size} BTTV + ${ffz.channel.size} FFZ channel emotes`);
 }
 
-// BTTV pushes emote changes live.
+// BTTV pushes emote changes live. A socket that never opens, or that has been silent for
+// 10 minutes (it can stay "open" after a network drop), is replaced.
+let bttvSocket = null;
 function bttvLive(twitchId) {
   let attempt = 0;
   const open = () => {
-    const ws = new WebSocket("wss://sockets.betterttv.net/ws");
+    const ws = (bttvSocket = new WebSocket("wss://sockets.betterttv.net/ws"));
+    let lastData = Date.now();
+    let closed = false;
+    const finish = () => {
+      if (closed) return;
+      closed = true;
+      clearTimeout(openTimer);
+      clearInterval(watchdog);
+      ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
+      try { ws.close(); } catch { /* already closed */ }
+      if (bttvSocket === ws) setTimeout(open, Math.min(60000, 1000 * 2 ** attempt++));
+    };
+    const openTimer = setTimeout(() => ws.readyState !== 1 && finish(), 15000);
+    const watchdog = setInterval(() => { if (Date.now() - lastData > 600000) finish(); }, 60000);
     ws.onopen = () => {
+      clearTimeout(openTimer);
       attempt = 0;
+      lastData = Date.now();
       ws.send(JSON.stringify({ name: "join_channel", data: { name: `twitch:${twitchId}` } }));
     };
     ws.onmessage = (ev) => {
+      lastData = Date.now();
       let msg;
       try { msg = JSON.parse(ev.data); } catch { return; }
       const d = msg.data || {};
@@ -130,8 +145,11 @@ function bttvLive(twitchId) {
         const e = bttvEmote(d.emote); bttv.channel.set(e.name, e);
       }
     };
-    ws.onclose = () => setTimeout(open, Math.min(60000, 1000 * 2 ** attempt++));
+    ws.onclose = finish;
+    ws.onerror = finish;
   };
+  // A new channel replaces the old socket rather than adding a second one.
+  if (bttvSocket) { const old = bttvSocket; bttvSocket = null; old.onclose = old.onerror = null; try { old.close(); } catch { /* closed */ } }
   open();
 }
 

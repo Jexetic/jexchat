@@ -423,6 +423,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
 
   // 14e. Cheermotes
   pg = await open('twitch=x');
+  await pg.route(/d3aqoihi2n8ty8\.cloudfront\.net/, (route) => route.abort()); // so the fallback is tested wherever the CDN is reachable
   r = await E(pg, async () => {
     T.feed('@badges=;bits=1600;color=#ff0;display-name=Cheery;emotes=;id=ch1;room-id=1;user-id=13 :cheery!x@x PRIVMSG #chan :Cheer100 nice Kappa1500 myCustom5 cheer');
     const row = T.rows().pop();
@@ -430,7 +431,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     const text = row.querySelector('.text').textContent;
     T.msg(14, 'nobits', 'Cheer100 without bits');
     const plain = T.rows().pop().querySelectorAll('.cheer').length;
-    await T.wait(1500); // images can't load here, so they fall back to text
+    await T.wait(1500); // the images are blocked (above), so they fall back to text
     return { cheers, text, plain, fallback: row.querySelector('.text').textContent };
   });
   ok('Cheermotes in a bits message become images with the tier colour',
@@ -699,5 +700,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('No page errors', errors.length === 0, errors.join(' || '));
   await browser.close();
   for (const t of results) console.log(`${t.pass ? 'PASS' : 'FAIL'}  ${t.name}${t.info && !t.pass ? '  -- ' + t.info : ''}`);
-  console.log(`${results.filter((t) => t.pass).length}/${results.length} passed`);
+  const passed = results.filter((t) => t.pass).length;
+  console.log(`${passed}/${results.length} passed`);
+  process.exit(passed === results.length ? 0 : 1);
 })();

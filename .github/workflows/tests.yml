@@ -1,0 +1,30 @@
+# Runs the overlay's scenario and stress tests on every pull request (and on main).
+name: Tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Installed outside the repo: no package.json in the repo, so the Cloudflare Pages deploy is unchanged.
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --prefix "$RUNNER_TEMP/pw" playwright@1.63.0
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+          echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
+      - name: Serve public/
+        run: |
+          python3 -m http.server 8765 -d public > /dev/null 2>&1 &
+          sleep 1
+      - name: Scenario tests
+        run: node tests/scenarios.cjs
+      - name: Stress tests
+        if: ${{ !cancelled() }}
+        run: node tests/stress.cjs

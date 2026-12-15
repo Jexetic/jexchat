@@ -29,7 +29,7 @@ const list = (key) =>
 // 7TV/BTTV/FFZ, subs, shared chat, combos, GIFs, replies, shimmers…) is fixed.
 export const DEFAULTS = {
   size: 20, emotescale: 1, fade: 30, twitchicon: false, kickicon: false,
-  hidelinks: false, censor: false, pronouns: false, demo: false,
+  pronouns: false, hidelinks: false, censor: false, demo: false,
 };
 const D = DEFAULTS;
 

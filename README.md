@@ -78,7 +78,6 @@ Everything else is fixed, and old URLs that still set removed options keep worki
 2. Build settings: framework preset **None**, build command empty, build output directory **`public`**.
 3. Deploy. The `functions/` folder is picked up automatically.
 
-Optional: set `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` (from [dev.twitch.tv/console](https://dev.twitch.tv/console)) under **Settings → Variables and Secrets** to enable a backup source for Twitch badges. The overlay works without them.
 
 ## How it's put together
 
@@ -93,12 +92,13 @@ public/
   js/tokenize.js    turns text into emotes and applies modifiers
   js/twitch.js      Twitch IRC
   js/twitch-badges.js
-  js/kick.js        Kick Pusher chat
-  js/pipeline.js    keeps order while 7TV user data loads
+  js/kick.js        Kick chat (Centrifugo, via the relay)
+  js/net.js         fetch helpers: timeouts, retrying failed loads
   js/demo.js        sample messages for the preview
 functions/api/
   kick/[slug].js    Kick channel lookup fallback
-  twitch/badges.js  Twitch badge fallback (optional keys)
+  kick/token.js     Kick chat guest token (relay; only for pages from this site)
+  kick/ws.js        Kick chat socket pass-through (relay; only for pages from this site)
 ```
 
 Data sources: Twitch IRC, Kick's chat and channel API, 7TV REST/GraphQL/EventAPI, BetterTTV, FrankerFaceZ, and api.ivr.fi for Twitch badges.
@@ -107,4 +107,6 @@ Data sources: Twitch IRC, Kick's chat and channel API, 7TV REST/GraphQL/EventAPI
 
 `tests/scenarios.cjs` runs ~100 chat scenarios (deletions, timeouts, bans, clears, system messages, combos, options, animations, overflow, the generator) against the overlay in a headless browser, by feeding fake Twitch and Kick events through the real handlers. Serve `public/` locally, then run `node tests/scenarios.cjs` with Playwright installed.
 
-`tests/stress.cjs` tries to break it: message floods, delete and ban storms, malformed Twitch and Kick data, HTML in names, layout-wrecking messages, gift bombs, out-of-range URL values, dropped, flapping and silently dead sockets (Twitch, Kick, 7TV), and a 40,000-message run that checks memory stays flat. Run it the same way.
+`tests/stress.cjs` tries to break it: message floods, delete and ban storms, malformed Twitch and Kick data, HTML in names, layout-wrecking messages, gift bombs, out-of-range URL values, dropped, flapping and silently dead sockets (Twitch, Kick, 7TV), and a 40,000-message run that checks memory stays flat, and loads that fail at startup recovering later. Run it the same way.
+
+Both run automatically on every pull request (GitHub Actions, `.github/workflows/tests.yml`).

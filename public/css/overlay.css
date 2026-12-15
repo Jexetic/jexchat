@@ -89,9 +89,6 @@ body {
 .badge.pill.moderator { background: #00ad03; }
 .badge.pill.vip { background: #e005b9; }
 .badge.pill.subscriber, .badge.pill.founder { background: #6441a5; }
-.badge.pill.og { background: #c58a00; }
-.badge.pill.verified { background: #1f69ff; }
-.badge.pill.sub_gifter { background: #2f8f83; }
 
 .name { font-weight: 600; color: var(--name-color, #fff); }
 .name.painted {
@@ -125,11 +122,11 @@ body {
 .emote-stack {
   display: inline-grid; vertical-align: var(--emote-va);
   margin: 1px .12em; /* a little room beside emotes, on top of the space character */
+  max-width: 100%;
 }
 .emote-stack > .emote { grid-area: 1 / 1; justify-self: center; align-self: center; }
 /* Very wide emotes are capped at three times their height and scaled down to fit. */
 .emote { height: var(--emote-h); width: auto; max-width: min(100%, calc(var(--emote-h) * 3)); object-fit: contain; vertical-align: middle; }
-.emote-stack { max-width: 100%; }
 .emote.capped { height: calc(var(--emote-h) * 3 / var(--ar)); }
 .emote.zw { pointer-events: none; }
 .emoji { height: 1.2em; width: 1.2em; margin: 0 .05em; vertical-align: -0.25em; }

@@ -1,9 +1,10 @@
 // POST /api/kick/token
 // Gets a guest token for Kick's chat socket. Kick's API only answers kick.com,
 // so the overlay asks through here (approved by the project owner).
+// Only pages served from this same site may use it, so other sites can't spend its quota.
 
-export async function onRequest({ request }) {
-  if (request.method === "OPTIONS") return new Response(null, { headers: cors() });
+export async function onRequestPost({ request }) {
+  if (!sameSite(request)) return json({ error: "forbidden" }, 403);
 
   const res = await fetch("https://web.kick.com/api/v1/realtime/auth/connection", {
     method: "POST",
@@ -19,14 +20,13 @@ export async function onRequest({ request }) {
   const text = await res.text();
   let token = null;
   try { token = JSON.parse(text)?.data?.token || null; } catch { /* not JSON */ }
-  return new Response(JSON.stringify(token ? { token } : { error: `kick returned ${res.status}`, body: text.slice(0, 200) }), {
-    status: token ? 200 : 502,
-    headers: { "content-type": "application/json", "cache-control": "no-store", ...cors() },
-  });
+  return token ? json({ token }) : json({ error: `kick returned ${res.status}`, body: text.slice(0, 200) }, 502);
 }
 
-const cors = () => ({
-  "access-control-allow-origin": "*",
-  "access-control-allow-methods": "POST, OPTIONS",
-  "access-control-allow-headers": "content-type",
-});
+// Browsers always send Origin on a POST; it must be this site's own address.
+function sameSite(request) {
+  try { return new URL(request.headers.get("origin")).host === new URL(request.url).host; } catch { return false; }
+}
+
+const json = (body, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });

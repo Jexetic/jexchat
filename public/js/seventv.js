@@ -1,5 +1,6 @@
 // 7TV: global, channel and personal emotes, zero-width emotes, paints, badges,
 // and live updates through the 7TV EventAPI.
+import { getJSON, retry } from "./net.js";
 
 const V3 = "https://7tv.io/v3";
 const GQL3 = "https://7tv.io/v3/gql";
@@ -61,55 +62,56 @@ function fillMap(map, emotes, from) {
   }
 }
 
-async function getJSON(url, opts) {
-  const res = await fetch(url, opts);
-  if (!res.ok) throw new Error(`${res.status} ${url}`);
-  return res.json();
-}
 const gql = (url, query) =>
   getJSON(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query }) });
 
 // ---------- loading ----------
-async function loadGlobal() {
-  try {
+// Both keep trying until 7TV answers (see retry in net.js).
+function loadGlobal() {
+  return retry("7tv global", async () => {
     const set = await getJSON(`${V3}/emote-sets/global`);
     fillMap(globalEmotes, set.emotes, fromV3);
     setOwner.set(set.id, globalEmotes);
     events.sub("emote_set.update", { object_id: set.id });
     console.log(`[7tv] ${globalEmotes.size} global emotes`);
-  } catch (e) {
-    console.warn("[7tv] global emotes failed", e);
-  }
+  });
 }
 
+const channelLoading = { twitch: false, kick: false };
 async function loadChannel(platform, platformUserId) {
   if (!platformUserId) return;
   channelPlatformId[platform] = String(platformUserId);
   const ctx = { ctx: "channel", platform: PLATFORM[platform], id: String(platformUserId) };
   events.sub("cosmetic.*", ctx);
   events.sub("entitlement.*", ctx);
+  if (channelLoading[platform]) return; // already loading (or retrying): that load gets the latest set
+  channelLoading[platform] = true;
   try {
-    const data = await getJSON(`${V3}/users/${platform}/${platformUserId}`);
-    const set = data.emote_set;
-    if (channelSet[platform]) setOwner.delete(channelSet[platform]);
-    fillMap(channelEmotes[platform], set?.emotes, fromV3);
-    channelSet[platform] = set?.id || null;
-    if (set?.id) {
-      setOwner.set(set.id, channelEmotes[platform]);
-      events.sub("emote_set.update", { object_id: set.id });
-    }
-    if (data.user?.id && channelUser[platform] !== data.user.id) {
-      channelUser[platform] = data.user.id;
-      events.sub("user.update", { object_id: data.user.id });
-    }
-    console.log(`[7tv] ${channelEmotes[platform].size} ${platform} channel emotes`);
-  } catch (e) {
-    console.warn(`[7tv] no 7TV channel for ${platform} ${platformUserId}`, e.message);
+    await retry(`7tv ${platform} channel`, () => fetchChannel(platform));
+  } finally {
+    channelLoading[platform] = false;
   }
+}
+async function fetchChannel(platform) {
+  const platformUserId = channelPlatformId[platform];
+  const data = await getJSON(`${V3}/users/${platform}/${platformUserId}`);
+  const set = data.emote_set;
+  if (channelSet[platform]) setOwner.delete(channelSet[platform]);
+  fillMap(channelEmotes[platform], set?.emotes, fromV3);
+  channelSet[platform] = set?.id || null;
+  if (set?.id) {
+    setOwner.set(set.id, channelEmotes[platform]);
+    events.sub("emote_set.update", { object_id: set.id });
+  }
+  if (data.user?.id && channelUser[platform] !== data.user.id) {
+    channelUser[platform] = data.user.id;
+    events.sub("user.update", { object_id: data.user.id });
+  }
+  console.log(`[7tv] ${channelEmotes[platform].size} ${platform} channel emotes`);
 }
 
 // ---------- users & cosmetics ----------
-// key "twitch:123" -> { paintId, badgeId, personal: Map, stvId, ready: Promise }
+// key "twitch:123" -> { paintId, badgeId, personal: Map, seen, retryAt }
 const users = new Map();
 const paints = new Map();
 const badges = new Map();
@@ -154,17 +156,22 @@ setInterval(() => {
   for (const [key, u] of users) if ((u.seen || 0) < cutoff) forget(key);
 }, 5 * 60 * 1000);
 
+// Starts the 7TV lookup for a chatter (once; again later if the lookup failed).
 export function ensureUser(key) {
+  if (!key) return;
   let u = users.get(key);
-  if (u) { u.seen = Date.now(); return u.ready; }
-  let resolve;
-  u = { paintId: null, badgeId: null, personal: null, stvId: null, seen: Date.now(), ready: new Promise((r) => (resolve = r)) };
-  u.resolve = resolve;
-  users.set(key, u);
+  if (u) {
+    u.seen = Date.now();
+    if (!u.retryAt || Date.now() < u.retryAt) return;
+    u.retryAt = 0; // the last lookup failed: try again now they're chatting
+  } else {
+    u = { paintId: null, badgeId: null, personal: null, seen: Date.now(), retryAt: 0 };
+    users.set(key, u);
+  }
   queue.push(key);
   if (!flushTimer) flushTimer = setTimeout(flushUsers, LOOKUP_WAIT);
-  return u.ready;
 }
+const RETRY_LOOKUP = 60000; // a failed lookup is tried again on the chatter's next message after this
 
 // New chatters are looked up in batches, so a raid doesn't flood 7TV.
 const LOOKUP_BATCH = 50;
@@ -181,19 +188,20 @@ async function flushUsers() {
     const [platform, id] = key.split(":");
     return `u${i}:userByConnection(platform:${PLATFORM[platform]},platformId:${JSON.stringify(id)}){id style{activePaintId activeBadgeId} ${personal}}`;
   });
-  let data = {};
+  let data = null;
   try {
     const res = await gql(GQL4, `{users{${parts.join(" ")}}}`);
-    data = res.data?.users || {};
+    data = res.data?.users || null;
+    if (!data) throw new Error(res.errors?.[0]?.message || "no data");
   } catch (e) {
     console.warn("[7tv] user lookup failed", e);
   }
   batch.forEach((key, i) => {
     const u = users.get(key);
     if (!u) return; // forgotten while the lookup ran
+    if (!data) { u.retryAt = Date.now() + RETRY_LOOKUP; return; }
     const r = data["u" + i];
     if (r) {
-      u.stvId = r.id;
       u.paintId = r.style?.activePaintId || null;
       u.badgeId = r.style?.activeBadgeId || null;
       const items = r.personalEmoteSet?.emotes?.items;
@@ -206,12 +214,13 @@ async function flushUsers() {
       if (u.paintId && !paints.has(u.paintId)) wanted.add(u.paintId);
       if (u.badgeId && !badges.has(u.badgeId)) wanted.add(u.badgeId);
     }
-    u.resolve();
   });
-  if (wanted.size) {
-    await loadCosmetics();
-  }
-  batch.forEach((key) => users.has(key) && notify(key));
+  if (!data) return;
+  const loaded = wanted.size ? await loadCosmetics() : new Set();
+  const redraw = new Set(batch.filter((key) => users.has(key)));
+  // Anyone else wearing a paint or badge that only loaded now (an earlier load failed).
+  for (const [key, u] of users) if (loaded.has(u.paintId) || loaded.has(u.badgeId)) redraw.add(key);
+  redraw.forEach(notify);
 }
 
 async function loadCosmetics() {
@@ -227,6 +236,7 @@ async function loadCosmetics() {
     for (const b of res.data?.cosmetics?.badges || []) { badges.set(b.id, b); loaded.add(b.id); }
   } catch (e) {
     console.warn("[7tv] cosmetics failed", e);
+    for (const id of ids) wanted.add(id); // asked for again with the next lookup
   }
   return loaded;
 }
@@ -303,7 +313,7 @@ export const stv = {
   async demoUser(key, paintId, badgeId, emotes = []) {
     const personal = new Map();
     for (const e of emotes) personal.set(e.name, { type: "emote", provider: "7tv", id: e.id, name: e.name, zw: !!e.zw, ...urls(`${CDN}/emote/${e.id}`) });
-    users.set(key, { paintId, badgeId, personal, ready: Promise.resolve() });
+    users.set(key, { paintId, badgeId, personal, seen: Date.now(), retryAt: 0 });
     if (paintId) wanted.add(paintId);
     if (badgeId) wanted.add(badgeId);
     await loadCosmetics();
@@ -433,7 +443,8 @@ function handle(type, body) {
         let u = users.get(key);
         if (!u) {
           if (!create) continue;
-          u = { paintId: null, badgeId: null, personal: null, seen: Date.now(), ready: Promise.resolve() };
+          // retryAt 1: still looked up (personal emotes) when they first chat.
+          u = { paintId: null, badgeId: null, personal: null, seen: Date.now(), retryAt: 1 };
           users.set(key, u);
         }
         if (o.kind === "PAINT") {
