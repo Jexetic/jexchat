@@ -283,6 +283,15 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     return { srcs: [...row.querySelectorAll('img.badge')].map((i) => i.getAttribute('src')), pills: row.querySelectorAll('.pill').length };
   });
   ok('Kick role, sub and v2 badges are images', r.pills === 0 && r.srcs.length === 4 && r.srcs.includes('/img/kick/moderator.svg') && r.srcs.includes('/img/kick/subscriber.svg'), r.srcs.join(' '));
+  r = await E(pg, () => {
+    T.kmsg(121, 'kpick', 'picked', { badges: [], v2: [
+      { name: 'level', image_url: 'https://ext.cdn.kick.com/chat/badges/lv.png', selected: false, sort_order: 1 },
+      { name: 'GOAT', image_url: 'https://ext.cdn.kick.com/chat/badges/goat.png', selected: true, sort_order: 2 },
+      { name: 'Ghost', image_url: 'https://ext.cdn.kick.com/chat/badges/ghost.png', selected: false, sort_order: 3 },
+      { name: 'GoldenK', image_url: 'https://ext.cdn.kick.com/chat/badges/gk.png', sort_order: 4 }] });
+    return [...T.rows().pop().querySelectorAll('img.badge')].map((i) => i.getAttribute('src').split('/').pop());
+  });
+  ok('Kick v2 badges marked not selected are hidden (level always shown)', r.join() === 'lv.png,goat.png,gk.png', r.join());
   await pg.close();
 
   // 12. Animations: always a 250ms fade-in (old animin/animout/smooth ignored)

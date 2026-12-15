@@ -75,6 +75,9 @@ function kickBadges(list, v2) {
   const v2Names = new Set();
   for (const b of [...(Array.isArray(v2) ? v2 : [])].filter((b) => b && typeof b === "object").sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))) {
     if (!b.image_url) continue;
+    // Kick lists every badge a user owns; it only shows the ones they picked (selected: false = owned, not shown).
+    // The level badge is the exception: kick.com shows it either way.
+    if (b.selected === false && String(b.name).toLowerCase() !== "level") continue;
     v2Names.add(String(b.name || "").toLowerCase());
     out.push({ src: b.image_url, title: b.name });
   }
