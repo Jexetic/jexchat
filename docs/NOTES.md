@@ -38,6 +38,11 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 - Branch previews are at `claude-<branch>.jexchat.pages.dev`.
 - `chat.jexetic.com` serves JS with `max-age=14400`, because the zone's Browser Cache TTL overrides `_headers`. `jexchat.pages.dev` honours `no-cache`, so live-check new code there. In OBS, use "Refresh cache of current page".
 
+## Overlay options
+- All URL options are read once in `public/js/config.js` into `config`. Options on the setup page also need a default in `DEFAULTS` (the setup page reads it); URL-only options (`dock`, `pin`, `youtube`, `youtubeicon`) skip `DEFAULTS` and the setup form.
+- Document every option in the README options table, and mark URL-only ones.
+- Event pinning lives in `public/js/render.js`: `insertRow` stamps `data-pin-until` on events (`PIN_TIME` = `config.pin`, 0 = never), `checkPins` moves them into `#pins` when they reach the top (at most `PIN_MAX` = 3). Dock mode never pins.
+
 ## Testing
 - See `CLAUDE.md` for the commands.
 - The cloud container can't reach 7TV, Kick, ivr.fi, Twitch IRC or YouTube's innertube. Tests mock them; live checks happen in a real browser.

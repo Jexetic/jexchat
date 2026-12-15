@@ -253,6 +253,30 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Pinned event stays 10s, then leaves', r.stillAt2s && r.gone && r.pinsH === 0, JSON.stringify(r));
   await pg.close();
 
+  // 8d. pin=0 never pins events; pin=3 pins them for 3s
+  pg = await open('pin=0', { width: 400, height: 300 });
+  r = await E(pg, async () => {
+    T.feed('@badges=;color=;display-name=Subby;emotes=;id=np1;login=subby;room-id=1;user-id=77;msg-id=sub;system-msg=Subby\\ssubscribed! :tmi.twitch.tv USERNOTICE #chan');
+    for (let i = 0; i < 25; i++) T.msg(400 + i, 'p' + i, 'filler message ' + i);
+    await T.wait(700);
+    const ev = document.querySelector('[data-id="np1"]');
+    return { parent: ev?.parentElement?.id, pinUntil: ev?.dataset.pinUntil || '', top: ev ? Math.round(ev.getBoundingClientRect().bottom) : null, pins: document.querySelectorAll('#pins .msg').length };
+  });
+  ok('pin=0: events are not pinned and scroll away', r.parent === 'chat' && !r.pinUntil && r.pins === 0 && r.top < 0, JSON.stringify(r));
+  await pg.close();
+  pg = await open('pin=3', { width: 400, height: 300 });
+  r = await E(pg, async () => {
+    T.feed('@badges=;color=;display-name=Subby;emotes=;id=p3;login=subby;room-id=1;user-id=77;msg-id=sub;system-msg=Subby\\ssubscribed! :tmi.twitch.tv USERNOTICE #chan');
+    for (let i = 0; i < 25; i++) T.msg(400 + i, 'p' + i, 'filler message ' + i);
+    await T.wait(2000);
+    const res = { at2s: !!document.querySelector('#pins [data-id="p3"]:not(.out)') };
+    await T.wait(2200); // 3s + up to 0.5s until the next check + 0.6s fade-out
+    res.goneAt4s = !document.querySelector('#pins [data-id="p3"]');
+    return res;
+  });
+  ok('pin=3: event stays pinned 3s, then leaves', r.at2s && r.goneAt4s, JSON.stringify(r));
+  await pg.close();
+
   // 9. GIFs always on (old gifs=0 ignored)
   for (const q of ['', 'gifs=0']) {
     pg = await open(q);
