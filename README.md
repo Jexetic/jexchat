@@ -117,11 +117,12 @@ finds the live stream, polls the chat every 2 seconds in alarm batches (about 60
 requests an hour, all on the free plan), and pushes new chat to every overlay connected for
 that channel. When no overlay is connected it stops. It stores nothing.
 
-The Pages site binds to it in `wrangler.toml` (`YOUTUBE_CHAT`, `script_name = "jexchat-youtube"`),
-so **deploy the Worker before the Pages site that binds to it**:
+The Pages site binds to it in `wrangler.toml` (`YOUTUBE_CHAT`, `script_name = "jexchat-youtube"`).
+A Pages deploy fails while that binding names a Worker that doesn't exist, so **the Worker
+must be deployed before the binding is added**:
 
 - Dashboard: **Workers & Pages → Create → Import a repository**, pick this repo, set the root
-  directory to `workers/youtube`, deploy command `npx wrangler deploy`. It redeploys on each push.
+  directory to `workers/youtube` (Settings → Build), deploy command `npx wrangler deploy`. It redeploys on each push to `main`.
 - Or from a terminal: `cd workers/youtube && npx wrangler deploy`.
 
 Without the Worker, `/api/youtube/ws` answers 503 and the overlay keeps retrying; Twitch and

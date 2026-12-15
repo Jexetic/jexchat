@@ -2,9 +2,3 @@ name = "jexchat"
 pages_build_output_dir = "public"
 compatibility_date = "2026-12-01"
 
-# YouTube chat relay: a Durable Object in the separate jexchat-youtube Worker
-# (workers/youtube/). Deploy that Worker first; see README.
-[[durable_objects.bindings]]
-name = "YOUTUBE_CHAT"
-class_name = "YouTubeChat"
-script_name = "jexchat-youtube"
