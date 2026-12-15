@@ -1,0 +1,43 @@
+# Notes: verified APIs and testing
+
+Facts the code depends on that aren't obvious from the code. Each was checked live in December 2026; check again before relying on one that may have changed.
+
+## 7TV
+- REST v3: `7tv.io/v3/users/{twitch|kick}/{platformUserId}` and `/v3/emote-sets/global`. An emote is zero-width when the active emote has `flags & 1` or its `data.flags & 256`.
+- GraphQL v4 (`7tv.io/v4/gql`): `users.userByConnection(platform, platformId) { style { activePaintId activeBadgeId } personalEmoteSet { … } }`.
+- GraphQL v3 (`7tv.io/v3/gql`) still serves `cosmetics(list: [ids]) { paints { function stops angle shape image_url repeat shadows } badges { host } }`.
+- 7TV has no YouTube platform (v3 answers "invalid platform", v4 has no enum value). Never put YouTube users in the batched v4 query.
+
+## Twitch
+- Badges: `api.ivr.fi/v2/twitch/badges/global` and `/channel?login=` (CORS open, no auth).
+- Built-in cheermotes: `d3aqoihi2n8ty8.cloudfront.net/actions/{prefix}/dark/animated/{tier}/{1|2|4}.gif`, tiers 1/100/1000/5000/10000. Only in messages with a `bits` tag. Custom channel cheermotes would need Helix and app keys.
+- Gift bombs: a `submysterygift` with `msg-param-community-gift-id` covers the `subgift`s carrying the same id. With a mass count of 1, show the `subgift` line instead.
+- Pronouns: `api.pronouns.alejo.io/v1/pronouns` and `/v1/users/{login}` (CORS open, 404 = none set).
+
+## Kick
+- Channel lookup: `kick.com/api/v2/channels/{slug}` (id, user_id, chatroom.id) works cross-origin from a browser.
+- Chat: Centrifugo at `wss://realtime.us-east-1.platform.kick.com/connection/websocket`, with a guest token from `POST web.kick.com/api/v1/realtime/auth/connection {client_id}`. Both refuse origins other than kick.com, so the site relays them (`functions/api/kick/token.js`, `ws.js`). The old Pusher key was retired in October 2026.
+- Event names arrive both with and without the `App\Events\` prefix.
+- Badges: `identity.badges_v2` has image URLs but only global badges (levels, events). Roles, subscriber and sub gifter still come in `identity.badges` without images, so merge both. In v2, `selected: false` means owned but not shown, except `level`, which kick.com always shows. Role art is Kick's own SVGs in `public/img/kick/`.
+- Shared resubs arrive as a `ChatMessageEvent` of type `celebration` (`metadata.celebration.total_months`).
+- Emotes can arrive glued to words (`[emote:1:KEKW]test`).
+
+## BTTV and FFZ
+- FFZ `modifier_flags` bits: 1 hidden, 2 flipX, 4 flipY, 8 growX, 16 slide, 32 arrive, 64 leave, 128 spin, 2048 rainbow, 4096 hyperRed, 8192 hyperShake, 16384 cursed, 32768 jam, 65536 bounce. Effect emotes live in non-default global sets.
+
+## YouTube relay (`workers/youtube/`)
+- A Durable Object per channel polls YouTube's web chat (`youtubei/v1/live_chat/get_live_chat`) every 2s and fans out to every open overlay. It stops when no sockets are left.
+- The Worker's entry module may export only handlers. Exporting constants broke workerd.
+- Pages can't define Durable Objects, so the root `wrangler.toml` binds `YOUTUBE_CHAT` to the separate `jexchat-youtube` Worker. Deploy the Worker first: a Pages deploy fails while the binding names a Worker that doesn't exist.
+- Workers Builds deploys only from main. PR preview builds of the Worker always fail (a red check, harmless).
+- Only the channels in `YOUTUBE_CHANNELS` (root `wrangler.toml` `[vars]`) may use the relay.
+- Cloudflare free plan: 100k requests a day, and Durable Objects at 13,000 GB-s a day. Connecting a WebSocket counts as one request.
+
+## Hosting
+- Cloudflare Pages from main with no build step; the output directory is `public`.
+- Branch previews are at `claude-<branch>.jexchat.pages.dev`.
+- `chat.jexetic.com` serves JS with `max-age=14400`, because the zone's Browser Cache TTL overrides `_headers`. `jexchat.pages.dev` honours `no-cache`, so live-check new code there. In OBS, use "Refresh cache of current page".
+
+## Testing
+- See `CLAUDE.md` for the commands.
+- The cloud container can't reach 7TV, Kick, ivr.fi, Twitch IRC or YouTube's innertube. Tests mock them; live checks happen in a real browser.
