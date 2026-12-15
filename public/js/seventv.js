@@ -22,9 +22,10 @@ const listeners = new Set(); // called with a user key when cosmetics change
 export const onUserChange = (fn) => listeners.add(fn);
 const notify = (key) => listeners.forEach((fn) => fn(key));
 
-// Called with { platform, emote, actor } when an emote is added to a channel's 7TV set.
-const addedListeners = new Set();
-export const onChannelEmoteAdded = (fn) => addedListeners.add(fn);
+// Called with { kind: "added" | "renamed", platform, emote, oldName?, actor } when the
+// channel's 7TV set gains an emote or renames one.
+const changeListeners = new Set();
+export const onChannelEmoteChange = (fn) => changeListeners.add(fn);
 const announced = new Map(); // "set:emote" -> time, so one change is announced once
 
 function urls(base) {
@@ -431,15 +432,21 @@ function handle(type, body) {
       }
       if (channelOf.length) {
         const actor = body.actor?.display_name || body.actor?.username || "";
-        for (const f of body.pushed || []) {
-          if (f.key !== "emotes" || !f.value) continue;
-          const key = `${body.id}:${f.value.id}`;
+        const changes = [];
+        for (const f of body.pushed || []) if (f.key === "emotes" && f.value) changes.push({ kind: "added", value: f.value });
+        for (const f of body.updated || []) {
+          if (f.key === "emotes" && f.value && f.old_value && f.old_value.name !== f.value.name) {
+            changes.push({ kind: "renamed", value: f.value, oldName: f.old_value.name });
+          }
+        }
+        for (const c of changes) {
+          const key = `${body.id}:${c.kind}:${c.value.id}:${c.value.name}`;
           const now = Date.now();
           if (now - (announced.get(key) || 0) < 10000) continue;
           announced.set(key, now);
           if (announced.size > 500) announced.delete(announced.keys().next().value);
-          const emote = fromV3(f.value);
-          addedListeners.forEach((fn) => fn({ platform: channelOf[0], emote, actor }));
+          const emote = fromV3(c.value);
+          changeListeners.forEach((fn) => fn({ kind: c.kind, platform: channelOf[0], emote, oldName: c.oldName, actor }));
         }
       }
       break;
