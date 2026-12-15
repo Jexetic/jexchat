@@ -23,12 +23,28 @@ const pick = (key, options, def) => {
 const list = (key) =>
   (p.get(key) || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 
+// YouTube channel from the URL: an @handle, a channel ID (UC…), a video ID, or a
+// youtube.com link holding one of those. Anything else is taken as a handle.
+export function youtubeChannel(raw) {
+  const v = String(raw || "").trim();
+  if (!v) return "";
+  const handle = v.match(/@([\w.-]+)/);
+  if (handle) return "@" + handle[1];
+  const chan = v.match(/(UC[\w-]{22})/);
+  if (chan) return chan[1];
+  const vid = v.match(/(?:v=|youtu\.be\/|\/live\/)([\w-]{11})/);
+  if (vid) return vid[1];
+  if (/^[\w-]{11}$/.test(v)) return v; // the setup page always writes handles with their @
+  const name = v.replace(/^.*youtube\.com\//i, "").replace(/[/?#].*$/, "");
+  return name ? "@" + name : "";
+}
+
 // Every option's default, by its URL name. The setup page (the homepage, /) reads
 // these too, so the generator and the overlay can never disagree.
 // Everything else (outline, max messages, event time, animation,
 // 7TV/BTTV/FFZ, subs, shared chat, combos, GIFs, replies, shimmers…) is fixed.
 export const DEFAULTS = {
-  size: 20, emotescale: 1, fade: 30, twitchicon: false, kickicon: false,
+  size: 20, emotescale: 1, fade: 30, twitchicon: false, kickicon: false, youtubeicon: false,
   pronouns: false, hidelinks: false, censor: false, demo: false,
 };
 const D = DEFAULTS;
@@ -57,6 +73,7 @@ export const wall = {
 export const config = {
   twitch: (p.get("twitch") || "").trim().toLowerCase().replace(/^#/, ""),
   kick: (p.get("kick") || "").trim().toLowerCase(),
+  youtube: youtubeChannel(p.get("youtube")), // @handle, channel ID (UC…) or video ID
 
   // Manual Kick ids, for when the channel lookup is blocked.
   kickChatroom: (p.get("kickchatroom") || "").trim(),
@@ -68,6 +85,7 @@ export const config = {
   fade: int("fade", D.fade),           // seconds before a message hides, 0 = never
   twitchIcon: bool("twitchicon", bool("icons", D.twitchicon)), // Twitch logo before names
   kickIcon: bool("kickicon", bool("icons", D.kickicon)),     // Kick logo before names
+  youtubeIcon: bool("youtubeicon", bool("icons", D.youtubeicon)), // YouTube logo before names
   ignore: new Set(list("ignore")),
   hideLinks: bool("hidelinks", D.hidelinks), // replace links with [link]
   censor: bool("censor", D.censor),       // replace swear words with ****

@@ -1,11 +1,12 @@
 # JexChat
 
-A single chat overlay for **Twitch** and **Kick**, built for OBS browser sources and hosted on Cloudflare Pages.
+A single chat overlay for **Twitch**, **Kick** and **YouTube**, built for OBS browser sources and hosted on Cloudflare Pages.
 
 ## Features
 
 - **Twitch** chat through anonymous read-only IRC (no login, no keys)
 - **Kick** chat through Kick's chat socket, via a small relay on the site (`functions/api/kick/`) because Kick only accepts connections from kick.com
+- **YouTube** live chat through YouTube's web chat (no API key), read by a small relay Worker (`workers/youtube/`, see below). Messages, channel emojis, member badges, Super Chats and Stickers, memberships and gifted memberships, deletions and bans. Waits for the channel to go live and picks up the next stream by itself. 7TV doesn't know YouTube accounts, so YouTube chat uses the Twitch (else Kick) channel's 7TV, BTTV and FFZ emotes, and YouTube chatters get no 7TV paints or badges
 - **7TV**
   - global, channel and personal emotes
   - zero-width emotes stacked on the emote before them
@@ -25,9 +26,9 @@ A single chat overlay for **Twitch** and **Kick**, built for OBS browser sources
 
 ## Emote wall
 
-`/emotewall` is a second overlay that uses the same Twitch and Kick connections, but shows only emotes: every emote sent in chat (7TV, BTTV, FFZ, Twitch and Kick, with zero-width emotes and modifiers) floats across the screen. Emotes from deleted messages, timeouts and bans are removed. Build its URL on its own setup page, `/create/emotewall`, and add it to OBS as a full-screen Browser Source.
+`/emotewall` is a second overlay that uses the same Twitch, Kick and YouTube connections, but shows only emotes: every emote sent in chat (7TV, BTTV, FFZ, Twitch and Kick, with zero-width emotes and modifiers) floats across the screen. Emotes from deleted messages, timeouts and bans are removed. Build its URL on its own setup page, `/create/emotewall`, and add it to OBS as a full-screen Browser Source.
 
-It reads `twitch`, `kick` (and the manual Kick ids), `ignore` and `demo` from the options below, and always uses 7TV (with personal emotes), BTTV, FFZ and emote modifiers. Its own options:
+It reads `twitch`, `kick` (and the manual Kick ids), `youtube`, `ignore` and `demo` from the options below, and always uses 7TV (with personal emotes), BTTV, FFZ and emote modifiers. Its own options:
 
 | Option | Default | Meaning |
 | --- | --- | --- |
@@ -42,7 +43,7 @@ It reads `twitch`, `kick` (and the manual Kick ids), `ignore` and `demo` from th
 ## Use it
 
 1. Open the site's homepage (the overlay builder; old `/create` links redirect there).
-2. Enter your Twitch and/or Kick channel and pick your options. The preview updates as you go.
+2. Enter your Twitch, Kick and/or YouTube channel and pick your options. The preview updates as you go.
 3. Copy the URL, then in OBS add **Sources → + → Browser** and paste it. 450 × 800 is a good start.
 
 All settings live in the overlay URL, so you can keep several overlays with different looks.
@@ -54,10 +55,11 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `twitch` | | Twitch channel name |
 | `kick` | | Kick channel name |
 | `kickchatroom`, `kickchannel`, `kickuser` | | Manual Kick ids, only if the channel lookup is blocked |
+| `youtube` | | YouTube `@handle` (or channel ID, or a video ID for one stream). Waits for the channel to go live |
 | `size` | 20 | Font size in px. Emotes, badges and GIFs (up to 7× the font size tall) scale with it |
 | `emotescale` | 1 | Emote size relative to the text (2 = twice as big). Lines with bigger emotes grow to fit them |
 | `fade` | 30 | Seconds before a message fades out (0 = never) |
-| `twitchicon`, `kickicon` | 0 | Twitch / Kick logo before names |
+| `twitchicon`, `kickicon`, `youtubeicon` | 0 | Twitch / Kick / YouTube logo before names |
 | `pronouns` | 0 | Show Twitch users' pronouns from [pronouns.alejo.io](https://pr.alejo.io/) |
 | `hidelinks` | 0 | Replace links in messages with `[link]` |
 | `censor` | 0 | Replace swear words and slurs with asterisks (endings like -ing or -ed stay visible; slurs are hidden whole) |
@@ -93,15 +95,38 @@ public/
   js/twitch.js      Twitch IRC
   js/twitch-badges.js
   js/kick.js        Kick chat (Centrifugo, via the relay)
+  js/youtube.js     YouTube chat (from the YouTube relay)
   js/net.js         fetch helpers: timeouts, retrying failed loads
   js/demo.js        sample messages for the preview
 functions/api/
   kick/[slug].js    Kick channel lookup fallback
   kick/token.js     Kick chat guest token (relay; only for pages from this site)
   kick/ws.js        Kick chat socket pass-through (relay; only for pages from this site)
+  youtube/ws.js     hands the overlay's socket to the YouTube relay (only for pages from this site)
+workers/youtube/    the YouTube relay Worker (its own deploy, see below)
 ```
 
-Data sources: Twitch IRC, Kick's chat and channel API, 7TV REST/GraphQL/EventAPI, BetterTTV, FrankerFaceZ, and api.ivr.fi for Twitch badges.
+Data sources: Twitch IRC, Kick's chat and channel API, YouTube's web live chat, 7TV REST/GraphQL/EventAPI, BetterTTV, FrankerFaceZ, and api.ivr.fi for Twitch badges.
+
+## YouTube relay
+
+YouTube's chat can't be read from the overlay directly (no cross-origin access), and polling
+it through Pages Functions cost ~1,800 requests an hour. Instead a separate Worker,
+`jexchat-youtube` in `workers/youtube/`, holds one Durable Object per YouTube channel. It
+finds the live stream, polls the chat every 2 seconds in alarm batches (about 60 billed
+requests an hour, all on the free plan), and pushes new chat to every overlay connected for
+that channel. When no overlay is connected it stops. It stores nothing.
+
+The Pages site binds to it in `wrangler.toml` (`YOUTUBE_CHAT`, `script_name = "jexchat-youtube"`).
+A Pages deploy fails while that binding names a Worker that doesn't exist, so **the Worker
+must be deployed before the binding is added**:
+
+- Dashboard: **Workers & Pages → Create → Import a repository**, pick this repo, set the root
+  directory to `workers/youtube` (Settings → Build), deploy command `npx wrangler deploy`. It redeploys on each push to `main`.
+- Or from a terminal: `cd workers/youtube && npx wrangler deploy`.
+
+Without the Worker, `/api/youtube/ws` answers 503 and the overlay keeps retrying; Twitch and
+Kick are unaffected. `node tests/youtube-relay.mjs` tests the relay with a fake YouTube.
 
 ## Tests
 
