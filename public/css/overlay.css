@@ -9,11 +9,13 @@
   --text: #f4f4f6;
   --twitch: #9146ff;
   --kick: #53fc18;
-  /* 1px black outline: text-shadows in a ring around the glyphs. Gradient names are clipped
-     backgrounds, which text-shadow would cover, so they get the outline as filters. */
-  --text-outline: 1px 0 0 #000, .71px .71px 0 #000, 0 1px 0 #000, -.71px .71px 0 #000,
-    -1px 0 0 #000, -.71px -.71px 0 #000, 0 -1px 0 #000, .71px -.71px 0 #000;
-  --outline-filter: drop-shadow(1px 0 0 #000) drop-shadow(-1px 0 0 #000) drop-shadow(0 1px 0 #000) drop-shadow(0 -1px 0 #000);
+  /* Black outline, 1px at font size 20 and scaling with it: text-shadows in a ring around the glyphs.
+     Gradient names are clipped backgrounds, which text-shadow would cover, so they get the outline as filters. */
+  --o: calc(var(--font-size) / 20);
+  --o71: calc(var(--o) * .71);
+  --text-outline: var(--o) 0 0 #000, var(--o71) var(--o71) 0 #000, 0 var(--o) 0 #000, calc(-1 * var(--o71)) var(--o71) 0 #000,
+    calc(-1 * var(--o)) 0 0 #000, calc(-1 * var(--o71)) calc(-1 * var(--o71)) 0 #000, 0 calc(-1 * var(--o)) 0 #000, var(--o71) calc(-1 * var(--o71)) 0 #000;
+  --outline-filter: drop-shadow(var(--o) 0 0 #000) drop-shadow(calc(-1 * var(--o)) 0 0 #000) drop-shadow(0 var(--o) 0 #000) drop-shadow(0 calc(-1 * var(--o)) 0 #000);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
@@ -71,9 +73,10 @@ body {
 
 /* name line */
 .plat {
-  /* the stacked outline shadows add 2px on each side; take that off so the outlined logo is badge-sized */
-  height: calc(1em - 4px); width: auto; vertical-align: calc(-0.13em + 2px); margin-right: 6px;
-  filter: drop-shadow(1px 1px 0 #000) drop-shadow(-1px -1px 0 #000) drop-shadow(1px -1px 0 #000) drop-shadow(-1px 1px 0 #000);
+  /* the stacked outline shadows add 2 outline widths on each side; take that off so the outlined logo is badge-sized */
+  height: calc(1em - 4 * var(--o)); width: auto; vertical-align: calc(-0.13em + 2 * var(--o)); margin-right: 6px;
+  filter: drop-shadow(var(--o) var(--o) 0 #000) drop-shadow(calc(-1 * var(--o)) calc(-1 * var(--o)) 0 #000)
+    drop-shadow(var(--o) calc(-1 * var(--o)) 0 #000) drop-shadow(calc(-1 * var(--o)) var(--o) 0 #000);
 }
 
 .badges:empty { display: none; }
