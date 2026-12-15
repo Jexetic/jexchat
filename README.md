@@ -97,6 +97,8 @@ public/
   js/demo.js        sample messages for the preview
 functions/api/
   kick/[slug].js    Kick channel lookup fallback
+  kick/token.js     Kick chat guest token (relay; only for pages from this site)
+  kick/ws.js        Kick chat socket pass-through (relay; only for pages from this site)
 ```
 
 Data sources: Twitch IRC, Kick's chat and channel API, 7TV REST/GraphQL/EventAPI, BetterTTV, FrankerFaceZ, and api.ivr.fi for Twitch badges.
