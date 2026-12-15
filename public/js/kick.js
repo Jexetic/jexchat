@@ -1,8 +1,7 @@
-// Kick chat through Kick's public Pusher WebSocket.
+// Kick chat through Kick's Centrifugo WebSocket, via this site's relay.
 import { config } from "./config.js";
 import { addMessage, addSystem, removeById, removeByUser, clearPlatform, setStatus } from "./render.js";
 import { stv } from "./seventv.js";
-import { enqueue } from "./pipeline.js";
 import { getJSON, retry } from "./net.js";
 
 // Kick moved chat to a Centrifugo socket in Oct 2026. It only accepts kick.com,
@@ -101,12 +100,25 @@ function kickRoles(badges) {
   return { sub: has("subscriber", "founder"), vip: has("vip"), mod: has("moderator") };
 }
 
-function handleChat(d) {
+// Who sent a chat line: shared by messages and shared resubs.
+function sender(d) {
   const s = d.sender || {};
   const ident = s.identity || {};
+  return {
+    platform: "kick",
+    id: d.id,
+    userKey: s.id ? "kick:" + s.id : "",
+    login: s.slug || s.username,
+    color: ident.color,
+    badges: kickBadges(ident.badges, ident.badges_v2),
+    roles: kickRoles(ident.badges),
+  };
+}
+
+function handleChat(d) {
+  const s = d.sender || {};
   if (typeof d.content !== "string") d.content = d.content == null ? "" : String(d.content);
   if (!s.username && !d.content.trim()) return; // nothing to show (a broken payload)
-  const userKey = s.id ? "kick:" + s.id : "";
   const reply =
     d.type === "reply" && d.metadata?.original_sender
       ? { user: d.metadata.original_sender.username, text: d.metadata.original_message?.content?.replace(/\[emote:\d+:([^\]]*)\]/g, "$1") || "" }
@@ -119,37 +131,16 @@ function handleChat(d) {
     const months = +c.total_months || 0;
     const who = s.username || "Someone";
     const typed = (d.content || "").trim() && (d.content || "").trim() !== "🎉";
-    enqueue(userKey, () =>
-      addSystem({
-        platform: "kick",
-        kind: "resub",
-        id: d.id,
-        userKey,
-        text: months > 1 ? `${who} resubscribed for ${months} months!` : `${who} subscribed!`,
-        user: who,
-        login: s.slug || s.username,
-        color: ident.color,
-        badges: kickBadges(ident.badges, ident.badges_v2),
-        roles: kickRoles(ident.badges),
-        fragments: typed ? native : [],
-      })
-    );
+    addSystem({
+      ...sender(d),
+      kind: "resub",
+      text: months > 1 ? `${who} resubscribed for ${months} months!` : `${who} subscribed!`,
+      user: who,
+      fragments: typed ? native : [],
+    });
     return;
   }
-  enqueue(userKey, () =>
-    addMessage({
-      platform: "kick",
-      id: d.id,
-      userKey,
-      login: s.slug || s.username,
-      user: s.username || "?",
-      color: ident.color,
-      badges: kickBadges(ident.badges, ident.badges_v2),
-      roles: kickRoles(ident.badges),
-      fragments: native,
-      reply,
-    })
-  );
+  addMessage({ ...sender(d), user: s.username || "?", fragments: native, reply });
 }
 
 function sys(kind, text, extra = {}) {
@@ -158,48 +149,40 @@ function sys(kind, text, extra = {}) {
 
 function handleEvent(event, d) {
   if (!d || typeof d !== "object") d = {};
-  try { handleEventData(String(event || ""), d); } catch (e) { console.warn("[kick] bad event", event, e); }
+  // Kick sends some events as "App\Events\ChatMessageEvent" and some without the prefix.
+  const name = String(event || "").replace(/^App\\Events\\/, "");
+  try { handleEventData(name, d); } catch (e) { console.warn("[kick] bad event", event, e); }
 }
 function handleEventData(event, d) {
   switch (event) {
-    case "ChatMessageEvent":
-    case "App\\Events\\ChatMessageEvent": handleChat(d); break;
-    case "MessageDeletedEvent":
-    case "App\\Events\\MessageDeletedEvent": removeById(d?.message?.id); break;
-    case "UserBannedEvent":
-    case "App\\Events\\UserBannedEvent": // bans and timeouts
+    case "ChatMessageEvent": handleChat(d); break;
+    case "MessageDeletedEvent": removeById(d?.message?.id); break;
+    case "UserBannedEvent": // bans and timeouts
       if (d?.user?.id) removeByUser("kick:" + d.user.id);
       break;
-    case "ChatroomClearEvent":
-    case "App\\Events\\ChatroomClearEvent": clearPlatform("kick"); break;
+    case "ChatroomClearEvent": clearPlatform("kick"); break;
     case "SubscriptionEvent":
-    case "App\\Events\\SubscriptionEvent":
       sys("sub", d.months > 1 ? `${d.username || "Someone"} subscribed for ${d.months} months!` : `${d.username || "Someone"} just subscribed!`);
       break;
-    case "GiftedSubscriptionsEvent": // Kick now sends these without the App\\Events\\ prefix
-    case "App\\Events\\GiftedSubscriptionsEvent": {
+    case "GiftedSubscriptionsEvent": {
       const n = (Array.isArray(d.gifted_usernames) && d.gifted_usernames.length) || 1;
       sys("subgift", `${d.gifter_username || "Anonymous"} gifted ${n} sub${n === 1 ? "" : "s"}!` +
         (+d.gifter_total > n ? ` They've gifted ${d.gifter_total} in the channel.` : ""));
       break;
     }
-    case "StreamHostEvent":
-    case "App\\Events\\StreamHostEvent":
-      {
-        const v = +d.number_viewers || 0;
-        const host = d.host_username || "Someone";
-        sys("raid", (v > 0 ? `${host} is hosting with ${v} viewer${v === 1 ? "" : "s"}!` : `${host} is hosting!`) +
-          (d.optional_message ? ` "${d.optional_message}"` : ""));
-      }
+    case "StreamHostEvent": {
+      const v = +d.number_viewers || 0;
+      const host = d.host_username || "Someone";
+      sys("raid", (v > 0 ? `${host} is hosting with ${v} viewer${v === 1 ? "" : "s"}!` : `${host} is hosting!`) +
+        (d.optional_message ? ` "${d.optional_message}"` : ""));
       break;
-    case "RewardRedeemedEvent": // Kick sends it without the App\\Events\\ prefix
-    case "App\\Events\\RewardRedeemedEvent":
+    }
+    case "RewardRedeemedEvent":
       // Like Twitch: only redeems the viewer typed a message with (big channels get dozens of plain ones a minute).
       if (String(d.user_input || "").trim())
         sys("redeem", `${d.username || "Someone"} redeemed ${d.reward_title || "a reward"}: ${String(d.user_input).trim()}`);
       break;
-    case "KicksGifted":
-    case "App\\Events\\KicksGifted": {
+    case "KicksGifted": {
       const who = d.sender?.username || "Someone";
       const n = +d.gift?.amount || 0;
       const amt = n ? `${n} Kick${n === 1 ? "" : "s"}` : "Kicks";
@@ -207,7 +190,7 @@ function handleEventData(event, d) {
       break;
     }
     default:
-      if (!event.startsWith("pusher")) console.debug("[kick] unhandled event", event, d);
+      console.debug("[kick] unhandled event", event, d);
   }
 }
 

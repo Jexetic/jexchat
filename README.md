@@ -92,12 +92,11 @@ public/
   js/tokenize.js    turns text into emotes and applies modifiers
   js/twitch.js      Twitch IRC
   js/twitch-badges.js
-  js/kick.js        Kick Pusher chat
-  js/pipeline.js    keeps order while 7TV user data loads
+  js/kick.js        Kick chat (Centrifugo, via the relay)
+  js/net.js         fetch helpers: timeouts, retrying failed loads
   js/demo.js        sample messages for the preview
 functions/api/
   kick/[slug].js    Kick channel lookup fallback
-  twitch/badges.js  Twitch badge fallback (optional keys)
 ```
 
 Data sources: Twitch IRC, Kick's chat and channel API, 7TV REST/GraphQL/EventAPI, BetterTTV, FrankerFaceZ, and api.ivr.fi for Twitch badges.

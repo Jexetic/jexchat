@@ -1,7 +1,6 @@
 // Twitch chat through anonymous, read-only IRC over WebSocket.
 import { addMessage, addSystem, removeById, removeByUser, clearPlatform, setStatus } from "./render.js";
 import { stv } from "./seventv.js";
-import { enqueue } from "./pipeline.js";
 import { loadTwitchBadges, twitchBadges } from "./twitch-badges.js";
 import { third, loadThirdPartyChannel } from "./thirdparty.js";
 
@@ -10,6 +9,17 @@ const roles = (t) => {
   return { sub: /(^|,)(subscriber|founder)\//.test(b), vip: /(^|,)vip\//.test(b), mod: /(^|,)moderator\//.test(b) };
 };
 const allBadges = (t) => [...twitchBadges(t.badges), ...third.badges(t["user-id"])];
+// Who sent a message or event: shared by chat lines, announcements and sub/raid events.
+const sender = (t, login) => ({
+  platform: "twitch",
+  id: t.id,
+  userKey: t["user-id"] ? "twitch:" + t["user-id"] : "",
+  login,
+  user: t["display-name"] || login,
+  color: t.color,
+  badges: allBadges(t),
+  roles: roles(t),
+});
 
 const unescapeTag = (v) =>
   v.replace(/\\(.)/g, (_, c) => ({ s: " ", ":": ";", "\\": "\\", r: "\r", n: "\n" })[c] ?? c);
@@ -133,7 +143,6 @@ function handlePrivmsg(m) {
   if (am) { text = am[1]; action = true; }
 
   const login = m.prefix.split("!")[0];
-  const userKey = t["user-id"] ? "twitch:" + t["user-id"] : "";
   let reply = null;
   if (t["reply-parent-display-name"]) {
     reply = { user: t["reply-parent-display-name"], text: t["reply-parent-msg-body"] || "" };
@@ -159,23 +168,7 @@ function handlePrivmsg(m) {
       if (!first.text) native.shift();
     }
   }
-  enqueue(userKey, () =>
-    addMessage({
-      platform: "twitch",
-      id: t.id,
-      userKey,
-      login,
-      user: t["display-name"] || login,
-      color: t.color,
-      badges: allBadges(t),
-      roles: roles(t),
-      fragments: native,
-      action,
-      highlight,
-      note,
-      reply,
-    })
-  );
+  addMessage({ ...sender(t, login), fragments: native, action, highlight, note, reply });
 }
 
 const massGifts = new Set(); // community gift ids of multi-gifts already shown
@@ -190,7 +183,6 @@ function handleUsernotice(m) {
     if (!t["source-room-id"]) return; // can't tell whose it is
     kind = t["source-msg-id"] || kind;
   }
-  const userKey = t["user-id"] ? "twitch:" + t["user-id"] : "";
   const login = t.login || "";
   const text = m.params[1] || "";
   const sys = t["system-msg"] || "";
@@ -208,39 +200,22 @@ function handleUsernotice(m) {
   if ((kind === "subgift" || kind === "anonsubgift") && giftId && massGifts.has(giftId)) return;
 
   if (kind === "announcement") {
-    enqueue(userKey, () =>
-      addMessage({
-        platform: "twitch",
-        id: t.id,
-        userKey,
-        login,
-        user: t["display-name"] || login,
-        color: t.color,
-        badges: allBadges(t),
-        roles: roles(t),
-        fragments: twitchFragments(text, t.emotes),
-        highlight: "announcement",
-        accent: ({ BLUE: "blue", GREEN: "green", ORANGE: "orange", PURPLE: "purple" })[t["msg-param-color"]] || "",
-        note: "Announcement",
-      })
-    );
+    addMessage({
+      ...sender(t, login),
+      fragments: twitchFragments(text, t.emotes),
+      highlight: "announcement",
+      accent: ({ BLUE: "blue", GREEN: "green", ORANGE: "orange", PURPLE: "purple" })[t["msg-param-color"]] || "",
+      note: "Announcement",
+    });
     return;
   }
 
-  enqueue(userKey, () =>
-    addSystem({
-      platform: "twitch",
-      kind,
-      id: t.id,
-      userKey,
-      text: sys || `${t["display-name"] || login} ${kind}`,
-      user: t["display-name"] || login,
-      color: t.color,
-      badges: allBadges(t),
-      roles: roles(t),
-      fragments: text ? twitchFragments(text, t.emotes) : [],
-    })
-  );
+  addSystem({
+    ...sender(t, login),
+    kind,
+    text: sys || `${t["display-name"] || login} ${kind}`,
+    fragments: text ? twitchFragments(text, t.emotes) : [],
+  });
 }
 
 export function connectTwitch(channel) {

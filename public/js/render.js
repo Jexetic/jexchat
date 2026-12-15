@@ -285,10 +285,10 @@ export function applyCosmetics(row) {
 // Text is tokenized for 7TV at render time; the raw fragments are kept so the
 // row can be redrawn if the sender's personal emotes arrive a moment later.
 const rawText = new WeakMap(); // text span -> { fragments, platform, personal }
-function setText(row, span, fragments, platform) {
+function setText(row, span, fragments, platform, tokens = null) {
   const key = row.dataset.user;
   const personal = stv.hasPersonal(key);
-  span.replaceChildren(renderFragments(tokenize(fragments, platform, key)));
+  span.replaceChildren(renderFragments(tokens || tokenize(fragments, platform, key)));
   rawText.set(span, { fragments, platform, personal });
 }
 
@@ -421,14 +421,18 @@ function firstSighting(id) {
   return true;
 }
 
+// Messages render the moment they arrive. The sender's 7TV data (paint, badge,
+// personal emotes) is looked up alongside, and the row is redrawn when it lands.
 export function addMessage(m) {
+  stv.ensureUser(m.userKey);
   if (hooks.message) return hooks.message(m);
   if (m.id && deletedIds.has(m.id)) return;
   if (!firstSighting(m.id)) return;
   if (config.ignore.has((m.login || m.user || "").toLowerCase())) return;
 
   // Emote-only messages may join a combo instead of getting their own row.
-  const sig = !m.action && !m.reply ? emoteOnly(tokenize(m.fragments, m.platform, m.userKey)) : null;
+  const tokens = tokenize(m.fragments, m.platform, m.userKey);
+  const sig = !m.action && !m.reply ? emoteOnly(tokens) : null;
   if (sig && joinCombo(sig, m)) return;
 
   const row = el("div", `msg ${m.platform}`);
@@ -451,7 +455,7 @@ export function addMessage(m) {
   line.append(...head.childNodes);
   line.append(el("span", "sep", m.action ? " " : ": "));
   const text = el("span", "text");
-  setText(row, text, m.fragments, m.platform);
+  setText(row, text, m.fragments, m.platform, tokens);
   line.append(text);
   row.append(line);
 
@@ -540,6 +544,7 @@ function pruneCombos(test) {
  * A system notice, optionally followed by the user's own message.
  */
 export function addSystem(n) {
+  stv.ensureUser(n.userKey);
   if (hooks.system) return hooks.system(n);
   if (!firstSighting(n.id)) return;
   const row = el("div", `msg sys ${n.platform} kind-${n.kind || "notice"}`);
