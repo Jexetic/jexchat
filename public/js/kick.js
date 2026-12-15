@@ -189,7 +189,7 @@ function handleEventData(event, d) {
       const who = d.sender?.username || "Someone";
       const n = +d.gift?.amount || 0;
       const amt = n ? `${n} Kick${n === 1 ? "" : "s"}` : "Kicks";
-      sys("kicks", `${who} sent ${amt}${d.gift?.name ? " (" + d.gift.name + ")" : ""}` + (d.message ? `: ${d.message}` : ""));
+      sys("kicks", `${who} sent ${amt}${d.gift?.name ? " (" + d.gift.name + ")" : ""}` + (d.message ? `: ${d.message}` : ""), { kicks: n });
       break;
     }
     default:

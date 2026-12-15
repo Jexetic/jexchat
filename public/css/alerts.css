@@ -1,0 +1,8 @@
+/* Alerts overlay: one event at a time, the full width of the browser source, at its top or bottom.
+   overlay.css supplies the event card look. */
+#alerts { position: fixed; left: 0; right: 0; padding: 4px; }
+.alerts-top #alerts { top: 0; }
+.alerts-bottom #alerts { bottom: 0; }
+#alerts:empty { padding: 0; }
+/* A little room inside the card (chat keeps its tighter padding); scales with the font size. */
+#alerts .msg { padding: .175em .3em; }

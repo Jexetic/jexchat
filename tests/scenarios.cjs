@@ -934,6 +934,69 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Overlay without dock stays transparent and clipped', r.bg === 'rgba(0, 0, 0, 0)' && r.ov === 'clip', JSON.stringify(r));
   await pg.close();
 
+  // Alerts overlay: only pinned-type events, one at a time, full width, queued, top or bottom.
+  for (const position of ['top', 'bottom']) {
+    pg = await browser.newPage({ viewport: { width: 700, height: 400 } });
+    pg.on('pageerror', (e) => errors.push('alerts: ' + e.message));
+    await pg.goto(`${BASE}/alerts.html?demo=0&time=1&position=${position}`);
+    await pg.waitForTimeout(300);
+    r = await E(pg, async () => {
+      const tw = await import('/js/twitch.js');
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+      const priv = (id, login, text, tags = '') => tw.feedTwitchLine(`@badges=;color=#ff0000;display-name=${login};emotes=;id=${id};room-id=1;user-id=7${tags} :${login.toLowerCase()}!x@x PRIVMSG #chan :${text}`);
+      const shown = () => [...document.querySelectorAll('#alerts .msg:not(.out)')];
+      priv('a1', 'Plain', 'just chatting');
+      priv('a2', 'Newbie', 'first!', ';first-msg=1');
+      tw.feedTwitchLine('@badges=;color=;display-name=Sub1;emotes=;id=a3;login=sub1;msg-id=sub;msg-param-sub-plan=1000;room-id=1;user-id=901 :tmi.twitch.tv USERNOTICE #chan');
+      priv('a4', 'Cheerer', 'Cheer100 hi', ';bits=100');
+      priv('a5', 'Cheerer2', 'Cheer100 gone', ';bits=100');
+      tw.feedTwitchLine('@badges=;color=;display-name=Sub1;emotes=;id=a3;login=sub1;msg-id=sub;msg-param-sub-plan=1000;room-id=1;user-id=901 :tmi.twitch.tv USERNOTICE #chan'); // repeat
+      tw.feedTwitchLine('@target-msg-id=a5 :tmi.twitch.tv CLEARMSG #chan :Cheer100 gone');
+      await wait(100);
+      const first = shown().map((r) => r.dataset.id);
+      const box = shown()[0].getBoundingClientRect();
+      await wait(1900);
+      const second = shown().map((r) => r.dataset.id);
+      await wait(1800);
+      return { first, second, after: shown().length, w: box.width, top: box.top, bottom: box.bottom, vw: innerWidth, vh: innerHeight };
+    });
+    ok(`Alerts (${position}): only pinned events, one at a time, in order, deleted ones dropped`,
+      JSON.stringify(r.first) === '["a3"]' && JSON.stringify(r.second) === '["a4"]' && r.after === 0, JSON.stringify(r));
+    ok(`Alerts (${position}): full width, stuck to the ${position}`,
+      r.w === r.vw - 8 && (position === 'top' ? r.top === 4 : r.bottom === r.vh - 4), JSON.stringify(r));
+    await pg.close();
+  }
+  pg = await browser.newPage({ viewport: { width: 700, height: 400 } });
+  pg.on('pageerror', (e) => errors.push('alerts min: ' + e.message));
+  await pg.goto(`${BASE}/alerts.html?demo=0&time=1&minbits=100&minkicks=50`);
+  await pg.waitForTimeout(300);
+  r = await E(pg, async () => {
+    const tw = await import('/js/twitch.js');
+    const kk = await import('/js/kick.js');
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+    const cheer = (id, bits) => tw.feedTwitchLine(`@badges=;color=#ff0000;display-name=C;emotes=;id=${id};bits=${bits};room-id=1;user-id=7 :c!x@x PRIVMSG #chan :Cheer${bits} hi`);
+    const kicks = (amount) => kk.feedKickEvent('KicksGifted', { sender: { username: 'kk' }, gift: { amount, name: 'Gift' } });
+    const seen = [];
+    const note = () => { const r = document.querySelector('#alerts .msg:not(.out)'); if (r) seen.push(r.dataset.id || r.textContent.match(/\d+ Kicks?/)?.[0]); };
+    cheer('b1', 99); kicks(49); cheer('b2', 100); kicks(50);
+    await wait(100); note(); await wait(1750); note(); await wait(1750); note();
+    return seen;
+  });
+  ok('Alerts: minimum bits and Kicks skip smaller cheers and gifts', JSON.stringify(r) === '["b2","50 Kicks"]', JSON.stringify(r));
+  await pg.close();
+
+  pg = await browser.newPage({ viewport: { width: 1000, height: 900 } });
+  pg.on('pageerror', (e) => errors.push('alert setup: ' + e.message));
+  await pg.goto(`${BASE}/create/alerts.html`);
+  await pg.fill('#twitch', 'Someone');
+  await pg.fill('#size', '30');
+  await pg.fill('#time', '9');
+  await pg.selectOption('#position', 'bottom');
+  await pg.fill('#minbits', '500');
+  r = await pg.inputValue('#url');
+  ok('Alerts generator builds an /alerts URL with size, time, position and minimum bits', /\/alerts\?twitch=someone&size=30&time=9&position=bottom&minbits=500$/.test(r), r);
+  await pg.close();
+
   ok('No page errors', errors.length === 0, errors.join(' || '));
   await browser.close();
   for (const t of results) console.log(`${t.pass ? 'PASS' : 'FAIL'}  ${t.name}${t.info && !t.pass ? '  -- ' + t.info : ''}`);

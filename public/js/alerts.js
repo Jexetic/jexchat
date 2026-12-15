@@ -1,0 +1,157 @@
+// Entry point for alerts.html: the events the chat overlay pins (subs, gifts, raids, bits,
+// redeems, announcements, watch streaks…), drawn the same way, but shown one at a time across
+// the full width, each for a set time, with the rest waiting in a queue. Plain chat is skipped.
+import { config, alerts } from "./config.js";
+import { hooks, el, renderFragments, applyCosmetics, setNameColor, nameLine, platIcon, ICONS } from "./render.js";
+import { stv, onUserChange } from "./seventv.js";
+import { tokenize } from "./tokenize.js";
+import { cleanText } from "./filter.js";
+import { appendText, emojiSpan } from "./emoji.js";
+import { connectTwitch } from "./twitch.js";
+import { connectKick } from "./kick.js";
+import { connectYouTube } from "./youtube.js";
+import { loadTwitchBadges } from "./twitch-badges.js";
+import { loadThirdPartyGlobal } from "./thirdparty.js";
+
+const stage = document.getElementById("alerts");
+document.body.classList.add("alerts-" + alerts.position);
+
+// ---------- building alerts (the same rows the chat overlay draws) ----------
+const rawText = new WeakMap(); // text span -> { fragments, platform, personal }
+function textSpan(row, fragments, platform) {
+  const span = el("span", "text");
+  const key = row.dataset.user;
+  span.replaceChildren(renderFragments(tokenize(fragments, platform, key)));
+  rawText.set(span, { fragments, platform, personal: stv.hasPersonal(key) });
+  return span;
+}
+
+// Bits, redeems, announcements and highlighted messages.
+function messageRow(m) {
+  const row = el("div", `msg ${m.platform} hl hl-${m.highlight}`);
+  if (m.action) row.classList.add("action");
+  if (m.accent) row.classList.add("accent-" + m.accent);
+  row.dataset.id = m.id || "";
+  row.dataset.user = m.userKey || "";
+  setNameColor(row, m.color, m.user, m.roles);
+  if (m.note) row.append(el("div", "note", m.note));
+  if (m.reply) {
+    const r = el("div", "reply");
+    r.append(el("span", "reply-arrow", "↪ "), el("span", "reply-user", "@" + m.reply.user), emojiSpan("", " " + cleanText(m.reply.text || "")));
+    row.append(r);
+  }
+  const line = el("div", "line");
+  line.append(...nameLine(m, "meta").childNodes);
+  line.append(el("span", "sep", m.action ? " " : ": "));
+  line.append(textSpan(row, m.fragments, m.platform));
+  row.append(line);
+  applyCosmetics(row);
+  return row;
+}
+
+// Subs, gifts, raids, watch streaks and other events, with the user's message if they sent one.
+function systemRow(n) {
+  const row = el("div", `msg sys ${n.platform} kind-${n.kind || "notice"}`);
+  row.dataset.id = n.id || "";
+  row.dataset.user = n.userKey || "";
+  setNameColor(row, n.color, n.user || n.text, n.roles);
+  if (n.tint) row.style.setProperty("--accent", n.tint);
+  const top = el("div", "sys-text");
+  top.append(platIcon(n.platform), emojiSpan("sys-icon", ICONS[n.kind] || "★"));
+  appendText(top, cleanText(n.text));
+  if (n.topFragments) top.append(renderFragments(n.topFragments));
+  row.append(top);
+  if (n.fragments?.some((f) => f.type === "emote" || f.text.trim())) {
+    const line = el("div", "name-line");
+    line.append(...nameLine(n, "meta").childNodes);
+    line.append(el("span", "sep", ": "), textSpan(row, n.fragments, n.platform));
+    row.append(line);
+  }
+  applyCosmetics(row);
+  return row;
+}
+
+// ---------- the queue ----------
+const queue = [];
+let showing = null;
+let timer = null;
+
+function next() {
+  showing = queue.shift() || null;
+  if (!showing) return;
+  const row = showing;
+  row.classList.add("enter");
+  stage.append(row);
+  timer = setTimeout(() => {
+    row.classList.add("out", "expire"); // the 600ms fade in overlay.css
+    timer = setTimeout(() => { row.remove(); next(); }, 650);
+  }, alerts.time * 1000);
+}
+function enqueue(row) {
+  queue.push(row);
+  if (!showing) next();
+}
+
+// Deleted messages, timeouts, bans and clears take their alerts away, as in chat.
+function drop(test) {
+  for (let i = queue.length - 1; i >= 0; i--) if (test(queue[i])) queue.splice(i, 1);
+  if (showing && test(showing)) {
+    clearTimeout(timer);
+    showing.remove();
+    next();
+  }
+}
+
+const seen = new Set(); // an event can arrive twice (Kick reconnects, Twitch shared chat)
+function firstSighting(id) {
+  if (!id) return true;
+  if (seen.has(id)) return false;
+  seen.add(id);
+  if (seen.size > 2000) seen.delete(seen.values().next().value);
+  return true;
+}
+
+hooks.message = (m) => {
+  // Only what the chat overlay pins: first-time chatters stay in chat.
+  if (!m.highlight || m.highlight === "first") return;
+  if (m.highlight === "bits" && m.bits < alerts.minBits) return;
+  if (config.ignore.has((m.login || m.user || "").toLowerCase())) return;
+  if (!firstSighting(m.id)) return;
+  enqueue(messageRow(m));
+};
+hooks.system = (n) => {
+  if (n.noPin || !firstSighting(n.id)) return;
+  if (n.kind === "kicks" && n.kicks < alerts.minKicks) return;
+  enqueue(systemRow(n));
+};
+hooks.status = () => {}; // connection notices go to the console only
+hooks.removeById = (id) => drop((r) => r.dataset.id === id);
+hooks.removeByUser = (key) => drop((r) => r.dataset.user === key && !r.classList.contains("sys"));
+hooks.clearPlatform = (p) => drop((r) => r.classList.contains(p));
+
+// A user's 7TV paint, badge or personal emotes can land after their alert was built.
+onUserChange((key) => {
+  for (const row of [showing, ...queue]) {
+    if (!row || row.dataset.user !== key) continue;
+    applyCosmetics(row);
+    if (!stv.hasPersonal(key)) continue;
+    for (const span of row.querySelectorAll(".text")) {
+      const raw = rawText.get(span);
+      if (raw && !raw.personal) span.replaceWith(textSpan(row, raw.fragments, raw.platform));
+    }
+  }
+});
+
+stv.loadGlobal();
+loadThirdPartyGlobal();
+
+if (config.demo) {
+  // Badge images for the sample events, but don't hold the preview up for long.
+  await Promise.race([loadTwitchBadges(""), new Promise((r) => setTimeout(r, 3000))]);
+  const { startDemo } = await import("./demo.js");
+  startDemo();
+} else {
+  if (config.twitch) connectTwitch(config.twitch);
+  if (config.kick || config.kickChatroom) connectKick();
+  if (config.youtube) connectYouTube(config.youtube);
+}

@@ -70,6 +70,22 @@ export const wall = {
   system: bool("system", W.system),
 };
 
+// Alerts overlay (/alerts) options. It also reads twitch, kick, size, emotescale and demo from below.
+export const ALERT_DEFAULTS = {
+  size: 20, emotescale: 1,
+  time: 6,          // seconds each alert stays on screen
+  position: "top",  // top or bottom of the browser source
+  minbits: 0,       // cheers below this many bits are skipped (0 = all)
+  minkicks: 0,      // Kick gifts below this many Kicks are skipped (0 = all)
+};
+const A = ALERT_DEFAULTS;
+export const alerts = {
+  time: Math.min(300, Math.max(1, num("time", A.time))),
+  position: pick("position", ["top", "bottom"], A.position),
+  minBits: Math.max(0, int("minbits", A.minbits)),
+  minKicks: Math.max(0, int("minkicks", A.minkicks)),
+};
+
 export const config = {
   twitch: (p.get("twitch") || "").trim().toLowerCase().replace(/^#/, ""),
   kick: (p.get("kick") || "").trim().toLowerCase(),
