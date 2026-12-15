@@ -127,7 +127,10 @@ body {
   margin: 1px .12em; /* a little room beside emotes, on top of the space character */
   max-width: 100%;
 }
-.emote-stack > .emote, .emote-stack > .emoji, .emote-stack > .emoji-text { grid-area: 1 / 1; justify-self: center; align-self: center; }
+/* Fixed baseline half an emote below the stack's centre, so --emote-va centres the
+   stack on the text whatever its height (capped wide emotes are shorter than --emote-h). */
+.emote-stack::before { content: ""; grid-area: 1 / 1; align-self: center; width: 0; height: var(--emote-h); margin-block: calc(var(--emote-h) / -2); }
+.emote-stack > .emote, .emote-stack > .emoji, .emote-stack > .emoji-text, .emote-stack > .cheer-img { grid-area: 1 / 1; justify-self: center; align-self: center; }
 /* an emoji with a zero-width emote on it grows to emote size */
 .emoji-stack > .emoji { height: var(--emote-h); width: var(--emote-h); margin: 0; vertical-align: 0; }
 .emoji-stack > .emoji-text { height: var(--emote-h); font-size: calc(var(--emote-h) * .75); line-height: var(--emote-h); overflow: hidden; contain: layout; }
