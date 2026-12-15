@@ -194,6 +194,7 @@ body.hide-twitch-icon .plat.twitch, body.hide-kick-icon .plat.kick { display: no
 .msg.kind-viewermilestone { --accent: 255, 120, 40; }
 .msg.kind-bitsbadgetier, .msg.hl-bits, .msg.kind-kicks { --accent: 255, 196, 0; }
 .msg.kind-redeem { --accent: 0, 200, 220; }
+.msg.sys.kind-7tv-emote { --accent: 41, 182, 246; }
 .msg.hl-first { --accent: 255, 105, 180; }
 .msg.hl-highlighted { --accent: 117, 94, 188; }
 .msg.hl-redeem { --accent: 0, 200, 220; }

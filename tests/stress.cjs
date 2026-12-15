@@ -278,6 +278,19 @@ const FAKE_WS = () => {
   await pg.clock.runFor(1000);
   await pg.waitForTimeout(200);
   ok('7TV: reconnecting reloads the channel emote set', r && stvChannelLoads === 1, `${stvChannelLoads} reloads`);
+  // A new channel emote is announced once (even if 7TV sends the change twice), and works in chat.
+  r = await E(pg, () => {
+    const s = window.__ws.filter((w) => w.url.includes('7tv') && w.readyState === 1).at(-1);
+    const body = { id: 's1', actor: { display_name: 'Jexetic' }, pushed: [{ key: 'emotes', value: { id: 'n1', name: 'NewOne', data: { host: { url: '/img/twitch.svg#' } } } }] };
+    s.recv(JSON.stringify({ op: 0, d: { type: 'emote_set.update', body } }));
+    s.recv(JSON.stringify({ op: 0, d: { type: 'emote_set.update', body } }));
+    s.recv(JSON.stringify({ op: 0, d: { type: 'emote_set.update', body: { ...body, pushed: [], pulled: [{ key: 'emotes', old_value: { id: 'x', name: 'Gone' } }] } } }));
+    const tw = window.__ws.filter((w) => w.url.includes('twitch') && w.readyState === 1).at(-1);
+    tw.recv('@id=ne;user-id=9;display-name=N :n!n@n PRIVMSG #chan :NewOne\r\n');
+    const cards = [...document.querySelectorAll('.msg.kind-7tv-emote')];
+    return { n: cards.length, text: cards[0]?.textContent, img: !!cards[0]?.querySelector('img.emote'), chat: !!document.querySelector('.msg[data-id="ne"] img.emote') };
+  });
+  ok('7TV: a newly added channel emote is announced once', r.n === 1 && /Jexetic added 7TV emote\s+NewOne/.test(r.text) && r.img && r.chat, JSON.stringify(r));
   await pg.close();
 
   // 9. Kick connection: relay drops, token failures, silent socket.

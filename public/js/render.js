@@ -574,6 +574,7 @@ export function addSystem(n) {
   top.append(platIcon(n.platform));
   top.append(emojiSpan("sys-icon", ICONS[n.kind] || "★"));
   appendText(top, cleanText(n.text));
+  if (n.topFragments) top.append(renderFragments(n.topFragments));
   row.append(top);
 
   if (n.fragments && n.fragments.length && n.fragments.some((f) => f.type === "emote" || f.text.trim())) {
@@ -597,7 +598,7 @@ const ICONS = {
   sub: "★", resub: "★", subgift: "🎁", submysterygift: "🎁", giftpaidupgrade: "★",
   anongiftpaidupgrade: "★", primepaidupgrade: "★", raid: "⚑", host: "⚑",
   viewermilestone: "🔥", announcement: "📣", bitsbadgetier: "◆", kicks: "◆",
-  redeem: "✦", communitypayforward: "🎁", standardpayforward: "🎁",
+  redeem: "✦", "7tv-emote": "➕", communitypayforward: "🎁", standardpayforward: "🎁",
 };
 
 // Deletes, bans and clears vanish at once; only messages hidden by the "hide after" timer fade out.
