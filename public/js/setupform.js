@@ -7,11 +7,12 @@ const LISTS = ["ignore", "censorwords"]; // comma separated, spaces dropped
 
 // defaults: the page's options and their defaults (from config.js), by URL name.
 // url: the address the built URL points at. preview: the page the preview frame shows.
-export function setupForm({ defaults, url, preview }) {
+// fixed: params every URL carries, such as dock=1 on /dock. Copy and Load are optional.
+export function setupForm({ defaults, url, preview, fixed = {} }) {
   const text = [...CHANNEL, ...LISTS];
 
   function read() {
-    const p = new URLSearchParams();
+    const p = new URLSearchParams(fixed);
     for (const k of text) {
       if (!$(k)) continue; // a field missing from a stale cached page must not break the generator
       const raw = $(k).value;
@@ -60,14 +61,14 @@ export function setupForm({ defaults, url, preview }) {
   // The form always starts from the defaults: nothing is remembered between visits.
   function reset() {
     apply(new URLSearchParams());
-    $("load").value = "";
+    if ($("load")) $("load").value = "";
   }
 
   reset();
   // Coming back with the Back button can restore the old page from cache; reset that too.
   addEventListener("pageshow", (e) => { if (e.persisted) { reset(); update(); } });
   document.querySelectorAll("input:not(#load), select").forEach((i) => i.addEventListener("input", update));
-  $("loadbtn").onclick = () => {
+  if ($("loadbtn")) $("loadbtn").onclick = () => {
     const raw = $("load").value.trim();
     if (!raw) return;
     try {
@@ -78,7 +79,7 @@ export function setupForm({ defaults, url, preview }) {
       $("load").value = "That doesn't look like a URL";
     }
   };
-  $("copy").onclick = async () => {
+  if ($("copy")) $("copy").onclick = async () => {
     const v = $("url").value;
     if (!v) return;
     try { await navigator.clipboard.writeText(v); } catch { $("url").select(); document.execCommand("copy"); }

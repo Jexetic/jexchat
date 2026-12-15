@@ -684,6 +684,31 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Every option changed in the generator reaches the overlay', r.length === 0, r.join('; '));
   await op.close(); await pg.close();
 
+  // 17. /dock: Channels and Look only, no Copy, opens a dock=1 URL in a new tab
+  pg = await browser.newPage();
+  pg.on('pageerror', (e) => errors.push('dock setup: ' + e.message));
+  await pg.goto(`${BASE}/dock.html`);
+  await pg.evaluate(() => { window.opened = []; window.open = (u, t) => window.opened.push([u, t]); });
+  r = await pg.evaluate(() => ({
+    h2: [...document.querySelectorAll('h2')].map((h) => h.firstChild.textContent.trim()),
+    copy: !!document.getElementById('copy'), load: !!document.getElementById('load'), hidelinks: !!document.getElementById('hidelinks'),
+  }));
+  ok('Dock page has only Channels and Look settings, no Copy or Load', JSON.stringify(r.h2) === '["Channels","Look","Your chat","Preview"]' && !r.copy && !r.load && !r.hidelinks, JSON.stringify(r));
+  await pg.fill('#twitch', 'SomeChannel'); await pg.fill('#size', '24');
+  await pg.click('#open');
+  let opened = await pg.evaluate(() => window.opened);
+  ok('Dock page opens a dock=1 URL in a new tab, with no fade unless set', opened.length === 1 && opened[0][1] === '_blank' && opened[0][0].endsWith('overlay.html?dock=1&twitch=somechannel&size=24'), JSON.stringify(opened));
+  await pg.fill('#fade', '30'); await pg.click('#open');
+  opened = await pg.evaluate(() => window.opened);
+  ok('Dock page passes a fade the user sets', opened[1] && opened[1][0].endsWith('&fade=30'), JSON.stringify(opened));
+  await pg.waitForTimeout(400);
+  ok('Dock page preview shows dock mode', (await pg.getAttribute('#preview', 'src')).includes('dock=1'));
+  const op2 = await browser.newPage();
+  await op2.goto(opened[1][0].replace(/^https?:\/\/[^/]+/, BASE).replace('?', '?demo=0&'));
+  r = await op2.evaluate(async () => { const { config } = await import('/js/config.js'); return { dock: config.dock, fade: config.fade, size: config.size }; });
+  ok('Overlay reads the dock page URL', r.dock === true && r.fade === 30 && r.size === 24, JSON.stringify(r));
+  await op2.close(); await pg.close();
+
   // Kick channel point redeems: real event name has no App\\Events\\ prefix; only ones with typed text show.
   pg = await open('demo=0');
   r = await E(pg, () => {
