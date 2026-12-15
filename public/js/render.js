@@ -153,7 +153,7 @@ function subPartner([r, g, b]) {
 }
 
 // Sets a row's name colour, and for subs/VIPs/mods a second colour for the moving gradient.
-function setNameColor(row, color, fallbackName, roles = {}) {
+export function setNameColor(row, color, fallbackName, roles = {}) {
   const c = readable(color) || fallbackColor(fallbackName);
   row.style.setProperty("--name-color", c);
   if (!(roles.sub || roles.vip || roles.mod)) return;
@@ -437,14 +437,14 @@ function scheduleFade(row) {
   if (config.fade > 0) row._fade = setTimeout(() => removeRow(row, true), config.fade * 1000);
 }
 
-function platIcon(platform) {
+export function platIcon(platform) {
   const img = el("img", `plat ${platform}`);
   img.src = `/img/${platform}.svg`;
   img.alt = { twitch: "Twitch", kick: "Kick", youtube: "YouTube" }[platform] || platform;
   return img;
 }
 
-function nameLine(m, cls) {
+export function nameLine(m, cls) {
   const line = el("span", cls);
   line.append(platIcon(m.platform));
   const badges = el("span", "badges");
@@ -642,7 +642,7 @@ export function addSystem(n) {
   scheduleFade(row);
 }
 
-const ICONS = {
+export const ICONS = {
   sub: "★", resub: "★", subgift: "🎁", submysterygift: "🎁", giftpaidupgrade: "★",
   anongiftpaidupgrade: "★", primepaidupgrade: "★", raid: "⚑", host: "⚑",
   viewermilestone: "🔥", announcement: "📣", bitsbadgetier: "◆", kicks: "◆",

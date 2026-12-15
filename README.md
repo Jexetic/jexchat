@@ -40,6 +40,19 @@ It reads `twitch`, `kick` (and the manual Kick ids), `youtube`, `ignore` and `de
 | `sway` | 1 | Gentle side-to-side drift |
 | `system` | 1 | Emotes from sub and resub messages |
 
+## Alerts
+
+`/alerts` is a separate overlay for the events the chat overlay pins: subs, resubs, gifts, raids, watch streaks, bits, redeems, highlighted messages, announcements, Kick gifts and YouTube Super Chats. First-time chatters, 7TV emote changes and plain chat are left out. Each alert looks the same as in chat, fills the full width of the Browser Source, and stays on screen for a set time; alerts that arrive while one is showing wait in a queue and play in order. Deleted messages, timeouts, bans and clears take their alerts out of the queue (or off screen), as in chat. Build its URL on `/create/alerts`.
+
+It reads `twitch`, `kick` (and the manual Kick ids), `youtube`, `size`, `emotescale`, `ignore` and `demo` from the options below. Its own options:
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `time` | 6 | Seconds each alert stays on screen (1 to 300), then a 600ms fade |
+| `position` | top | `top` or `bottom` of the Browser Source |
+
+The code is `alerts.html`, `js/alerts.js` (queue and row building, through the `hooks` in render.js, so the chat overlay's code paths are untouched), `css/alerts.css`, `create/alerts.html` and `js/alertsetup.js`.
+
 ## Chat dock
 
 `/dock` builds a chat for reading in a browser tab or an OBS custom dock. It has only the Channels and Look settings, always adds `dock=1`, and opens the chat in a new tab instead of offering a URL to copy. Its fade box starts at 0, so messages stay unless you set a time.
@@ -92,6 +105,7 @@ Everything else is fixed, and old URLs that still set removed options keep worki
 public/
   index.html        homepage = setup page (URL builder + live preview, copy button for Jexetic's overlay URL)
   overlay.html      the overlay OBS loads
+  alerts.html       the alerts overlay (js/alerts.js, css/alerts.css; setup page create/alerts.html)
   js/config.js      reads URL options
   js/render.js      builds rows, paints, zero-width stacking, removals
   js/seventv.js     7TV emotes, cosmetics, EventAPI live updates
@@ -140,7 +154,7 @@ Kick are unaffected. `node tests/youtube-relay.mjs` tests the relay with a fake 
 
 ## Tests
 
-`tests/scenarios.cjs` runs ~100 chat scenarios (deletions, timeouts, bans, clears, system messages, combos, options, animations, overflow, the generator) against the overlay in a headless browser, by feeding fake Twitch and Kick events through the real handlers. Serve `public/` locally, then run `node tests/scenarios.cjs` with Playwright installed.
+`tests/scenarios.cjs` runs ~120 chat scenarios (deletions, timeouts, bans, clears, system messages, combos, options, animations, overflow, the generators, the emote wall, dock and alerts) against the overlay in a headless browser, by feeding fake Twitch and Kick events through the real handlers. Serve `public/` locally, then run `node tests/scenarios.cjs` with Playwright installed.
 
 `tests/stress.cjs` tries to break it: message floods, delete and ban storms, malformed Twitch and Kick data, HTML in names, layout-wrecking messages, gift bombs, out-of-range URL values, dropped, flapping and silently dead sockets (Twitch, Kick, 7TV), and a 40,000-message run that checks memory stays flat, and loads that fail at startup recovering later. Run it the same way.
 

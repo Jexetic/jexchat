@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>JexChat · Alerts</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/css/setup.css?v=2">
+</head>
+<body>
+<main>
+  <header>
+    <h1>JexChat alerts</h1>
+    <p>A separate overlay for the events the chat overlay pins: subs, gifts, raids, bits, redeems, watch streaks and announcements. They show one at a time, the full width of the Browser Source, and queue up when several arrive together. Fill in your channels, copy the URL, and add it to OBS as a Browser Source.</p>
+    <p class="hint">Looking for the chat overlay? <a href="/">Make a chat overlay</a>.</p>
+  </header>
+
+  <section class="card">
+    <h2>Channels</h2>
+    <div class="grid">
+      <label>Twitch channel <small>blank to skip</small>
+        <input type="text" id="twitch" placeholder="yourname" autocomplete="off"></label>
+      <label>Kick channel <small>blank to skip</small>
+        <input type="text" id="kick" placeholder="yourname" autocomplete="off"></label>
+    </div>
+    <details>
+      <summary>Kick won't connect?</summary>
+      <p class="hint">If the overlay shows "couldn't look up", Kick blocked the lookup. Open <code>kick.com/api/v2/channels/YOURNAME</code> in a browser and copy these numbers: <code>chatroom.id</code>, <code>id</code> and <code>user_id</code>.</p>
+      <div class="grid three">
+        <label>Chatroom ID <input autocomplete="off" type="text" id="kickchatroom" placeholder="chatroom.id"></label>
+        <label>Channel ID <input autocomplete="off" type="text" id="kickchannel" placeholder="id"><small>for subs/gifts</small></label>
+        <label>User ID <input autocomplete="off" type="text" id="kickuser" placeholder="user_id"><small>for 7TV</small></label>
+      </div>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>Alerts</h2>
+    <div class="grid three">
+      <label>Font size (px) <input autocomplete="off" type="number" id="size" value="20" min="10" max="60"><small>emotes and badges scale with it</small></label>
+      <label>Emote scale <input autocomplete="off" type="number" id="emotescale" value="1" min="0.5" max="4" step="0.25"><small>1 = normal, 2 = double</small></label>
+      <label>Seconds on screen <input autocomplete="off" type="number" id="time" value="6" min="1" max="300"><small>for each alert</small></label>
+      <label>Position
+        <select autocomplete="off" id="position">
+          <option value="top">Top</option>
+          <option value="bottom">Bottom</option>
+        </select>
+      </label>
+    </div>
+  </section>
+
+  <section class="card url">
+    <h2>Your alerts URL</h2>
+    <div class="urlbox">
+      <input autocomplete="off" type="text" id="url" readonly placeholder="Enter a channel above">
+      <button id="copy">Copy</button>
+      <button id="open" class="secondary">Open</button>
+    </div>
+    <div class="urlbox load">
+      <input autocomplete="off" type="text" id="load" placeholder="Paste an existing alerts URL to edit it">
+      <button id="loadbtn" class="secondary">Load</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Preview <small>sample events</small></h2>
+    <iframe id="preview" title="Alerts preview"></iframe>
+  </section>
+</main>
+<script type="module" src="/js/alertsetup.js"></script>
+</body>
+</html>

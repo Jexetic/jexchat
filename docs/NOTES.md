@@ -41,3 +41,8 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 ## Testing
 - See `CLAUDE.md` for the commands.
 - The cloud container can't reach 7TV, Kick, ivr.fi, Twitch IRC or YouTube's innertube. Tests mock them; live checks happen in a real browser.
+
+## Other overlays (emote wall, alerts)
+- They reuse the Twitch, Kick and YouTube connections through `hooks` in `render.js`. When a hook is set, render.js hands over the raw message and skips its own duplicate-id check, ignore list and early-delete tracking, so the page must do those itself (see `js/alerts.js`).
+- "Pinned" in chat means: system events without `noPin`, and highlighted messages except `highlight: "first"`. `js/alerts.js` uses the same rule; keep them in step if pinning changes.
+- They have no `#chat`/`#pins`, so render.js's chat-only code is guarded by `if (chat)` / `if (pins)`.
