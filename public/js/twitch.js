@@ -168,7 +168,7 @@ function handlePrivmsg(m) {
       if (!first.text) native.shift();
     }
   }
-  addMessage({ ...sender(t, login), fragments: native, action, highlight, note, reply });
+  addMessage({ ...sender(t, login), fragments: native, action, highlight, note, reply, bits: +t.bits || 0 });
 }
 
 const massGifts = new Set(); // community gift ids of multi-gifts already shown

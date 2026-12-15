@@ -942,6 +942,25 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
       r.w === r.vw - 8 && (position === 'top' ? r.top === 4 : r.bottom === r.vh - 4), JSON.stringify(r));
     await pg.close();
   }
+  pg = await browser.newPage({ viewport: { width: 700, height: 400 } });
+  pg.on('pageerror', (e) => errors.push('alerts min: ' + e.message));
+  await pg.goto(`${BASE}/alerts.html?demo=0&time=1&minbits=100&minkicks=50`);
+  await pg.waitForTimeout(300);
+  r = await E(pg, async () => {
+    const tw = await import('/js/twitch.js');
+    const kk = await import('/js/kick.js');
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+    const cheer = (id, bits) => tw.feedTwitchLine(`@badges=;color=#ff0000;display-name=C;emotes=;id=${id};bits=${bits};room-id=1;user-id=7 :c!x@x PRIVMSG #chan :Cheer${bits} hi`);
+    const kicks = (amount) => kk.feedKickEvent('KicksGifted', { sender: { username: 'kk' }, gift: { amount, name: 'Gift' } });
+    const seen = [];
+    const note = () => { const r = document.querySelector('#alerts .msg:not(.out)'); if (r) seen.push(r.dataset.id || r.textContent.match(/\d+ Kicks?/)?.[0]); };
+    cheer('b1', 99); kicks(49); cheer('b2', 100); kicks(50);
+    await wait(100); note(); await wait(1750); note(); await wait(1750); note();
+    return seen;
+  });
+  ok('Alerts: minimum bits and Kicks skip smaller cheers and gifts', JSON.stringify(r) === '["b2","50 Kicks"]', JSON.stringify(r));
+  await pg.close();
+
   pg = await browser.newPage({ viewport: { width: 1000, height: 900 } });
   pg.on('pageerror', (e) => errors.push('alert setup: ' + e.message));
   await pg.goto(`${BASE}/create/alerts.html`);
@@ -949,8 +968,9 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   await pg.fill('#size', '30');
   await pg.fill('#time', '9');
   await pg.selectOption('#position', 'bottom');
+  await pg.fill('#minbits', '500');
   r = await pg.inputValue('#url');
-  ok('Alerts generator builds an /alerts URL with size, time and position', /\/alerts\?twitch=someone&size=30&time=9&position=bottom$/.test(r), r);
+  ok('Alerts generator builds an /alerts URL with size, time, position and minimum bits', /\/alerts\?twitch=someone&size=30&time=9&position=bottom&minbits=500$/.test(r), r);
   await pg.close();
 
   ok('No page errors', errors.length === 0, errors.join(' || '));

@@ -114,12 +114,14 @@ function firstSighting(id) {
 hooks.message = (m) => {
   // Only what the chat overlay pins: first-time chatters stay in chat.
   if (!m.highlight || m.highlight === "first") return;
+  if (m.highlight === "bits" && m.bits < alerts.minBits) return;
   if (config.ignore.has((m.login || m.user || "").toLowerCase())) return;
   if (!firstSighting(m.id)) return;
   enqueue(messageRow(m));
 };
 hooks.system = (n) => {
   if (n.noPin || !firstSighting(n.id)) return;
+  if (n.kind === "kicks" && n.kicks < alerts.minKicks) return;
   enqueue(systemRow(n));
 };
 hooks.status = () => {}; // connection notices go to the console only

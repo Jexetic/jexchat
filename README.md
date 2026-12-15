@@ -50,6 +50,8 @@ It reads `twitch`, `kick` (and the manual Kick ids), `youtube`, `size`, `emotesc
 | --- | --- | --- |
 | `time` | 6 | Seconds each alert stays on screen (1 to 300), then a 600ms fade |
 | `position` | top | `top` or `bottom` of the Browser Source |
+| `minbits` | 0 | Cheers under this many bits get no alert (0 = all) |
+| `minkicks` | 0 | Kick gifts under this many Kicks get no alert (0 = all) |
 
 The code is `alerts.html`, `js/alerts.js` (queue and row building, through the `hooks` in render.js, so the chat overlay's code paths are untouched), `css/alerts.css`, `create/alerts.html` and `js/alertsetup.js`.
 
