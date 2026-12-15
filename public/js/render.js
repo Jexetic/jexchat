@@ -144,13 +144,27 @@ function setNameColor(row, color, fallbackName, roles = {}) {
 // stack so a zero-width emote on top moves with it.
 const MOVING = new Set(["spin", "slide", "arrive", "leave", "jam", "bounce", "shake", "rainbow"]);
 
+// An emote that won't load becomes its name as plain text, outside the emote box, so the
+// line doesn't change height. A zero-width emote that won't load just goes away.
+function emoteFailed(img, name) {
+  const stack = img.parentElement;
+  if (img.classList.contains("zw") || !stack?.classList.contains("emote-stack")) {
+    if (img.classList.contains("zw")) img.remove();
+    else img.replaceWith(document.createTextNode(name));
+    return;
+  }
+  const text = document.createTextNode(name);
+  if (stack.childElementCount > 1) { stack.before(text); img.remove(); }
+  else stack.replaceWith(text);
+}
+
 function emoteImg(f, { onStack = false } = {}) {
   const img = el("img", "emote");
   img.src = f.src;
   if (f.srcset) img.srcset = f.srcset;
   img.alt = f.name;
   img.decoding = "async";
-  img.onerror = () => img.replaceWith(document.createTextNode(f.name));
+  img.onerror = () => emoteFailed(img, f.name);
   for (const fx of f.effects || []) {
     if (onStack && MOVING.has(fx)) continue;
     img.classList.add("fx-" + fx);
@@ -201,7 +215,10 @@ export function renderFragments(fragments) {
       img.onerror = () => c.replaceWith(document.createTextNode(f.name));
       const amount = el("span", "cheer-bits", String(f.bits));
       amount.style.color = f.color;
-      c.append(img, amount);
+      // Sits in an emote box like any emote, so the line is the same height as an emote line.
+      const box = el("span", "emote-stack");
+      box.append(img);
+      c.append(box, amount);
       out.append(c);
       lastStack = null;
       pendingSpace = null;
