@@ -2,7 +2,7 @@
 import { config } from "./config.js";
 import { stv } from "./seventv.js";
 import { tokenize } from "./tokenize.js";
-import { cleanText, cleanName } from "./filter.js";
+import { cleanText, cleanName, LINK } from "./filter.js";
 import { pronounsFor } from "./pronouns.js";
 import { appendText, emojiSpan } from "./emoji.js";
 
@@ -294,12 +294,32 @@ export function renderFragments(fragments) {
         out.append(pendingSpace);
         continue;
       }
-      appendText(out, text);
+      if (config.dock) appendLinked(out, text);
+      else appendText(out, text);
       lastStack = null;
       pendingSpace = null;
     }
   }
   return out;
+}
+
+// Dock mode: links in chat text open in a new tab. Trailing punctuation stays outside the
+// link ("see x.com." links x.com), and bare domains get https://.
+function appendLinked(out, text) {
+  let last = 0;
+  for (const m of text.matchAll(LINK)) {
+    const url = m[0].replace(/[.,!?;:'")\]]+$/, "");
+    if (!url) continue;
+    appendText(out, text.slice(last, m.index));
+    const a = el("a", "link");
+    a.href = /^https?:\/\//i.test(url) ? url : "https://" + url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    appendText(a, url);
+    out.append(a);
+    last = m.index + url.length;
+  }
+  if (last < text.length) appendText(out, text.slice(last));
 }
 
 function badgeEl(b) {

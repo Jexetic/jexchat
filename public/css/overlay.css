@@ -49,6 +49,7 @@ body {
 html:has(body.dock), body.dock { background: #18181b; }
 body.dock #chatbox { overflow-y: auto; }
 body.dock #chat { position: relative; inset: auto; min-height: 100%; }
+body.dock .msg a.link { color: inherit; text-decoration: underline; }
 
 .msg {
   border-left: 3px solid transparent; /* lines text up with the highlight cards' accent edge */

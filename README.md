@@ -86,7 +86,7 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `ignore` | | Comma separated user names to hide |
 | `demo` | 0 | Sample messages instead of live chat |
 | `pin` | 10 | Seconds an event stays pinned above the chat when chat would push it off sooner (`0` = never pin, events scroll away like normal chat). URL-only |
-| `dock` | 0 | For reading chat in a browser or OBS dock: dark background, scrollable, keeps up to 500 messages, nothing pinned, no fade unless `fade` is set. Follows new messages unless you scroll up. URL-only |
+| `dock` | 0 | For reading chat in a browser or OBS dock: dark background, scrollable, keeps up to 500 messages, nothing pinned, no fade unless `fade` is set. Follows new messages unless you scroll up. Links in chat are clickable and open in a new tab (unless `hidelinks` is on). URL-only |
 
 Everything else is fixed, and old URLs that still set removed options keep working (those options are ignored):
 
