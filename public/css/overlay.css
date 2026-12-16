@@ -88,7 +88,7 @@ body.dock #chat { position: relative; inset: auto; min-height: 100%; }
 .badge.tinted { border-radius: 3px; padding: 1px; box-sizing: border-box; }
 .badge { filter: drop-shadow(1px 1px 1px rgba(0,0,0,.9)); height: 1em; vertical-align: -0.13em; margin-right: 4px; }
 .badge.pill {
-  display: inline-block; height: auto; padding: 0 5px; border-radius: 4px; vertical-align: 0.08em;
+  display: inline-block; height: auto; padding: 0 5px; border-radius: 4px; vertical-align: .24em;
   font-size: .62em; font-weight: 600; text-transform: uppercase; letter-spacing: .03em;
   background: rgba(255, 255, 255, .18); line-height: 1.6em; text-shadow: none;
 }
@@ -231,7 +231,7 @@ body.hide-twitch-icon .plat.twitch, body.hide-kick-icon .plat.kick, body.hide-yo
 /* Pronouns (pronouns.alejo.io) */
 .pronouns {
   display: inline-block; margin-right: .35em; padding: 0 .35em;
-  font-size: .72em; font-weight: 600; line-height: 1.5; vertical-align: .1em;
+  font-size: .72em; font-weight: 600; line-height: 1.5; vertical-align: .19em;
   color: #fff; border: 1px solid rgba(255,255,255,.55); border-radius: 4px;
   background: rgba(0,0,0,.45); text-shadow: none;
 }
