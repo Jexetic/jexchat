@@ -2,10 +2,15 @@
   --font-size: 20px;
   --emote-scale: 1;
   --line-h: 1.6;
+  /* Line and emote heights are rounded to whole pixels, so every row is a whole number of pixels
+     tall. A fractional row puts the rows above it on a fraction of a pixel, where images round
+     differently from text and badges hop 1px against their name as chat scrolls. */
+  --line-px: round(calc(var(--font-size) * var(--line-h)), 1px);
   /* At emotescale 1 an emote (plus its 1px margin) fits the line exactly; bigger scales grow the line. */
-  --emote-h: calc((var(--font-size) * var(--line-h) - 2px) * var(--emote-scale));
-  /* centre emotes on the middle of the line (Roboto: ~0.35em above the baseline at line-height 1.6), not on the lowercase x-height */
-  --emote-va: calc(0.35em - var(--emote-h) / 2);
+  --emote-h: round(calc((var(--line-px) - 2px) * var(--emote-scale)), 1px);
+  /* centre emotes on the middle of the line (Roboto: ~0.35em above the baseline at line-height 1.6), not on the lowercase x-height.
+     Whole pixels too: the browser puts the line's text on whole pixels, so an emote a fraction off pokes out of the line. */
+  --emote-va: round(calc(0.35em - var(--emote-h) / 2), 1px);
   --text: #f4f4f6;
   --twitch: #9146ff;
   --kick: #53fc18;
@@ -48,7 +53,7 @@ body.dock #chat { position: relative; inset: auto; min-height: 100%; }
 .msg {
   border-left: 3px solid transparent; /* lines text up with the highlight cards' accent edge */
   padding: 0 4px;
-  line-height: var(--line-h);
+  line-height: var(--line-px);
   overflow-wrap: anywhere;
   text-shadow: var(--text-outline);
   font-weight: 500;
@@ -64,7 +69,7 @@ body.dock #chat { position: relative; inset: auto; min-height: 100%; }
 .msg.action .text { color: var(--name-color); font-style: italic; }
 
 /* highlights */
-.note, .reply { font-size: .72em; opacity: .9; line-height: 1.2; margin: 3px 0 -1px; } /* sits snug above the message it belongs to */
+.note, .reply { font-size: .72em; opacity: .9; line-height: round(1.2em, 1px); margin: 3px 0 -1px; } /* sits snug above the message it belongs to */
 .reply { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .reply-user { font-weight: 600; }
 
@@ -166,7 +171,7 @@ body.hide-twitch-icon .plat.twitch, body.hide-kick-icon .plat.kick, body.hide-yo
 .combo-count, .combo-label { flex: none; white-space: nowrap; }
 .combo-emote { flex: 0 1 auto; min-width: 0; display: flex; }
 .combo-emote .emote-stack { margin: 0; max-width: 100%; }
-.combo-emote .emote { height: calc(var(--emote-h) * 1.25); max-width: min(100%, calc(var(--emote-h) * 3.75)); object-fit: contain; }
+.combo-emote .emote { height: round(calc(var(--emote-h) * 1.25), 1px); max-width: min(100%, calc(var(--emote-h) * 3.75)); object-fit: contain; }
 .combo-emote .emote.capped { height: calc(var(--emote-h) * 3.75 / var(--ar)); }
 .combo-count { font-size: 1.5em; line-height: 1; display: inline-block; }
 .combo-count.bump { animation: bump .3s ease-out; }
