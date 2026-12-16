@@ -631,6 +631,16 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     return { w: Math.round(b.width), h: Math.round(b.height) };
   });
   ok('Very wide emotes shrink to 3:1-emote width, keeping their shape, with no empty space', r.w >= 89 && r.w <= 91 && r.h >= 9 && r.h <= 10, JSON.stringify(r));
+  r = await pg.evaluate(async () => {
+    const row = document.createElement('div'); row.className = 'msg';
+    row.innerHTML = '<span class="pronouns">he/him</span><span class="badge pill moderator">mod</span><span class="name">Name</span>';
+    document.getElementById('chat').append(row);
+    await document.fonts.ready;
+    const rr = row.getBoundingClientRect(); const mid = (rr.top + rr.bottom) / 2;
+    const off = (sel) => { const b = row.querySelector(sel).getBoundingClientRect(); return +((b.top + b.bottom) / 2 - mid).toFixed(2); };
+    return { pronouns: off('.pronouns'), pill: off('.pill') };
+  });
+  ok('Pronoun tags and role pills sit centred on the line', Math.abs(r.pronouns) <= 0.75 && Math.abs(r.pill) <= 0.75, JSON.stringify(r));
   await pg.close();
 
   // 15. Generator round trip
