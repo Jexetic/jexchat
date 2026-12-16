@@ -971,6 +971,28 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   });
   ok('Dock mode: keeps up with fast chat, a small scroll up still holds', r.miss === 0 && r.held, JSON.stringify(r));
   await pg.close();
+  // Dock mode: links in chat are clickable and open in a new tab; the overlay keeps plain text.
+  for (const q of ['demo=0&dock=1', 'demo=0']) {
+    pg = await open(q);
+    r = await E(pg, async () => {
+      T.msg(1, 'Linker', 'see https://example.com/a?b=1, twitch.tv/jex. and www.test.org Kappa');
+      await T.wait(200);
+      const row = T.rows().at(-1);
+      return { links: [...row.querySelectorAll('a.link')].map((a) => [a.textContent, a.href, a.target, a.rel]), text: row.querySelector('.text')?.textContent ?? row.textContent };
+    });
+    if (q.includes('dock')) ok('Dock mode: links are clickable, open in a new tab, keep punctuation outside',
+      JSON.stringify(r.links) === JSON.stringify([
+        ['https://example.com/a?b=1', 'https://example.com/a?b=1', '_blank', 'noopener noreferrer'],
+        ['twitch.tv/jex', 'https://twitch.tv/jex', '_blank', 'noopener noreferrer'],
+        ['www.test.org', 'https://www.test.org/', '_blank', 'noopener noreferrer'],
+      ]) && r.text.includes('twitch.tv/jex. and'), JSON.stringify(r));
+    else ok('Overlay without dock keeps links as plain text', r.links.length === 0 && r.text.includes('https://example.com/a?b=1'), JSON.stringify(r));
+    await pg.close();
+  }
+  pg = await open('demo=0&dock=1&hidelinks=1');
+  r = await E(pg, async () => { T.msg(1, 'Linker', 'go to https://example.com now'); await T.wait(200); const row = T.rows().at(-1); return { a: row.querySelectorAll('a').length, t: row.textContent }; });
+  ok('Dock mode with hidelinks still shows [link], not a link', r.a === 0 && r.t.includes('[link]'), JSON.stringify(r));
+  await pg.close();
   pg = await open('demo=0');
   r = await E(pg, () => ({ bg: getComputedStyle(document.body).backgroundColor, ov: getComputedStyle(document.getElementById('chatbox')).overflowY }));
   ok('Overlay without dock stays transparent and clipped', r.bg === 'rgba(0, 0, 0, 0)' && r.ov === 'clip', JSON.stringify(r));

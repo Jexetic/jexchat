@@ -42,6 +42,7 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 - All URL options are read once in `public/js/config.js` into `config`. Options on the setup page also need a default in `DEFAULTS` (the setup page reads it); URL-only options (`dock`, `pin`, `youtube`, `youtubeicon`) skip `DEFAULTS` and the setup form.
 - Document every option in the README options table, and mark URL-only ones.
 - Event pinning lives in `public/js/render.js`: `insertRow` stamps `data-pin-until` on events (`PIN_TIME` = `config.pin`, 0 = never), `checkPins` moves them into `#pins` when they reach the top (at most `PIN_MAX` = 3). Dock mode never pins.
+- Dock links: `appendLinked` in `public/js/render.js` wraps `LINK` matches (from `filter.js`) in `<a target=_blank>` only when `config.dock`; `hidelinks` runs first, so `[link]` wins.
 - The outline width lives in `public/css/overlay.css` `:root`: `--o` = font-size/20 (1px at size 20) for text, gradient names and platform logos. Badges and emotes have no outline or shadow (Tyler, Dec 16; he tried 2px text and outlined badges/emotes and went back). GIF shadows are fixed px.
 - Shimmer names (`.subgrad .name`) keep plain text with the normal text-shadow outline; the shimmer is a `::after` copy of `data-name` laid over it (`line-height: normal` so it lines up exactly). Names that wrap onto two lines get `.wrapped` in `syncShimmer` and stay plain (an absolute copy can't follow a wrap).
 

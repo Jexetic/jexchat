@@ -2,7 +2,7 @@
 import { config } from "./config.js";
 
 // URLs with a scheme or www., and bare domains with a common TLD (twitch.tv/x, discord.gg/abc).
-const LINK = /\b(?:https?:\/\/|www\.)[^\s]+|\b(?:[a-z0-9-]+\.)+(?:com|net|org|tv|gg|io|co|me|ly|be|app|dev|xyz|link|live|info|us|uk|ca|de|fr|ru|tk|to|cc|gl|ai|shop|store|site|online|fun|club|biz)\b(?:\/[^\s]*)?/gi;
+export const LINK = /\b(?:https?:\/\/|www\.)[^\s]+|\b(?:[a-z0-9-]+\.)+(?:com|net|org|tv|gg|io|co|me|ly|be|app|dev|xyz|link|live|info|us|uk|ca|de|fr|ru|tk|to|cc|gl|ai|shop|store|site|online|fun|club|biz)\b(?:\/[^\s]*)?/gi;
 
 // Word stems; each also matches longer forms (fucking, shitty, …). Matched at the start of a word,
 // so "class", "scunthorpe" or "cockpit" style false positives are kept to the listed exceptions.
