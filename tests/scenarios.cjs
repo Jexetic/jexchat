@@ -61,8 +61,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
       return { shadow: getComputedStyle(row.querySelector('.text') || row).textShadow, plat: f('.plat'), badge: f('.badge'), emote: f('.emote-stack') };
     });
     ok(`Text outline is ${text} at size ${size}, logo outline ${logo}`, r.shadow.includes(`${text} 0px 0px`) && r.shadow.includes(`0px -${text} 0px`) && r.plat.includes(`${logo} ${logo} 0px`), JSON.stringify(r));
-    const ring = `drop-shadow(rgb(0, 0, 0) ${text} 0px 0px) drop-shadow(rgb(0, 0, 0) -${text} 0px 0px)`;
-    ok(`Badges and emotes get the text outline (${text}) at size ${size}`, r.badge.includes(ring) && r.emote.includes(ring), JSON.stringify(r));
+    ok(`Badges and emotes have no outline or shadow at size ${size}`, r.badge === 'none' && r.emote === 'none', JSON.stringify(r));
     await p.close();
   }
 

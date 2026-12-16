@@ -88,8 +88,8 @@ body.dock #chat { position: relative; inset: auto; min-height: 100%; }
 .badges:empty { display: none; }
 /* FFZ tinted badges: the 1px padding sits inside the 1em box, so they match Twitch/7TV badge size */
 .badge.tinted { border-radius: 3px; padding: 1px; box-sizing: border-box; }
-/* badges and emotes get the same black outline as the text */
-.badge { filter: var(--outline-filter); height: 1em; vertical-align: -0.13em; margin-right: 4px; }
+/* badges and emotes have no outline or shadow; only text does */
+.badge { height: 1em; vertical-align: -0.13em; margin-right: 4px; }
 .badge.pill {
   display: inline-block; height: auto; padding: 0 5px; border-radius: 4px; vertical-align: .24em;
   font-size: .62em; font-weight: 600; text-transform: uppercase; letter-spacing: .03em;
@@ -133,7 +133,6 @@ body.dock #chat { position: relative; inset: auto; min-height: 100%; }
   display: inline-grid; vertical-align: var(--emote-va);
   margin: 1px .12em; /* a little room beside emotes, on top of the space character */
   max-width: 100%;
-  filter: var(--outline-filter); /* one outline around the emote and any zero-width emotes on it */
 }
 /* Fixed baseline half an emote below the stack's centre, so --emote-va centres the
    stack on the text whatever its height (capped wide emotes are shorter than --emote-h). */
@@ -180,8 +179,7 @@ body.hide-twitch-icon .plat.twitch, body.hide-kick-icon .plat.kick, body.hide-yo
 .emote.fx-wide { object-fit: fill; max-width: none; }
 .emote.fx-cursed { filter: grayscale(1) brightness(.7) contrast(2.5); }
 .emote.fx-hyper { filter: sepia(1) saturate(6) hue-rotate(-50deg) brightness(.9); }
-/* on the stack's children, so the rainbow filter doesn't replace the stack's outline filter */
-.emote-stack.fx-rainbow > *, .emote.fx-rainbow { animation: fx-rainbow 2s linear infinite; }
+.emote-stack.fx-rainbow, .emote.fx-rainbow { animation: fx-rainbow 2s linear infinite; }
 .emote-stack.fx-shake { animation: fx-shake .25s steps(2) infinite; }
 .emote-stack.fx-spin { animation: fx-spin 1.5s linear infinite; }
 .emote-stack.fx-slide { animation: fx-slide 2s ease-in-out infinite alternate; }
