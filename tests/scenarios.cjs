@@ -1037,8 +1037,11 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   await pg.fill('#minbits', '500');
   r = await pg.inputValue('#url');
   ok('Alerts generator builds an /alerts URL with size, time, position and minimum bits', /\/alerts\?twitch=someone&size=30&time=9&position=bottom&minbits=500$/.test(r), r);
-  r = await pg.evaluate(() => document.getElementById('preview').getBoundingClientRect().width);
-  ok('Alerts generator preview is at most 500px wide', r > 0 && r <= 500, String(r));
+  r = await pg.evaluate(() => {
+    const f = document.getElementById('preview').getBoundingClientRect(), c = document.getElementById('preview').parentElement.getBoundingClientRect();
+    return { w: f.width, left: f.left - c.left, right: c.right - f.right };
+  });
+  ok('Alerts generator preview is at most 500px wide and centered', r.w > 0 && r.w <= 500 && Math.abs(r.left - r.right) <= 1, JSON.stringify(r));
   await pg.close();
 
   ok('No page errors', errors.length === 0, errors.join(' || '));
