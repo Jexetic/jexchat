@@ -51,6 +51,18 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Twitch message renders instantly', r.texts[0]?.includes('alice: hello world') && r.dt < 50, `${r.dt.toFixed(1)}ms`);
   ok('Kick message renders with native emote', r.texts[1]?.includes('bob:') && r.kickEmote);
 
+  // 1b. Text outline: 2px at size 20, scaling with size; platform logos keep 1px at size 20
+  for (const [size, text, logo] of [[20, '2px', '1px'], [30, '3px', '1.5px']]) {
+    const p = await open(`size=${size}&twitchicon=1`);
+    r = await E(p, () => {
+      T.msg(1, 'Out', 'hello');
+      const row = T.rows()[0];
+      return { shadow: getComputedStyle(row.querySelector('.text') || row).textShadow, plat: getComputedStyle(row.querySelector('.plat')).filter };
+    });
+    ok(`Text outline is ${text} at size ${size}, logo outline ${logo}`, r.shadow.includes(`${text} 0px 0px`) && r.shadow.includes(`0px -${text} 0px`) && r.plat.includes(`${logo} ${logo} 0px`), JSON.stringify(r));
+    await p.close();
+  }
+
   // 2. Twitch emotes with emoji before them (code point offsets)
   r = await E(pg, () => { T.msg(3, 'carl', '😀😀 Kappa hi', { emotes: '25:3-7' }); const row = T.rows().pop(); return { img: row.querySelector('img.emote')?.alt, text: [...row.querySelectorAll('.line *, .line')].map((n) => n.matches('img.emoji') ? n.alt : '').join('') + row.textContent }; });
   ok('Emote after emoji placed correctly', r.img === 'Kappa' && r.text.includes('😀😀') && r.text.includes('hi'), r.text);
