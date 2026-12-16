@@ -43,6 +43,11 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 - Document every option in the README options table, and mark URL-only ones.
 - Event pinning lives in `public/js/render.js`: `insertRow` stamps `data-pin-until` on events (`PIN_TIME` = `config.pin`, 0 = never), `checkPins` moves them into `#pins` when they reach the top (at most `PIN_MAX` = 3). Dock mode never pins.
 
+## Vertical alignment (checked Dec 16)
+- Inline things in a chat line (emotes, badges, emoji, platform icons, pills, pronouns) are all placed with `vertical-align`; there are no margin or `top` nudges for alignment.
+- They use numeric offsets, not `vertical-align: middle`, on purpose: `middle` centres on half the x-height, which in Roboto at line-height 1.6 is about 0.09em (1.7px at size 20) below the line's middle. With `middle` at emotescale 1, emotes sit 1.7px low and every emote line grows from 32px to 33.7px. At larger emote scales the two give the same result.
+- `.emote-stack::before` gives the stack a fixed baseline so `--emote-va` also centres capped wide emotes, which are shorter than `--emote-h`. `middle` wouldn't need it, but has the problem above.
+
 ## Testing
 - See `CLAUDE.md` for the commands.
 - The cloud container can't reach 7TV, Kick, ivr.fi, Twitch IRC or YouTube's innertube. Tests mock them; live checks happen in a real browser.
