@@ -18,7 +18,6 @@
     <h1>JexChat</h1>
     <p>One chat overlay for Twitch and Kick, with 7TV emotes, zero-width emotes, paints and badges. Fill in your channels, copy the URL, and add it to OBS as a Browser Source.</p>
     <p class="hint">Want emotes floating across the screen instead? <a href="/create/emotewall">Make an emote wall</a>. Want subs, raids and bits shown one at a time? <a href="/create/alerts">Make an alerts overlay</a>. Reading chat in a browser or OBS dock? <a href="/dock">Open a chat dock</a>.</p>
-    <p class="hint mine"><a id="copymine" href="https://chat.jexetic.com/overlay.html?twitch=jexetic&amp;kick=jexetic&amp;emotescale=1.25&amp;kickicon=1">Copy Jexetic's overlay URL</a> <span id="copied" hidden>Copied!</span></p>
   </header>
 
   <section class="card">
@@ -87,20 +86,5 @@
   </section>
 </main>
 <script type="module" src="/js/setup.js"></script>
-<script>
-  // Clicking copies Jexetic's overlay URL instead of opening it.
-  document.getElementById("copymine").addEventListener("click", async (e) => {
-    e.preventDefault();
-    const url = e.currentTarget.href;
-    try { await navigator.clipboard.writeText(url); }
-    catch {
-      const t = document.createElement("textarea");
-      t.value = url; document.body.append(t); t.select(); document.execCommand("copy"); t.remove();
-    }
-    const c = document.getElementById("copied");
-    c.hidden = false;
-    clearTimeout(c._t); c._t = setTimeout(() => (c.hidden = true), 1500);
-  });
-</script>
 </body>
 </html>
