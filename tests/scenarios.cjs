@@ -930,7 +930,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     const bg = getComputedStyle(document.body).backgroundColor;
     const atBottom = () => box.scrollHeight - box.scrollTop - box.clientHeight < 2;
     const a = { scrollable: box.scrollHeight > box.clientHeight + 100, bottom: atBottom() };
-    box.scrollTop = 0; box.dispatchEvent(new Event('scroll'));
+    box.dispatchEvent(new WheelEvent('wheel', { deltaY: -100 })); box.scrollTop = 0; box.dispatchEvent(new Event('scroll'));
     await T.wait(100);
     T.msg(1, 'Viewer', 'while scrolled up');
     await T.wait(200);
@@ -959,7 +959,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
       if (i % 50 === 49) { await frame(); await frame(); if (box.scrollHeight - box.scrollTop - box.clientHeight > 2) miss++; }
     }
     // Scrolling up a little (one wheel step) stops following; new rows then leave the view alone.
-    box.scrollTop -= 100; box.dispatchEvent(new Event('scroll'));
+    box.dispatchEvent(new WheelEvent('wheel', { deltaY: -100 })); box.scrollTop -= 100; box.dispatchEvent(new Event('scroll'));
     await frame();
     // Old rows trimmed off the top shift scrollTop, so check the row on screen stays put.
     const b = box.getBoundingClientRect();
@@ -970,6 +970,34 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     return { miss, held: Math.abs(row.getBoundingClientRect().top - y) < 1 && row.isConnected };
   });
   ok('Dock mode: keeps up with fast chat, a small scroll up still holds', r.miss === 0 && r.held, JSON.stringify(r));
+  await pg.close();
+  // Emote combo then quick messages: the combo count's pop sticks out past the bottom and
+  // shrinks back, which pulls scrollTop up; with new rows already in, that looked like a scroll up.
+  pg = await open('demo=0&dock=1');
+  r = await E(pg, async () => {
+    const box = document.getElementById('chatbox');
+    const frame = () => new Promise((res) => requestAnimationFrame(res));
+    for (let i = 0; i < 60; i++) T.msg(1, 'Viewer', 'line ' + i);
+    await frame(); await frame();
+    let miss = 0, u = 100;
+    for (let i = 0; i < 15; i++) {
+      for (let k = 0; k < 4; k++) { T.msg(++u, 'C' + u, 'Kappa', { emotes: '25:0-4' }); await T.wait(Math.random() * 10); }
+      for (let k = 0; k < 4; k++) { T.msg(++u, 'Q' + u, 'quick ' + k); await T.wait(Math.random() * 5); }
+      await frame(); await frame(); await frame();
+      if (box.scrollHeight - box.scrollTop - box.clientHeight > 2) miss++;
+    }
+    return { miss, combos: document.querySelectorAll('#chat .combo').length };
+  });
+  ok('Dock mode: keeps following after an emote combo and quick messages', r.miss === 0 && r.combos > 0, JSON.stringify(r));
+  // A real wheel scroll up still stops following, and scrolling back down resumes it.
+  await pg.mouse.move(200, 300);
+  await pg.mouse.wheel(0, -300);
+  await pg.waitForTimeout(300);
+  r = { held: await E(pg, async () => { const box = document.getElementById('chatbox'); const top = box.scrollTop; T.msg(1, 'Viewer', 'while up'); await T.wait(200); return box.scrollTop === top && box.scrollHeight - top - box.clientHeight > 100; }) };
+  await pg.mouse.wheel(0, 5000);
+  await pg.waitForTimeout(300);
+  r.back = await E(pg, async () => { const box = document.getElementById('chatbox'); T.msg(1, 'Viewer', 'back down'); await T.wait(200); return box.scrollHeight - box.scrollTop - box.clientHeight < 2; });
+  ok('Dock mode: wheel up holds, wheel back down follows again', r.held && r.back, JSON.stringify(r));
   await pg.close();
   pg = await open('demo=0');
   r = await E(pg, () => ({ bg: getComputedStyle(document.body).backgroundColor, ov: getComputedStyle(document.getElementById('chatbox')).overflowY }));

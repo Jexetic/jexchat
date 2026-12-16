@@ -12,16 +12,25 @@ const pins = document.getElementById("pins");
 // Dock mode: chat follows new messages while scrolled to the bottom, and stays put
 // while you scroll back up.
 if (config.dock && chat) {
-  // Only a scroll UP from where we last put it stops following: new rows growing the
-  // chat between our scroll and its scroll event must not count as scrolling away.
+  // Only the user scrolling up (wheel, keys, dragging the scrollbar, touch) stops following.
+  // The page moves scrollTop up on its own too: a combo's count pops past the bottom
+  // edge and shrinks back, rows shrink, old rows are trimmed. Read from scroll
+  // positions alone, that looked like a scroll up once new rows landed before the
+  // scroll event, and the dock stopped following.
   const box = chat.parentElement;
-  let follow = true, lastTop = 0;
+  let follow = true, lastTop = 0, held = false;
   const toBottom = () => { box.scrollTop = box.scrollHeight; lastTop = box.scrollTop; };
+  const stop = () => { if (box.scrollTop > 0) follow = false; };
+  box.addEventListener("wheel", (e) => { if (e.deltaY < 0) stop(); }, { passive: true });
+  addEventListener("keydown", (e) => { if (["ArrowUp", "PageUp", "Home"].includes(e.key) || (e.key === " " && e.shiftKey)) stop(); });
+  for (const t of ["pointerdown", "touchstart"]) box.addEventListener(t, () => { held = true; }, { passive: true });
+  for (const t of ["pointerup", "touchend", "touchcancel"]) addEventListener(t, () => { held = false; }, { passive: true });
   box.addEventListener("scroll", () => {
     const gap = box.scrollHeight - box.scrollTop - box.clientHeight;
-    if (box.scrollTop < lastTop - 1 && gap > 1) follow = false; // the bottom row shrinking clamps scrollTop too
-    else if (gap < 40) follow = true;
-    if (follow) lastTop = box.scrollTop;
+    const up = box.scrollTop < lastTop - 1;
+    lastTop = box.scrollTop;
+    if (up && held) follow = false;
+    else if (!up && gap < 40) follow = true;
     // Scroll anchoring only while scrolled up: while following it would move the view
     // up when old rows are trimmed from the top.
     box.style.overflowAnchor = follow ? "none" : "";
