@@ -49,7 +49,7 @@ It reads `twitch`, `kick` (and the manual Kick ids), `youtube`, `size`, `emotesc
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `time` | 6 | Seconds each alert stays on screen (1 to 300), then a 600ms fade |
-| `position` | top | `top` or `bottom` of the Browser Source |
+| `position` | top | `top`, `middle` (centered) or `bottom` of the Browser Source |
 | `minbits` | 0 | Cheers under this many bits get no alert (0 = all) |
 | `minkicks` | 0 | Kick gifts under this many Kicks get no alert (0 = all) |
 
