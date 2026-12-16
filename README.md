@@ -90,7 +90,7 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 
 Everything else is fixed, and old URLs that still set removed options keep working (those options are ignored):
 
-- Text has a black outline, 2px at the default size 20 (scales with size).
+- Text, badges and emotes have a black outline, 2px at the default size 20 (scales with size).
 - Up to 40 messages are kept. New messages fade in over 250ms. Deleted, banned and cleared messages vanish at once; messages hidden by `fade` fade out over 600ms.
 - Subs, gifts, bits, raids, watch streaks, highlighted messages and channel point redeems with text are always shown, and stay on screen for at least 10 seconds (set with `pin`): if chat would push one off the top sooner, it's pinned above the chat until the time is up (at most 3 at once).
 - Always on: reply context, Twemoji, 7TV (emotes, zero-width, personal emotes, paints, badges), BTTV and FFZ (emotes, modifiers, badges), Twitch shared chat (chat only), Twitch chat GIFs, emote combos with the counter pop, and name shimmers for subs, VIPs and mods (7TV paints take priority).

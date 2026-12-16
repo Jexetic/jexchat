@@ -55,11 +55,14 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   for (const [size, text, logo] of [[20, '2px', '1px'], [30, '3px', '1.5px']]) {
     const p = await open(`size=${size}&twitchicon=1`);
     r = await E(p, () => {
-      T.msg(1, 'Out', 'hello');
+      T.msg(1, 'Out', 'hello Kappa', { emotes: '25:6-10', tags: ';badges=moderator/1' });
       const row = T.rows()[0];
-      return { shadow: getComputedStyle(row.querySelector('.text') || row).textShadow, plat: getComputedStyle(row.querySelector('.plat')).filter };
+      const f = (sel) => getComputedStyle(row.querySelector(sel)).filter;
+      return { shadow: getComputedStyle(row.querySelector('.text') || row).textShadow, plat: f('.plat'), badge: f('.badge'), emote: f('.emote-stack') };
     });
     ok(`Text outline is ${text} at size ${size}, logo outline ${logo}`, r.shadow.includes(`${text} 0px 0px`) && r.shadow.includes(`0px -${text} 0px`) && r.plat.includes(`${logo} ${logo} 0px`), JSON.stringify(r));
+    const ring = `drop-shadow(rgb(0, 0, 0) ${text} 0px 0px) drop-shadow(rgb(0, 0, 0) -${text} 0px 0px)`;
+    ok(`Badges and emotes get the text outline (${text}) at size ${size}`, r.badge.includes(ring) && r.emote.includes(ring), JSON.stringify(r));
     await p.close();
   }
 

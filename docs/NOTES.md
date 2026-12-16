@@ -42,7 +42,7 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 - All URL options are read once in `public/js/config.js` into `config`. Options on the setup page also need a default in `DEFAULTS` (the setup page reads it); URL-only options (`dock`, `pin`, `youtube`, `youtubeicon`) skip `DEFAULTS` and the setup form.
 - Document every option in the README options table, and mark URL-only ones.
 - Event pinning lives in `public/js/render.js`: `insertRow` stamps `data-pin-until` on events (`PIN_TIME` = `config.pin`, 0 = never), `checkPins` moves them into `#pins` when they reach the top (at most `PIN_MAX` = 3). Dock mode never pins.
-- Outline widths live in `public/css/overlay.css` `:root`: `--o` (text and gradient names, font-size/10 = 2px at size 20) and `--logo-o` (platform logos, font-size/20 = 1px). Badge and GIF shadows are fixed px.
+- Outline widths live in `public/css/overlay.css` `:root`: `--o` (text, gradient names, badges and emote stacks via `--outline-filter`; font-size/10 = 2px at size 20) and `--logo-o` (platform logos, font-size/20 = 1px). The outline is on `.emote-stack`, so FFZ `fx-rainbow` filters go on its children instead; the emote wall turns it off. GIF shadows are fixed px.
 
 ## Vertical alignment (checked Dec 16)
 - Inline things in a chat line (emotes, badges, emoji, platform icons, pills, pronouns) are all placed with `vertical-align`; there are no margin or `top` nudges for alignment.
