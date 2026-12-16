@@ -377,9 +377,14 @@ function insertRow(row) {
 // Name shimmers all run on one clock: each shimmer's animation is pinned to the
 // page's start time, so every name's bands and glint move together. (A CSS
 // animation otherwise starts when its row appears, and moving a row restarts it.)
+// A name that wraps onto two lines can't carry the shimmer copy (it is one unwrapped
+// line), so it stays a plain outlined name.
 function syncShimmer(row) {
   if (!row.classList.contains("subgrad")) return;
-  for (const n of row.querySelectorAll(".name")) for (const a of n.getAnimations()) a.startTime = 0;
+  for (const n of row.querySelectorAll(".name")) {
+    if (n.getClientRects().length > 1) n.classList.add("wrapped");
+    for (const a of n.getAnimations({ subtree: true })) a.startTime = 0;
+  }
 }
 
 const pinned = (row) => Number(row.dataset.pinUntil || 0) > Date.now();
@@ -460,6 +465,7 @@ export function nameLine(m, cls) {
     });
   }
   const name = el("span", "name", cleanName(m.user));
+  name.dataset.name = name.textContent; // the name shimmer draws this copy over the name (overlay.css)
   line.append(name);
   return line;
 }

@@ -43,6 +43,7 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 - Document every option in the README options table, and mark URL-only ones.
 - Event pinning lives in `public/js/render.js`: `insertRow` stamps `data-pin-until` on events (`PIN_TIME` = `config.pin`, 0 = never), `checkPins` moves them into `#pins` when they reach the top (at most `PIN_MAX` = 3). Dock mode never pins.
 - The outline width lives in `public/css/overlay.css` `:root`: `--o` = font-size/20 (1px at size 20) for text, gradient names and platform logos. Badges and emotes have no outline or shadow (Tyler, Dec 16; he tried 2px text and outlined badges/emotes and went back). GIF shadows are fixed px.
+- Shimmer names (`.subgrad .name`) keep plain text with the normal text-shadow outline; the shimmer is a `::after` copy of `data-name` laid over it (`line-height: normal` so it lines up exactly). Names that wrap onto two lines get `.wrapped` in `syncShimmer` and stay plain (an absolute copy can't follow a wrap).
 
 ## Vertical alignment (checked Dec 16)
 - Inline things in a chat line (emotes, badges, emoji, platform icons, pills, pronouns) are all placed with `vertical-align`; there are no margin or `top` nudges for alignment.

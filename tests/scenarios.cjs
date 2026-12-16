@@ -796,17 +796,17 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     T.feed('@badges=subscriber/6;color=#1E90FF;display-name=subby;emotes=;id=sg1;room-id=1;user-id=2 :subby!x@x PRIVMSG #chan :hello');
     T.kmsg(3, 'ksub', 'yo', { badges: [{ type: 'subscriber', text: 'Sub', count: 2 }] });
     const rows = T.rows();
-    const info = (row) => { const n = row.querySelector('.name'); const cs = getComputedStyle(n); return { cls: row.classList.contains('subgrad'), anim: cs.animationName, c2: row.style.getPropertyValue('--name-color2'), filter: cs.filter }; };
+    const info = (row) => { const n = row.querySelector('.name'); const cs = getComputedStyle(n), sh = getComputedStyle(n, '::after'); return { cls: row.classList.contains('subgrad'), anim: sh.animationName, c2: row.style.getPropertyValue('--name-color2'), filter: cs.filter, outline: cs.textShadow === getComputedStyle(row.querySelector('.text')).textShadow, copy: sh.content === `"${n.textContent}"` }; };
     return rows.map(info);
   });
   ok('Sub gradient: subs shimmer, non-subs do not',
-    !r[0].cls && r[0].anim === 'none' && r[1].cls && r[1].anim === 'subgrad' && r[1].c2 && r[1].filter.includes('drop-shadow') && r[2].cls && r[2].anim === 'subgrad', JSON.stringify(r));
+    !r[0].cls && r[0].anim === 'none' && r[1].cls && r[1].anim === 'subgrad' && r[1].c2 && r[1].filter === 'none' && r[1].outline && r[1].copy && r[2].cls && r[2].anim === 'subgrad', JSON.stringify(r));
   await pg.close();
   pg = await open('demo=0');
   r = await E(pg, async () => {
     const L = (id) => T.feed(`@badges=subscriber/6;color=#1E90FF;display-name=s${id};emotes=;id=sy${id};room-id=1;user-id=${id} :s${id}!x@x PRIVMSG #chan :hi`);
     L(1); await T.wait(700); L(2); await T.wait(1300); L(3);
-    return T.rows().map((row) => row.querySelector('.name').getAnimations()[0]?.currentTime).map((t) => Math.round(t % 4000));
+    return T.rows().map((row) => row.querySelector('.name').getAnimations({ subtree: true })[0]?.currentTime).map((t) => Math.round(t % 4000));
   });
   ok('Name shimmers run in sync', r.length === 3 && Math.max(...r) - Math.min(...r) <= 20, JSON.stringify(r));
   await pg.close();
@@ -819,6 +819,24 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     return T.rows().map((r) => r.classList.contains('subgrad'));
   });
   ok('Subs, VIPs and mods shimmer on both platforms (old toggles ignored)', JSON.stringify(r) === '[true,true,true,true,true]', JSON.stringify(r));
+  // The shimmer copy must sit exactly over the outlined name: paint the name underneath magenta
+  // and check none of it shows around the copy.
+  await E(pg, () => {
+    const n = T.rows()[0].querySelector('.name');
+    n.style.color = '#ff00ff';
+    document.getAnimations().forEach((a) => { a.pause(); a.currentTime = 1000; });
+  });
+  const shot = (await pg.locator('#chat > .msg.subgrad .name').first().screenshot()).toString('base64');
+  r = await E(pg, async (b64) => {
+    const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height).data;
+    let magenta = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 80 && d[i + 2] > 200) magenta++;
+    return magenta;
+  }, shot);
+  ok('Shimmer copy lines up exactly over the outlined name', r === 0, `${r} magenta pixels`);
   await pg.close();
 
   // Twemoji: emoji become images with Twemoji's file names; text-style symbols stay text.

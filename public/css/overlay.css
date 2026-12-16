@@ -9,13 +9,11 @@
   --text: #f4f4f6;
   --twitch: #9146ff;
   --kick: #53fc18;
-  /* Black outline, 1px at font size 20 and scaling with it: text-shadows in a ring around the glyphs.
-     Gradient names are clipped backgrounds, which text-shadow would cover, so they get the outline as filters. */
+  /* Black outline, 1px at font size 20 and scaling with it: text-shadows in a ring around the glyphs. */
   --o: calc(var(--font-size) / 20);
   --o71: calc(var(--o) * .71);
   --text-outline: var(--o) 0 0 #000, var(--o71) var(--o71) 0 #000, 0 var(--o) 0 #000, calc(-1 * var(--o71)) var(--o71) 0 #000,
     calc(-1 * var(--o)) 0 0 #000, calc(-1 * var(--o71)) calc(-1 * var(--o71)) 0 #000, 0 calc(-1 * var(--o)) 0 #000, var(--o71) calc(-1 * var(--o71)) 0 #000;
-  --outline-filter: drop-shadow(var(--o) 0 0 #000) drop-shadow(calc(-1 * var(--o)) 0 0 #000) drop-shadow(0 var(--o) 0 #000) drop-shadow(0 calc(-1 * var(--o)) 0 #000);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
@@ -109,8 +107,16 @@ body.dock #chat { position: relative; inset: auto; min-height: 100%; }
 }
 /* subs, VIPs and mods: a tight band pattern of the name's own colour and a partner colour that drifts
    along, plus a bright glint sweeping across. The bands are short (3em) so the gradient reads even
-   when still. 7TV paints win. */
-.subgrad .name:not(.painted) {
+   when still. 7TV paints win.
+   The name itself stays plain text with the normal outline; the shimmer is a copy of the name
+   (data-name) laid exactly over it. So the outline matches other text and is drawn once, not
+   re-filtered on every animation frame. */
+.subgrad .name:not(.painted) { position: relative; }
+.subgrad .name:not(.painted):not(.wrapped)::after {
+  content: attr(data-name);
+  position: absolute; left: 0; top: 0;
+  white-space: nowrap; pointer-events: none;
+  line-height: normal; /* same box as the inline name's own text, so the copy lines up */
   color: transparent;
   -webkit-background-clip: text;
   background-clip: text;
@@ -120,7 +126,6 @@ body.dock #chat { position: relative; inset: auto; min-height: 100%; }
   background-size: 300% 100%, 3em 100%;
   background-repeat: repeat-x;
   text-shadow: none;
-  filter: var(--outline-filter);
   animation: subgrad 4s linear infinite;
 }
 @keyframes subgrad { to { background-position: -150% 0, -3em 0; } }
