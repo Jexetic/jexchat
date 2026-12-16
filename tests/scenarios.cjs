@@ -998,8 +998,8 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Overlay without dock stays transparent and clipped', r.bg === 'rgba(0, 0, 0, 0)' && r.ov === 'clip', JSON.stringify(r));
   await pg.close();
 
-  // Alerts overlay: only pinned-type events, one at a time, full width, queued, top or bottom.
-  for (const position of ['top', 'bottom']) {
+  // Alerts overlay: only pinned-type events, one at a time, full width, queued, top, middle or bottom.
+  for (const position of ['top', 'middle', 'bottom']) {
     pg = await browser.newPage({ viewport: { width: 700, height: 400 } });
     pg.on('pageerror', (e) => errors.push('alerts: ' + e.message));
     await pg.goto(`${BASE}/alerts.html?demo=0&time=1&position=${position}`);
@@ -1026,8 +1026,8 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     });
     ok(`Alerts (${position}): only pinned events, one at a time, in order, deleted ones dropped`,
       JSON.stringify(r.first) === '["a3"]' && JSON.stringify(r.second) === '["a4"]' && r.after === 0, JSON.stringify(r));
-    ok(`Alerts (${position}): full width, stuck to the ${position}`,
-      r.w === r.vw - 8 && (position === 'top' ? r.top === 4 : r.bottom === r.vh - 4), JSON.stringify(r));
+    ok(`Alerts (${position}): full width, at the ${position}`,
+      r.w === r.vw - 8 && (position === 'top' ? r.top === 4 : position === 'middle' ? Math.abs((r.top + r.bottom) / 2 - r.vh / 2) <= 1 : r.bottom === r.vh - 4), JSON.stringify(r));
     await pg.close();
   }
   pg = await browser.newPage({ viewport: { width: 700, height: 400 } });
@@ -1059,6 +1059,11 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   await pg.fill('#minbits', '500');
   r = await pg.inputValue('#url');
   ok('Alerts generator builds an /alerts URL with size, time, position and minimum bits', /\/alerts\?twitch=someone&size=30&time=9&position=bottom&minbits=500$/.test(r), r);
+  r = await pg.evaluate(() => {
+    const f = document.getElementById('preview').getBoundingClientRect(), c = document.getElementById('preview').parentElement.getBoundingClientRect();
+    return { w: f.width, left: f.left - c.left, right: c.right - f.right };
+  });
+  ok('Alerts generator preview is at most 500px wide and centered', r.w > 0 && r.w <= 500 && Math.abs(r.left - r.right) <= 1, JSON.stringify(r));
   await pg.close();
 
   ok('No page errors', errors.length === 0, errors.join(' || '));
