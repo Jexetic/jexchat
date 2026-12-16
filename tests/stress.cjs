@@ -187,6 +187,31 @@ const FAKE_WS = () => {
   ok('Zalgo text does not cover the next message', !r.overlap, `zalgo row ${r.zh}px`);
   await pg.close();
 
+  // 5b. Every row is a whole number of pixels tall. A fractional row puts the rows above it on a
+  // fraction of a pixel, and there images (badges) round differently from text, so badges hop 1px.
+  const png = require('fs').readFileSync(require('path').join(__dirname, '../public/img/kick/og.svg'));
+  const bad = [];
+  for (const size of [16, 20, 22, 27]) {
+    for (const scale of [1, 1.25, 1.5, 2.3]) {
+      pg = await open(`twitch=x&size=${size}&emotescale=${scale}`, { setup: (p) => p.route(/static-cdn\.jtvnw\.net/, (rt) => rt.fulfill({ body: png, contentType: 'image/svg+xml' })) });
+      r = await E(pg, async () => {
+        T.msg(1, 'plain', 'hello there');
+        T.msg(2, 'reply', 'yes', { tags: ';reply-parent-display-name=Someone;reply-parent-msg-body=an\\searlier\\smessage;reply-parent-msg-id=p1;reply-parent-user-login=someone' });
+        T.msg(3, 'first', 'hi all', { tags: ';first-msg=1' });
+        T.msg(4, 'emote', 'look Kappa here', { emotes: '25:5-9' });
+        T.msg(5, 'emoji', 'nice 😀 one');
+        for (let i = 0; i < 4; i++) T.msg(10 + i, 'c' + i, 'Kappa', { emotes: '25:0-4' });
+        T.feed('@msg-id=resub;msg-param-cumulative-months=5;system-msg=Sub\\sresubscribed;display-name=Sub;color=#00ff00;badges=subscriber/12;id=s1;user-id=20;room-id=1 :tmi.twitch.tv USERNOTICE #c :still here');
+        await T.wait(400);
+        return [...document.querySelectorAll('#chat > .msg:not(.notice), #pins > .msg')]
+          .map((row) => [row.className.split(' ').filter((c) => c !== 'msg' && c !== 'enter').slice(0, 2).join('.'), row.getBoundingClientRect().height]);
+      });
+      for (const [cls, h] of r) if (Math.abs(h - Math.round(h)) > 0.01) bad.push(`size ${size} scale ${scale} ${cls}: ${h.toFixed(2)}px`);
+      await pg.close();
+    }
+  }
+  ok('Every kind of row is a whole number of pixels tall (badges stay put as chat scrolls)', bad.length === 0, bad.join(', '));
+
   // 6. Event bursts: 200-sub gift bomb with every recipient line, plus 100 raids.
   pg = await open('twitch=x');
   r = await E(pg, async () => {

@@ -49,6 +49,7 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 - Inline things in a chat line (emotes, badges, emoji, platform icons, pills, pronouns) are all placed with `vertical-align`; there are no margin or `top` nudges for alignment.
 - They use numeric offsets, not `vertical-align: middle`, on purpose: `middle` centres on half the x-height, which in Roboto at line-height 1.6 is about 0.09em (1.7px at size 20) below the line's middle. With `middle` at emotescale 1, emotes sit 1.7px low and every emote line grows from 32px to 33.7px. At larger emote scales the two give the same result.
 - `.emote-stack::before` gives the stack a fixed baseline so `--emote-va` also centres capped wide emotes, which are shorter than `--emote-h`. `middle` wouldn't need it, but has the problem above.
+- Every row must be a whole number of pixels tall (Dec 16). The chat is bottom-anchored, so one fractional row (a reply line was 51.28px) puts every row above it on a fraction of a pixel. Images and text round to the pixel grid differently there, so badges hopped 1px against their name as chat scrolled. `overlay.css` rounds `--line-px`, `--emote-h`, `--emote-va`, the reply/note line height and the combo emote with CSS `round()` (Chromium 125+, so OBS 31+; Tyler doesn't support older OBS). Chromium puts a line's text on whole pixels, so `--emote-va` must be whole pixels too or an emote pokes 0.2px out of the line at sizes like 22. Stress test 5b checks this at 4 sizes and 4 emote scales.
 
 ## Testing
 - See `CLAUDE.md` for the commands.
