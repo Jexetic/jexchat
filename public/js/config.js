@@ -23,7 +23,16 @@ const pick = (key, options, def) => {
 const list = (key) =>
   (p.get(key) || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 
-// YouTube channel from the URL: an @handle, a channel ID (UC…), a video ID, or a
+// YouTube chat comes from Streamer.bot on the streaming PC: `youtube` (any value but 0/false,
+// so old `youtube=@handle` URLs keep working) turns it on, `streamerbot` sets its WebSocket
+// server's host:port. Returns that address, or "" when YouTube is off.
+export function youtubeAddress(on, addr) {
+  if (on == null || /^(|0|false|off|no)$/i.test(on.trim())) return "";
+  const a = String(addr || "").trim().replace(/^wss?:\/\//i, "").replace(/\/.*$/, "");
+  return a || "127.0.0.1:8080";
+}
+
+// Legacy YouTube relay (`ytlegacy`): an @handle, a channel ID (UC…), a video ID, or a
 // youtube.com link holding one of those. Anything else is taken as a handle.
 export function youtubeChannel(raw) {
   const v = String(raw || "").trim();
@@ -89,7 +98,8 @@ export const alerts = {
 export const config = {
   twitch: (p.get("twitch") || "").trim().toLowerCase().replace(/^#/, ""),
   kick: (p.get("kick") || "").trim().toLowerCase(),
-  youtube: youtubeChannel(p.get("youtube")), // @handle, channel ID (UC…) or video ID (URL only, not on the setup page)
+  youtube: youtubeAddress(p.get("youtube"), p.get("streamerbot")), // Streamer.bot host:port, "" = off (URL only, not on the setup page)
+  ytLegacy: youtubeChannel(p.get("ytlegacy")), // old relay Worker: @handle, channel ID or video ID; wins over `youtube` (URL only)
 
   // Manual Kick ids, for when the channel lookup is blocked.
   kickChatroom: (p.get("kickchatroom") || "").trim(),

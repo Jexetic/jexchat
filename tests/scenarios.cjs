@@ -389,10 +389,84 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Message HTML is escaped', !r.pwn && !r.b);
   await pg.close();
 
-  // 14a. YouTube chat (actions as the relay forwards them from YouTube)
+  // 14a. YouTube chat (events as Streamer.bot sends them)
   pg = await open('demo=0&fade=0&youtubeicon=1');
   r = await E(pg, async () => {
-    const { feedYouTubeActions: yt, feedYouTubeStatus: st } = await import('/js/youtube.js');
+    const { feedYouTubeEvent: yt } = await import('/js/youtube.js');
+    // A real (1px) image, so a failed load can't swap the sticker for its text fallback.
+    const STICKER = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+    const user = (id, name, extra = {}) => ({ id, login: name.toLowerCase(), name, type: 'youtube', isOwner: false, isModerator: false, isSponsor: false, isVerified: false, ...extra });
+    const msg = (eventId, u, message, parts) => yt('Message', { eventId, message, parts, user: u, isTest: false });
+    msg('y1', user('UCaaaaaaaaaaaaaaaaaaaaaa', 'Alice', { isModerator: true, isSponsor: true }), 'hi :chan_emote: 😀 KEKW',
+      [{ type: 'text', text: 'hi ' }, { type: 'emote', text: ':chan_emote:', source: 'YouTube', imageUrl: 'https://yt3.ggpht.com/e1' }, { type: 'text', text: ' 😀 ' }, { type: 'emote', text: 'KEKW', source: 'SevenTV', imageUrl: 'https://cdn.7tv.app/x' }]);
+    msg('y2', user('UCbbbbbbbbbbbbbbbbbbbbbb', 'Bob'), 'delete me');
+    msg('y3', user('UCcccccccccccccccccccccc', 'Carl'), 'ban me 1');
+    msg('y4', user('UCcccccccccccccccccccccc', 'Carl'), 'ban me 2');
+    msg('y4b', user('UCdddddddddddddddddddddd', 'Dan'), 'timeout me');
+    yt('SuperChat', { eventId: 'y5', user: user('UCrrrrrrrrrrrrrrrrrrrrrr', 'Rich'), amount: '$20.00', tier: 4, message: 'great stream' });
+    yt('NewSponsor', { eventId: 'y6', user: user('UCeeeeeeeeeeeeeeeeeeeeee', 'Newbie'), levelName: 'Gold', isUpgrade: false });
+    yt('MemberMileStone', { eventId: 'y7', user: user('UCffffffffffffffffffffff', 'Vet'), months: 12, levelName: 'Gold', message: 'a year!' });
+    yt('MembershipGift', { eventId: 'y8', user: user('UCgggggggggggggggggggggg', 'Giver'), count: 5, tier: null });
+    yt('SuperSticker', { eventId: 'y9', user: user('UChhhhhhhhhhhhhhhhhhhhhh', 'Sticky'), amount: '$5.00', tier: 2, sticker: { imageUrl: STICKER } });
+    yt('WeirdNewEvent', {}); yt('Message', null); yt('Message', { eventId: 'y10' });
+    const first = T.rows().find((r) => r.dataset.id === 'y1');
+    const r1 = {
+      emote: first?.querySelector('img.emote')?.getAttribute('src'), emotes: first?.querySelectorAll('img.emote').length,
+      emoji: !!first?.querySelector('img.emoji[alt="😀"], .emoji') || first?.textContent.includes('😀'),
+      kekw: first?.textContent.includes('KEKW'),
+      badges: [...(first?.querySelectorAll('img.badge') || [])].map((i) => i.getAttribute('src')),
+      icon: getComputedStyle(first?.querySelector('img.plat.youtube') || document.body).display !== 'none' && first?.querySelector('img.plat.youtube')?.getAttribute('src'),
+      name: first?.querySelector('.name')?.textContent,
+    };
+    yt('MessageDeleted', { messageId: 'y2' });
+    yt('UserBanned', { targetUser: user('UCcccccccccccccccccccccc', 'Carl'), moderator: user('UCmod', 'Mod') });
+    yt('UserTimedout', { targetUser: user('UCdddddddddddddddddddddd', 'Dan'), duration: 60 });
+    await T.wait(50);
+    const t = T.texts().join('|');
+    r1.del = !t.includes('delete me'); r1.ban = !t.includes('ban me'); r1.timeout = !t.includes('timeout me');
+    const sc = [...document.querySelectorAll('.msg')].find((r) => r.dataset.id === 'y5');
+    r1.sc = sc?.textContent; r1.accent = sc?.style.getPropertyValue('--accent');
+    const row = (id) => [...document.querySelectorAll('.msg')].find((r) => r.dataset.id === id)?.textContent;
+    r1.member = row('y6'); r1.vet = row('y7'); r1.gift = row('y8');
+    const stick = [...document.querySelectorAll('.msg')].find((r) => r.dataset.id === 'y9');
+    r1.sticker = stick?.querySelector('img.emote')?.getAttribute('src'); r1.stickText = stick?.textContent;
+    return r1;
+  });
+  ok('YouTube message with channel emoji, emoji, 7TV part as text, mod badge, logo', r.emote === 'https://yt3.ggpht.com/e1' && r.emotes === 1 && r.kekw && r.emoji && r.badges.includes('/img/youtube/moderator.svg') && r.icon === '/img/youtube.svg' && r.name === 'Alice', JSON.stringify(r));
+  ok('YouTube deletion, ban and timeout', r.del && r.ban && r.timeout, JSON.stringify(r));
+  ok('YouTube Super Chat with its tier colour', r.sc?.includes('$20.00') && r.sc?.includes('great stream') && r.accent === '255, 202, 40', `${r.sc} / ${r.accent}`);
+  ok('YouTube memberships and gifts', r.member?.includes('Newbie became a member (Gold)') && r.vet?.includes('Member for 12 months') && r.vet?.includes('a year!') && r.gift?.includes('Giver gifted 5 memberships'), `${r.member} | ${r.vet} | ${r.gift}`);
+  ok('YouTube Super Sticker shows the sticker', r.sticker?.startsWith('data:image/gif') && r.stickText?.includes('$5.00 Super Sticker'), `${r.sticker} ${r.stickText}`);
+  await pg.close();
+
+  // 14a1. youtube / streamerbot URL options
+  pg = await open('demo=0');
+  r = await E(pg, async () => {
+    const { youtubeAddress: a } = await import('/js/config.js');
+    return [a(null, null), a('', null), a('0', null), a('1', null), a('@jexetic', null), a('1', '192.168.1.5:9000'), a('1', 'ws://10.0.0.2:8080/')];
+  });
+  ok('youtube option: on/off and Streamer.bot address', JSON.stringify(r) === JSON.stringify(['', '', '', '127.0.0.1:8080', '127.0.0.1:8080', '192.168.1.5:9000', '10.0.0.2:8080']), JSON.stringify(r));
+  await pg.close();
+
+  // 14a2. YouTube logo is off by default; YouTube chatters are never sent to 7TV
+  pg = await open('demo=0');
+  r = await E(pg, async () => {
+    const sent = [];
+    const f = window.fetch;
+    window.fetch = (u, o) => { if (String(u).includes('7tv.io')) sent.push(String(o?.body || '')); return f(u, o); };
+    const { feedYouTubeEvent: yt } = await import('/js/youtube.js');
+    yt('Message', { eventId: 'z1', message: 'yo', user: { id: 'UCzzzzzzzzzzzzzzzzzzzzzz', name: 'Z' } });
+    await T.wait(600);
+    const img = document.querySelector('.msg.youtube img.plat.youtube');
+    return { hidden: img && getComputedStyle(img).display === 'none', sent: sent.filter((b) => b.includes('YOUTUBE') || b.includes('UCzzz')).length };
+  });
+  ok('YouTube logo hidden by default, no 7TV lookup for YouTube users', r.hidden && r.sent === 0, JSON.stringify(r));
+  await pg.close();
+
+  // 14a3. Legacy YouTube chat (ytlegacy) (actions as the relay forwards them from YouTube)
+  pg = await open('demo=0&fade=0&youtubeicon=1');
+  r = await E(pg, async () => {
+    const { feedYouTubeActions: yt, feedYouTubeStatus: st } = await import('/js/youtube-legacy.js');
     // A real (1px) image, so a failed load can't swap the sticker for its text fallback.
     const STICKER = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
     const item = (id, ch, name, runs, badges = []) => ({ addChatItemAction: { item: { liveChatTextMessageRenderer: { id, authorName: { simpleText: name }, authorExternalChannelId: ch, authorBadges: badges, message: { runs } } } } });
@@ -431,27 +505,12 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     r1.notice = [...document.querySelectorAll('.msg.notice')].map((n) => n.textContent).join('|');
     return r1;
   });
-  ok('YouTube message with custom emoji, emoji, mod and member badges, logo', r.emote === 'https://yt3.ggpht.com/e1' && r.emoji && r.badges.includes('/img/youtube/moderator.svg') && r.badges.includes('https://yt3.ggpht.com/m1') && r.icon === '/img/youtube.svg' && r.name === 'Alice', JSON.stringify(r));
-  ok('YouTube deletion and ban', r.del && r.ban);
-  ok('YouTube Super Chat with its own colour', r.sc?.includes('$20.00') && r.sc?.includes('great stream') && r.accent === '255, 202, 40', `${r.sc} / ${r.accent}`);
-  ok('YouTube memberships and gifts', r.member?.includes('Newbie became a member') && r.vet?.includes('Member for 12 months') && r.vet?.includes('a year!') && r.gift?.includes('Gifted 5 Chan memberships'), `${r.member} | ${r.vet} | ${r.gift}`);
-  ok('YouTube Super Sticker shows the sticker', r.sticker?.startsWith('data:image/gif') && r.stickText?.includes('$5.00 Super Sticker'), `${r.sticker} ${r.stickText}`);
-  ok('YouTube relay status becomes a connect notice', r.notice.includes('Connected to YouTube chat (@chan)'), r.notice);
-  await pg.close();
-
-  // 14a2. YouTube logo is off by default; YouTube chatters are never sent to 7TV
-  pg = await open('demo=0');
-  r = await E(pg, async () => {
-    const sent = [];
-    const f = window.fetch;
-    window.fetch = (u, o) => { if (String(u).includes('7tv.io')) sent.push(String(o?.body || '')); return f(u, o); };
-    const { feedYouTubeActions: yt } = await import('/js/youtube.js');
-    yt([{ addChatItemAction: { item: { liveChatTextMessageRenderer: { id: 'z1', authorName: { simpleText: '@Z' }, authorExternalChannelId: 'UCzzzzzzzzzzzzzzzzzzzzzz', message: { runs: [{ text: 'yo' }] } } } } }]);
-    await T.wait(600);
-    const img = document.querySelector('.msg.youtube img.plat.youtube');
-    return { hidden: img && getComputedStyle(img).display === 'none', sent: sent.filter((b) => b.includes('YOUTUBE') || b.includes('UCzzz')).length };
-  });
-  ok('YouTube logo hidden by default, no 7TV lookup for YouTube users', r.hidden && r.sent === 0, JSON.stringify(r));
+  ok('YouTube legacy message with custom emoji, emoji, mod and member badges, logo', r.emote === 'https://yt3.ggpht.com/e1' && r.emoji && r.badges.includes('/img/youtube/moderator.svg') && r.badges.includes('https://yt3.ggpht.com/m1') && r.icon === '/img/youtube.svg' && r.name === 'Alice', JSON.stringify(r));
+  ok('YouTube legacy deletion and ban', r.del && r.ban);
+  ok('YouTube legacy Super Chat with its own colour', r.sc?.includes('$20.00') && r.sc?.includes('great stream') && r.accent === '255, 202, 40', `${r.sc} / ${r.accent}`);
+  ok('YouTube legacy memberships and gifts', r.member?.includes('Newbie became a member') && r.vet?.includes('Member for 12 months') && r.vet?.includes('a year!') && r.gift?.includes('Gifted 5 Chan memberships'), `${r.member} | ${r.vet} | ${r.gift}`);
+  ok('YouTube legacy Super Sticker shows the sticker', r.sticker?.startsWith('data:image/gif') && r.stickText?.includes('$5.00 Super Sticker'), `${r.sticker} ${r.stickText}`);
+  ok('YouTube legacy relay status becomes a connect notice', r.notice.includes('Connected to YouTube chat (@chan)'), r.notice);
   await pg.close();
 
   // 14b. Connection notices: connect once, quick drops are silent, real outages show and recover.

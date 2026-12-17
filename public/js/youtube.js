@@ -1,197 +1,159 @@
-// YouTube live chat, read through the site's relay (/api/youtube/ws). The relay
-// (workers/youtube/) polls YouTube once per channel and pushes new chat here.
+// YouTube live chat through Streamer.bot: Streamer.bot (running on the streaming PC)
+// reads YouTube chat itself, and the overlay subscribes to its YouTube events over
+// Streamer.bot's local WebSocket server (Servers/Clients → WebSocket Server).
 import { addMessage, addSystem, removeById, removeByUser, setStatus } from "./render.js";
 
-const text = (t) => t?.simpleText ?? (t?.runs || []).map((r) => r.text ?? r.emoji?.shortcuts?.[0] ?? "").join("");
-const lastThumb = (t) => { const a = t?.thumbnails || []; return a[a.length - 1]?.url || null; };
-const absUrl = (u) => (u && u.startsWith("//") ? "https:" + u : u);
+// The Streamer.bot events the overlay shows.
+const EVENTS = ["Message", "MessageDeleted", "UserBanned", "UserTimedout", "SuperChat", "SuperSticker",
+  "NewSponsor", "MemberMileStone", "MembershipGift"];
 
-// ARGB integer (as YouTube sends colours) -> "r, g, b"
-function rgb(n) {
-  if (typeof n !== "number") return null;
-  return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
-}
+// YouTube's Super Chat colours by tier (1 = lowest amount), as "r, g, b".
+const TIERS = ["30, 136, 229", "0, 229, 255", "29, 233, 182", "255, 202, 40", "245, 124, 0", "233, 30, 99", "230, 33, 23"];
+const tierTint = (t) => TIERS[Math.min(TIERS.length, Math.max(1, Number(t) || 1)) - 1];
 
-// message.runs -> overlay fragments. Custom channel emojis become emotes;
-// standard emoji stay as text so they render like any other emoji.
-export function youtubeFragments(runs) {
+// Streamer.bot's message parts -> overlay fragments. YouTube's own emojis become emotes;
+// 7TV/BTTV/FFZ parts go back to text so the overlay's own emote handling (zero-width,
+// modifiers, personal sets) does them like on Twitch and Kick.
+const THIRD_PARTY = /7tv|seventv|bttv|betterttv|ffz|frankerfacez/i;
+export function youtubeFragments(parts, message) {
+  if (!Array.isArray(parts) || !parts.length) return message ? [{ type: "text", text: String(message) }] : [];
   const out = [];
-  for (const r of Array.isArray(runs) ? runs : []) {
-    if (r?.emoji) {
-      const e = r.emoji;
-      const src = absUrl(lastThumb(e.image));
-      if (e.isCustomEmoji && src) out.push({ type: "emote", provider: "youtube", name: e.shortcuts?.[0] || e.emojiId || "emoji", src });
-      else out.push({ type: "text", text: e.emojiId || e.shortcuts?.[0] || "" });
-    } else if (r?.text != null) {
-      out.push({ type: "text", text: String(r.text) });
+  for (const p of parts) {
+    if (!p) continue;
+    if (p.type === "emote" && p.imageUrl && !THIRD_PARTY.test(p.source || "")) {
+      out.push({ type: "emote", provider: "youtube", name: p.text || "emoji", src: p.imageUrl });
+    } else if (p.text != null) {
+      out.push({ type: "text", text: String(p.text) });
     }
   }
   return out;
 }
 
-function roles(badges) {
-  const out = { owner: false, moderator: false, verified: false, member: null };
-  for (const b of Array.isArray(badges) ? badges : []) {
-    const r = b?.liveChatAuthorBadgeRenderer;
-    if (!r) continue;
-    const icon = r.icon?.iconType;
-    if (icon === "OWNER") out.owner = true;
-    else if (icon === "MODERATOR") out.moderator = true;
-    else if (icon === "VERIFIED" || icon === "CHECK_CIRCLE_THICK") out.verified = true;
-    else if (r.customThumbnail) out.member = { src: absUrl(lastThumb(r.customThumbnail)), title: r.tooltip || "Member" };
-  }
-  return out;
-}
-
-function badgesFor(r) {
+function badgesFor(u) {
   const b = [];
-  if (r.owner) b.push({ src: "/img/youtube/owner.svg", title: "Owner" });
-  if (r.moderator) b.push({ src: "/img/youtube/moderator.svg", title: "Moderator" });
-  if (r.verified) b.push({ src: "/img/youtube/verified.svg", title: "Verified" });
-  if (r.member?.src) b.push(r.member);
+  if (u.isOwner) b.push({ src: "/img/youtube/owner.svg", title: "Owner" });
+  if (u.isModerator) b.push({ src: "/img/youtube/moderator.svg", title: "Moderator" });
+  if (u.isVerified) b.push({ src: "/img/youtube/verified.svg", title: "Verified" });
   return b;
 }
 
 // YouTube has no name colours: owner, mods and members get youtube.com's role colours,
 // everyone else the overlay's usual stable colour per name.
-function colorFor(r) {
-  if (r.owner) return "#ffd600";
-  if (r.moderator) return "#5e84f1";
-  if (r.member) return "#2ba640";
+function colorFor(u) {
+  if (u.isOwner) return "#ffd600";
+  if (u.isModerator) return "#5e84f1";
+  if (u.isSponsor) return "#2ba640";
   return null;
 }
 
-function author(item) {
-  const channelId = item.authorExternalChannelId || "";
-  const r = roles(item.authorBadges);
-  const name = text(item.authorName).replace(/^@/, "");
+function author(d) {
+  const u = d.user || {};
+  const name = String(u.name || u.login || "").replace(/^@/, "");
   return {
     platform: "youtube",
-    id: item.id,
-    userKey: channelId ? "youtube:" + channelId : "",
+    id: d.eventId || undefined,
+    userKey: u.id ? "youtube:" + u.id : "",
     user: name || "?",
     login: name,
-    color: colorFor(r),
-    badges: badgesFor(r),
-    roles: { sub: !!r.member, vip: false, mod: r.moderator, owner: r.owner },
+    color: colorFor(u),
+    badges: badgesFor(u),
+    roles: { sub: !!u.isSponsor, vip: false, mod: !!u.isModerator, owner: !!u.isOwner },
   };
 }
 
-function handleItem(item) {
-  if (item.liveChatTextMessageRenderer) {
-    const m = item.liveChatTextMessageRenderer;
-    addMessage({ ...author(m), fragments: youtubeFragments(m.message?.runs) });
-  } else if (item.liveChatPaidMessageRenderer) {
-    const m = item.liveChatPaidMessageRenderer;
-    const a = author(m);
-    addSystem({
-      ...a, kind: "superchat", tint: rgb(m.bodyBackgroundColor ?? m.headerBackgroundColor),
-      text: `${a.user} sent a ${text(m.purchaseAmountText)} Super Chat`,
-      fragments: youtubeFragments(m.message?.runs),
-    });
-  } else if (item.liveChatPaidStickerRenderer) {
-    const m = item.liveChatPaidStickerRenderer;
-    const a = author(m);
-    const src = absUrl(lastThumb(m.sticker));
-    addSystem({
-      ...a, kind: "superchat", tint: rgb(m.backgroundColor ?? m.moneyChipBackgroundColor),
-      text: `${a.user} sent a ${text(m.purchaseAmountText)} Super Sticker`,
-      topFragments: src ? [{ type: "text", text: " " }, { type: "emote", provider: "youtube", name: "sticker", src }] : null,
-    });
-  } else if (item.liveChatMembershipItemRenderer) {
-    const m = item.liveChatMembershipItemRenderer;
-    const a = author(m);
-    const header = text(m.headerPrimaryText); // "Member for 6 months" (milestones)
-    const sub = text(m.headerSubtext);        // "New member" / "Welcome to …!" / tier name
-    const msg = header ? `${a.user}: ${header}${sub ? " (" + sub + ")" : ""}` : `${a.user} became a member${sub && !/^welcome/i.test(sub) ? " (" + sub + ")" : ""}!`;
-    addSystem({ ...a, kind: "member", text: msg, fragments: youtubeFragments(m.message?.runs) });
-  } else if (item.liveChatSponsorshipsGiftPurchaseAnnouncementRenderer) {
-    const m = item.liveChatSponsorshipsGiftPurchaseAnnouncementRenderer;
-    const h = m.header?.liveChatSponsorshipsHeaderRenderer || {};
-    const a = author({ ...h, id: m.id, authorExternalChannelId: m.authorExternalChannelId });
-    addSystem({ ...a, kind: "subgift", text: `${a.user} ${text(h.primaryText) || "gifted memberships"}` });
-  }
-  // Gift redemptions ("X received a gift membership") are skipped: one per recipient would flood chat.
-}
+const text = (s) => (s ? [{ type: "text", text: String(s) }] : null);
 
-function handleActions(actions) {
-  for (const act of Array.isArray(actions) ? actions : []) {
-    try {
-      const add = act?.addChatItemAction?.item;
-      if (add) handleItem(add);
-      const replace = act?.replaceChatItemAction;
-      if (replace?.replacementItem) { removeById(replace.targetItemId); handleItem(replace.replacementItem); }
-      const del = act?.removeChatItemAction?.targetItemId || act?.markChatItemAsDeletedAction?.targetItemId;
-      if (del) removeById(del);
-      const byAuthor = act?.removeChatItemByAuthorAction?.externalChannelId || act?.markChatItemsByAuthorAsDeletedAction?.externalChannelId;
-      if (byAuthor) removeByUser("youtube:" + byAuthor);
-    } catch (e) {
-      console.warn("[youtube] bad action", act, e);
+function handleEvent(type, d) {
+  if (!d || typeof d !== "object") return;
+  switch (type) {
+    case "Message": {
+      const fragments = youtubeFragments(d.parts, d.message);
+      if (fragments.length) addMessage({ ...author(d), fragments });
+      break;
     }
+    case "MessageDeleted": {
+      const id = d.messageId || d.targetMessageId || d.deletedMessageId;
+      if (id) removeById(id);
+      break;
+    }
+    case "UserBanned": case "UserTimedout":
+      if (d.targetUser?.id) removeByUser("youtube:" + d.targetUser.id);
+      break;
+    case "SuperChat": {
+      const a = author(d);
+      addSystem({ ...a, kind: "superchat", tint: tierTint(d.tier), text: `${a.user} sent a ${d.amount || ""} Super Chat`, fragments: text(d.message) });
+      break;
+    }
+    case "SuperSticker": {
+      const a = author(d);
+      const src = d.sticker?.imageUrl;
+      addSystem({
+        ...a, kind: "superchat", tint: tierTint(d.tier), text: `${a.user} sent a ${d.amount || ""} Super Sticker`,
+        topFragments: src ? [{ type: "text", text: " " }, { type: "emote", provider: "youtube", name: "sticker", src }] : null,
+      });
+      break;
+    }
+    case "NewSponsor": {
+      const a = author(d);
+      const level = d.levelName ? ` (${d.levelName})` : "";
+      addSystem({ ...a, kind: "member", text: d.isUpgrade ? `${a.user} upgraded their membership${level}!` : `${a.user} became a member${level}!` });
+      break;
+    }
+    case "MemberMileStone": {
+      const a = author(d);
+      const level = d.levelName ? ` (${d.levelName})` : "";
+      addSystem({ ...a, kind: "member", text: `${a.user}: Member for ${d.months} months${level}`, fragments: text(d.message) });
+      break;
+    }
+    case "MembershipGift": {
+      const a = author(d);
+      const n = Number(d.count) || 1;
+      addSystem({ ...a, kind: "subgift", text: `${a.user} gifted ${n} ${d.tier ? d.tier + " " : ""}membership${n === 1 ? "" : "s"}` });
+      break;
+    }
+    // Gift redemptions ("X received a gift membership") are skipped: one per recipient would flood chat.
   }
 }
 
-// Relay status -> the overlay's connection notices.
-function handleStatus(d, label) {
-  switch (d.state) {
-    case "live": setStatus("YouTube", "connected to " + label); break;
-    case "offline": case "ended": setStatus("YouTube", `connected to ${label}, waiting for a live stream`); break;
-    case "notfound": setStatus("YouTube", d.text || `channel "${label}" not found.`, true); break;
-    case "nochat": setStatus("YouTube", `${d.text || "this stream has no live chat"}. Checking again in 5 minutes.`, true); break;
-    case "notallowed":
-      setStatus("YouTube", "this site's YouTube chat only works for its owner's channels.", true);
-      break;
-    case "error":
-      console.warn("[youtube] relay:", d.text);
-      setStatus("YouTube", "couldn't reach YouTube yet. Retrying…", true);
-      break;
-  }
-}
-
-const PING_MS = 30000;
-const SILENT_MS = 100000; // pings are answered every 30s; this long without anything = dead socket
-
-export function connectYouTube(channel) {
-  if (!/^https?:$/.test(location.protocol)) {
-    setStatus("YouTube", "YouTube chat needs the overlay to be opened from the website, not a local file.", true);
-    return;
-  }
-  const label = channel.startsWith("@") || channel.startsWith("UC") ? channel : "stream " + channel;
-  const url = location.origin.replace(/^http/, "ws") + "/api/youtube/ws?channel=" + encodeURIComponent(channel);
+// Streamer.bot's WebSocket server: "host:port" from the URL, default 127.0.0.1:8080.
+export function connectYouTube(addr) {
+  const url = "ws://" + addr + "/";
   let attempt = 0;
-  let refused = false; // the site doesn't allow this channel: don't keep reconnecting
+  let refused = false; // the server wants a password: retrying won't help
 
   const open = () => {
     const ws = new WebSocket(url);
-    let lastData = Date.now();
     let closed = false;
-    const timer = setInterval(() => {
-      if (Date.now() - lastData > SILENT_MS) return finish();
-      if (ws.readyState === 1) ws.send("ping");
-    }, PING_MS);
-    // One way out, however the socket ends.
     const finish = () => {
       if (closed) return;
       closed = true;
-      clearInterval(timer);
       ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
       try { ws.close(); } catch { /* already closed */ }
       if (refused) return;
       const wait = Math.min(30000, 1000 * 2 ** attempt++);
-      setStatus("YouTube", `disconnected, retrying in ${Math.round(wait / 1000)}s`);
+      setStatus("YouTube", `disconnected from Streamer.bot, retrying in ${Math.round(wait / 1000)}s`);
       setTimeout(open, wait);
     };
-    ws.onopen = () => { lastData = Date.now(); };
+    ws.onopen = () => {
+      ws.send(JSON.stringify({ request: "Subscribe", id: "jexchat", events: { YouTube: EVENTS } }));
+    };
     ws.onmessage = (ev) => {
-      lastData = Date.now();
-      attempt = 0;
-      if (ev.data === "pong") return;
       let d;
       try { d = JSON.parse(ev.data); } catch { return; }
-      if (d?.type === "actions") handleActions(d.actions);
-      else if (d?.type === "status") {
-        if (d.state === "notallowed") refused = true;
-        handleStatus(d, label);
+      if (!d || typeof d !== "object") return;
+      try {
+        if (d.request === "Hello" && d.authentication) {
+          refused = true;
+          setStatus("YouTube", "Streamer.bot's WebSocket server asks for a password. Turn off its authentication.", true);
+          finish();
+        } else if (d.id === "jexchat") {
+          if (d.status === "ok") { attempt = 0; setStatus("YouTube", "connected to Streamer.bot at " + addr); }
+          else setStatus("YouTube", "Streamer.bot refused the subscription: " + (d.error || "unknown error"), true);
+        } else if (d.event?.source === "YouTube") {
+          handleEvent(d.event.type, d.data);
+        }
+      } catch (e) {
+        console.warn("[youtube] bad event", d, e);
       }
     };
     ws.onclose = finish;
@@ -200,6 +162,5 @@ export function connectYouTube(channel) {
   open();
 }
 
-// Lets the tests and the demo feed chat actions and relay statuses through the real handlers.
-export const feedYouTubeActions = handleActions;
-export const feedYouTubeStatus = (d, label = "@test") => handleStatus(d, label);
+// Lets the tests and the demo feed Streamer.bot events through the real handler.
+export const feedYouTubeEvent = (type, data) => handleEvent(type, data);

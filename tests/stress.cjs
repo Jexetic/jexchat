@@ -351,8 +351,50 @@ const FAKE_WS = () => {
   ok('Kick: recovers after the token relay fails for 5 minutes', r.open === 1, `${r.open} open`);
   await pg.close();
 
-  // 9a. YouTube relay socket: junk frames, pings, silence, drops, one socket at a time.
-  pg = await open('youtube=@chan&fade=0', { fakeWs: true, clock: true });
+  // 9a. Streamer.bot socket (YouTube): subscribes, survives junk, reconnects one socket at a time.
+  pg = await open('youtube=1&fade=0', { fakeWs: true, clock: true });
+  await pg.clock.runFor(1000);
+  r = await E(pg, () => {
+    const y = window.__ws.filter((w) => w.url.startsWith('ws://127.0.0.1:8080'));
+    const w = y[y.length - 1];
+    if (!w) return { n: 0 };
+    const ev = (type, data) => JSON.stringify({ timeStamp: 'x', event: { source: 'YouTube', type }, data });
+    const user = { id: 'UCyyyyyyyyyyyyyyyyyyyyyy', name: 'yt' };
+    w.recv(JSON.stringify({ request: 'Hello', info: { version: '1.0.0' } }));
+    w.recv(JSON.stringify({ id: 'jexchat', status: 'ok', events: { YouTube: ['Message'] } }));
+    w.recv('not json'); w.recv('null'); w.recv(JSON.stringify({ event: { source: 'Twitch', type: 'ChatMessage' }, data: { message: 'not youtube' } }));
+    w.recv(ev('Message', { eventId: 'ya', message: 'hello yt', user }));
+    w.recv(ev('Message', { eventId: 'yb', parts: 'bad', user: 'bad' }));
+    w.recv(ev('SuperChat', null));
+    w.recv(ev('Message', { eventId: 'yc', message: 'still here', user }));
+    const sub = JSON.parse(w.sent[0] || '{}');
+    return { n: y.length, sub, texts: T.texts(), notice: [...document.querySelectorAll('.msg.notice')].map((n) => n.textContent).join('|') };
+  });
+  ok('YouTube: subscribes to Streamer.bot\'s YouTube events', r.n === 1 && r.sub.request === 'Subscribe' && r.sub.events?.YouTube?.includes('Message') && r.sub.events.YouTube.includes('MessageDeleted'), JSON.stringify(r));
+  ok('YouTube: junk frames, other platforms and broken events don\'t stop later messages', r.texts.some((t) => t.includes('hello yt')) && r.texts.some((t) => t.includes('still here')) && !r.texts.some((t) => t.includes('not youtube')) && r.texts.length === 2, JSON.stringify(r.texts));
+  ok('YouTube: connect notice names Streamer.bot', r.notice.includes('Connected to YouTube chat (Streamer.bot at 127.0.0.1:8080)'), r.notice);
+  for (let i = 0; i < 6; i++) {
+    await E(pg, () => window.__ws.filter((w) => w.url.startsWith('ws://127.0.0.1:8080') && w.readyState <= 1).forEach((w) => w.die()));
+    await pg.clock.runFor(40000);
+  }
+  r = await E(pg, () => ({ n: window.__ws.filter((w) => w.url.startsWith('ws://127.0.0.1:8080')).length, open: window.__ws.filter((w) => w.url.startsWith('ws://127.0.0.1:8080') && w.readyState <= 1).length }));
+  ok('YouTube: keeps reconnecting to Streamer.bot through repeated drops, one socket at a time', r.n === 7 && r.open === 1, JSON.stringify(r));
+  await pg.close();
+
+  // 9a2. Streamer.bot asks for a password: one notice, then no more reconnecting. Custom address.
+  pg = await open('youtube=1&streamerbot=192.168.1.5:9000&fade=0', { fakeWs: true, clock: true });
+  await pg.clock.runFor(1000);
+  await E(pg, () => {
+    const w = window.__ws.find((x) => x.url.includes('192.168.1.5'));
+    w.recv(JSON.stringify({ request: 'Hello', info: {}, authentication: { salt: 's', challenge: 'c' } }));
+  });
+  await pg.clock.runFor(5 * 60 * 1000);
+  r = await E(pg, () => ({ urls: window.__ws.map((w) => w.url).filter((u) => u.includes('192.168.1.5')), notice: [...document.querySelectorAll('.msg.notice')].map((n) => n.textContent).join('|') }));
+  ok('YouTube: Streamer.bot password shows one notice and stops reconnecting', r.urls.length === 1 && r.urls[0] === 'ws://192.168.1.5:9000/' && /asks for a password/.test(r.notice), JSON.stringify(r));
+  await pg.close();
+
+  // 9a3. Legacy YouTube relay socket (ytlegacy): junk frames, pings, silence, drops, one socket at a time.
+  pg = await open('ytlegacy=@chan&fade=0', { fakeWs: true, clock: true });
   await pg.clock.runFor(1000);
   r = await E(pg, () => {
     const y = window.__ws.filter((w) => w.url.includes('/api/youtube/ws'));
@@ -364,23 +406,23 @@ const FAKE_WS = () => {
     w.recv(JSON.stringify({ type: 'actions', actions: [act('ya', 'hello yt'), { addChatItemAction: { item: { liveChatTextMessageRenderer: { id: 'yb', message: { runs: 'bad' }, authorBadges: 'bad' } } } }, act('yc', 'still here')] }));
     return { n: y.length, url: w.url, texts: T.texts() };
   });
-  ok('YouTube: junk frames and broken items don\'t stop later messages', r.n === 1 && r.url.endsWith('channel=%40chan') && r.texts.some((t) => t.includes('hello yt')) && r.texts.some((t) => t.includes('still here')), JSON.stringify(r));
+  ok('YouTube legacy: junk frames and broken items don\'t stop later messages', r.n === 1 && r.url.endsWith('channel=%40chan') && r.texts.some((t) => t.includes('hello yt')) && r.texts.some((t) => t.includes('still here')), JSON.stringify(r));
   await pg.clock.runFor(35000);
   r = await E(pg, () => window.__ws.filter((w) => w.url.includes('/api/youtube/ws'))[0].sent);
-  ok('YouTube: pings the relay every 30s', r.includes('ping'), r.join(','));
+  ok('YouTube legacy: pings the relay every 30s', r.includes('ping'), r.join(','));
   await pg.clock.runFor(3 * 60 * 1000);
   r = await E(pg, () => ({ n: window.__ws.filter((w) => w.url.includes('/api/youtube/ws')).length, open: window.__ws.filter((w) => w.url.includes('/api/youtube/ws') && w.readyState <= 1).length }));
-  ok('YouTube: a silent dead socket is noticed and replaced, one open', r.n >= 2 && r.open === 1, JSON.stringify(r));
+  ok('YouTube legacy: a silent dead socket is noticed and replaced, one open', r.n >= 2 && r.open === 1, JSON.stringify(r));
   for (let i = 0; i < 6; i++) {
     await E(pg, () => window.__ws.filter((w) => w.url.includes('/api/youtube/ws') && w.readyState <= 1).forEach((w) => w.die()));
     await pg.clock.runFor(40000);
   }
   r = await E(pg, () => window.__ws.filter((w) => w.url.includes('/api/youtube/ws') && w.readyState <= 1).length);
-  ok('YouTube: keeps reconnecting through repeated drops, one socket at a time', r === 1, `${r} open`);
+  ok('YouTube legacy: keeps reconnecting through repeated drops, one socket at a time', r === 1, `${r} open`);
   await pg.close();
 
-  // 9a2. A channel the site doesn't allow: one notice, then no more reconnecting.
-  pg = await open('youtube=@other&fade=0', { fakeWs: true, clock: true });
+  // 9a4. Legacy relay: a channel the site doesn't allow: one notice, then no more reconnecting.
+  pg = await open('ytlegacy=@other&fade=0', { fakeWs: true, clock: true });
   await pg.clock.runFor(1000);
   await E(pg, () => {
     const w = window.__ws.filter((x) => x.url.includes('/api/youtube/ws'))[0];
@@ -389,7 +431,7 @@ const FAKE_WS = () => {
   });
   await pg.clock.runFor(5 * 60 * 1000);
   r = await E(pg, () => ({ n: window.__ws.filter((w) => w.url.includes('/api/youtube/ws')).length, notice: [...document.querySelectorAll('.msg.notice')].map((n) => n.textContent).join('|') }));
-  ok('YouTube: a refused channel shows one notice and stops reconnecting', r.n === 1 && /owner's channels/.test(r.notice), JSON.stringify(r));
+  ok('YouTube legacy: a refused channel shows one notice and stops reconnecting', r.n === 1 && /owner's channels/.test(r.notice), JSON.stringify(r));
   await pg.close();
 
   // 9b. Network down when the overlay starts: emotes, badges, Kick chat and 7TV users fill in once it's back.
