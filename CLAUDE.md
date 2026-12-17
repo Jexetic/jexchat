@@ -1,17 +1,16 @@
 # jexchat
 
-Twitch, Kick and YouTube chat overlay for OBS. It's a static site in `public/` with no build step, plus Pages Functions in `functions/api/` and the YouTube relay Worker in `workers/youtube/`. See `README.md` for the features and options.
+Twitch, Kick and YouTube chat overlay for OBS. It's a static site in `public/` with no build step, plus Pages Functions in `functions/api/` (the Kick relay). YouTube chat comes from Streamer.bot's local WebSocket server. See `README.md` for the features and options.
 
 - Verified API facts and hosting gotchas: `docs/NOTES.md`. Keep it current when an API fact changes.
 - Unfinished task state: `docs/handoffs/<task>.md` (format in `docs/handoffs/README.md`).
 
 ## Tests
 
-Playwright and Chromium must be installed. CI runs all three suites on every pull request (`.github/workflows/tests.yml`).
+Playwright and Chromium must be installed. CI runs both suites on every pull request (`.github/workflows/tests.yml`).
 
 ```sh
 python3 -m http.server 8765 -d public &   # serve the site; tests use BASE=http://localhost:8765
-node tests/youtube-relay.mjs              # YouTube relay (no browser)
 node tests/scenarios.cjs                  # chat scenarios
 node tests/stress.cjs                     # break-it checks
 ```

@@ -25,13 +25,12 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 ## BTTV and FFZ
 - FFZ `modifier_flags` bits: 1 hidden, 2 flipX, 4 flipY, 8 growX, 16 slide, 32 arrive, 64 leave, 128 spin, 2048 rainbow, 4096 hyperRed, 8192 hyperShake, 16384 cursed, 32768 jam, 65536 bounce. Effect emotes live in non-default global sets.
 
-## YouTube relay (`workers/youtube/`)
-- A Durable Object per channel polls YouTube's web chat (`youtubei/v1/live_chat/get_live_chat`) every 2s and fans out to every open overlay. It stops when no sockets are left.
-- The Worker's entry module may export only handlers. Exporting constants broke workerd.
-- Pages can't define Durable Objects, so the root `wrangler.toml` binds `YOUTUBE_CHAT` to the separate `jexchat-youtube` Worker. Deploy the Worker first: a Pages deploy fails while the binding names a Worker that doesn't exist.
-- Workers Builds deploys only from main. PR preview builds of the Worker always fail (a red check, harmless).
-- Only the channels in `YOUTUBE_CHANNELS` (root `wrangler.toml` `[vars]`) may use the relay.
-- Cloudflare free plan: 100k requests a day, and Durable Objects at 13,000 GB-s a day. Connecting a WebSocket counts as one request.
+## YouTube via Streamer.bot (`public/js/youtube.js`, Dec 17)
+- The overlay connects to Streamer.bot's WebSocket server (default `ws://127.0.0.1:8080/`) and sends `{"request":"Subscribe","id":"jexchat","events":{"YouTube":[…]}}`. The reply carries the same `id` and `status: "ok"`. Events arrive as `{ timeStamp, event: { source: "YouTube", type }, data }`.
+- On connect the server sends `{"request":"Hello", info, authentication?}`. `authentication` (salt, challenge) means a password is required; the overlay doesn't support one and tells the user to turn it off.
+- Payload fields (from docs.streamer.bot schemas, not yet seen live): `Message` has `eventId`, `message`, `parts` (text parts `{type,text}`, emote parts `{type,text,source,imageUrl,zeroWidth}`) and `user` `{id, login, name, isOwner, isModerator, isSponsor, isVerified}`. `SuperChat`/`SuperSticker` have `amount` (formatted), `tier`, `message` / `sticker.imageUrl`. `NewSponsor` has `levelName`, `isUpgrade`; `MemberMileStone` `months`, `levelName`, `message`; `MembershipGift` `count`, `tier`. `UserBanned`/`UserTimedout` have `targetUser`. `MessageDeleted` has no published schema: the code tries `messageId`, `targetMessageId`, `deletedMessageId`. Check these against a live event when YouTube chat misbehaves.
+- No member badge images or name colours come from Streamer.bot; members get the green name colour only.
+- `ws://127.0.0.1` from the https site is allowed (loopback isn't mixed content). Only overlays on the PC running Streamer.bot get YouTube chat.
 
 ## Hosting
 - Cloudflare Pages from main with no build step; the output directory is `public`.
@@ -39,7 +38,7 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 - `chat.jexetic.com` serves JS with `max-age=14400`, because the zone's Browser Cache TTL overrides `_headers`. `jexchat.pages.dev` honours `no-cache`, so live-check new code there. In OBS, use "Refresh cache of current page".
 
 ## Overlay options
-- All URL options are read once in `public/js/config.js` into `config`. Options on the setup page also need a default in `DEFAULTS` (the setup page reads it); URL-only options (`dock`, `pin`, `youtube`, `youtubeicon`) skip `DEFAULTS` and the setup form.
+- All URL options are read once in `public/js/config.js` into `config`. Options on the setup page also need a default in `DEFAULTS` (the setup page reads it); URL-only options (`dock`, `pin`, `youtube`, `streamerbot`, `youtubeicon`) skip `DEFAULTS` and the setup form.
 - Document every option in the README options table, and mark URL-only ones.
 - Dock auto-scroll (`render.js` top, Dec 16): only user input (wheel up, Up/PageUp/Home keys, a scroll while the pointer or a finger is down) stops following; reaching within 40px of the bottom resumes it. Don't infer a scroll up from `scrollTop` alone: the combo count's pop (`transform: scale(1.6)`) sticks out past the bottom and shrinks back, which clamps `scrollTop` up, and with new rows already added that read as the user scrolling away. Tests that scroll up must send a wheel event first.
 - Event pinning lives in `public/js/render.js`: `insertRow` stamps `data-pin-until` on events (`PIN_TIME` = `config.pin`, 0 = never), `checkPins` moves them into `#pins` when they reach the top (at most `PIN_MAX` = 3). Dock mode never pins.
@@ -56,7 +55,7 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 
 ## Testing
 - See `CLAUDE.md` for the commands.
-- The cloud container can't reach 7TV, Kick, ivr.fi, Twitch IRC or YouTube's innertube. Tests mock them; live checks happen in a real browser.
+- The cloud container can't reach 7TV, Kick, ivr.fi or Twitch IRC, and has no Streamer.bot. Tests mock them; live checks happen in a real browser.
 
 ## Other overlays (emote wall, alerts)
 - They reuse the Twitch, Kick and YouTube connections through `hooks` in `render.js`. When a hook is set, render.js hands over the raw message and skips its own duplicate-id check, ignore list and early-delete tracking, so the page must do those itself (see `js/alerts.js`).
