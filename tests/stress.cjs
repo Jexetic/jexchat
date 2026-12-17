@@ -372,13 +372,14 @@ const FAKE_WS = () => {
   });
   ok('YouTube: subscribes to Streamer.bot\'s YouTube events', r.n === 1 && r.sub.request === 'Subscribe' && r.sub.events?.YouTube?.includes('Message') && r.sub.events.YouTube.includes('MessageDeleted'), JSON.stringify(r));
   ok('YouTube: junk frames, other platforms and broken events don\'t stop later messages', r.texts.some((t) => t.includes('hello yt')) && r.texts.some((t) => t.includes('still here')) && !r.texts.some((t) => t.includes('not youtube')) && r.texts.length === 2, JSON.stringify(r.texts));
-  ok('YouTube: connect notice names Streamer.bot', r.notice.includes('Connected to YouTube chat (Streamer.bot at 127.0.0.1:8080)'), r.notice);
+  ok('YouTube: connect notice says only Streamer.bot and its address', r.notice === 'Connected to Streamer.bot (127.0.0.1:8080)', r.notice);
   for (let i = 0; i < 6; i++) {
     await E(pg, () => window.__ws.filter((w) => w.url.startsWith('ws://127.0.0.1:8080') && w.readyState <= 1).forEach((w) => w.die()));
     await pg.clock.runFor(40000);
   }
-  r = await E(pg, () => ({ n: window.__ws.filter((w) => w.url.startsWith('ws://127.0.0.1:8080')).length, open: window.__ws.filter((w) => w.url.startsWith('ws://127.0.0.1:8080') && w.readyState <= 1).length }));
+  r = await E(pg, () => ({ n: window.__ws.filter((w) => w.url.startsWith('ws://127.0.0.1:8080')).length, open: window.__ws.filter((w) => w.url.startsWith('ws://127.0.0.1:8080') && w.readyState <= 1).length, notice: [...document.querySelectorAll('.msg.notice')].map((n) => n.textContent).join('|') }));
   ok('YouTube: keeps reconnecting to Streamer.bot through repeated drops, one socket at a time', r.n === 7 && r.open === 1, JSON.stringify(r));
+  ok('YouTube: drop notice names Streamer.bot, not YouTube chat', r.notice.includes('Disconnected from Streamer.bot. Reconnecting…') && !r.notice.includes('YouTube'), r.notice);
   await pg.close();
 
   // 9a2. Streamer.bot asks for a password: one notice, then no more reconnecting. Custom address.

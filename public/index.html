@@ -28,6 +28,10 @@
       <label>Kick channel <small>blank to skip</small>
         <input type="text" id="kick" placeholder="yourname" autocomplete="off"></label>
     </div>
+    <div class="checks">
+      <label><input autocomplete="off" type="checkbox" id="youtube"> YouTube chat</label>
+    </div>
+    <p class="hint">YouTube chat requires <a href="https://streamer.bot" target="_blank" rel="noopener">Streamer.bot</a> running on the streaming PC, with YouTube connected and its WebSocket server on (port 8080, no password).</p>
     <details>
       <summary>Kick won't connect?</summary>
       <p class="hint">If the overlay shows "couldn't look up", Kick blocked the lookup. Open <code>kick.com/api/v2/channels/YOURNAME</code> in a browser and copy these numbers: <code>chatroom.id</code>, <code>id</code> and <code>user_id</code>.</p>

@@ -54,7 +54,7 @@ export function youtubeChannel(raw) {
 // 7TV/BTTV/FFZ, subs, shared chat, combos, GIFs, replies, shimmers…) is fixed.
 export const DEFAULTS = {
   size: 20, emotescale: 1, fade: 30, twitchicon: false, kickicon: false,
-  pronouns: false, hidelinks: false, censor: false, demo: false,
+  pronouns: false, hidelinks: false, censor: false, demo: false, youtube: false,
 };
 const D = DEFAULTS;
 
@@ -98,7 +98,7 @@ export const alerts = {
 export const config = {
   twitch: (p.get("twitch") || "").trim().toLowerCase().replace(/^#/, ""),
   kick: (p.get("kick") || "").trim().toLowerCase(),
-  youtube: youtubeAddress(p.get("youtube"), p.get("streamerbot")), // Streamer.bot host:port, "" = off (URL only, not on the setup page)
+  youtube: youtubeAddress(p.get("youtube"), p.get("streamerbot")), // Streamer.bot host:port, "" = off (setup page checkbox writes youtube=1)
   ytLegacy: youtubeChannel(p.get("ytlegacy")), // old relay Worker: @handle, channel ID or video ID; wins over `youtube` (URL only)
 
   // Manual Kick ids, for when the channel lookup is blocked.

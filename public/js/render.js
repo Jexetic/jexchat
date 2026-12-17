@@ -79,6 +79,8 @@ export function setStatus(platform, text, isError = false) {
   console.log(`[overlay] ${platform}: ${text}`);
   if (hooks.status) return hooks.status(platform, text, isError);
   const s = (conn[platform] ||= { up: false, ever: false, downShown: false, timer: null, lastError: "" });
+  // Streamer.bot is a bridge, not a chat: its notices say only that the overlay reached it.
+  const what = platform === "Streamer.bot" ? platform : `${platform} chat`;
   if (isError) {
     if (s.lastError !== text) notice(platform, `${platform}: ${text}`, true);
     s.lastError = text;
@@ -90,8 +92,8 @@ export function setStatus(platform, text, isError = false) {
     if (s.up) return; // e.g. Twitch re-sends ROOMSTATE when chat settings change
     s.up = true;
     s.lastError = "";
-    if (!s.ever) notice(platform, `Connected to ${platform} chat (${text.replace(/^connected to /, "")})`);
-    else if (s.downShown) notice(platform, `Reconnected to ${platform} chat`);
+    if (!s.ever) notice(platform, `Connected to ${what} (${text.replace(/^connected to /, "")})`);
+    else if (s.downShown) notice(platform, `Reconnected to ${what}`);
     s.ever = true;
     s.downShown = false;
   } else if (/^disconnected/.test(text) && !s.ever && !s.downShown && !s.timer) {
@@ -100,7 +102,7 @@ export function setStatus(platform, text, isError = false) {
       s.timer = null;
       if (s.up) return;
       s.downShown = true;
-      notice(platform, `Can't reach ${platform} chat yet. Retrying…`, true);
+      notice(platform, `Can't reach ${what} yet. Retrying…`, true);
     }, DOWN_GRACE);
   } else if (/^disconnected/.test(text) && s.up) {
     s.up = false;
@@ -108,7 +110,7 @@ export function setStatus(platform, text, isError = false) {
     s.timer = setTimeout(() => {
       if (s.up) return;
       s.downShown = true;
-      notice(platform, `Disconnected from ${platform} chat. Reconnecting…`, true);
+      notice(platform, `Disconnected from ${what}. Reconnecting…`, true);
     }, DOWN_GRACE);
   }
 }
