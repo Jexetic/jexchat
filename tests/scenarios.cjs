@@ -1119,6 +1119,8 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     out.stillThere = !!document.querySelector('.poll:not(.out)');
     T.msg(31, 'Moddy', '!poll Yes or no? | Yes | No', { tags: ';badges=moderator/1' });
     out.replaced = document.querySelectorAll('.poll:not(.out)').length === 1 && document.querySelector('.poll:not(.out) .poll-time').textContent.startsWith('1:00');
+    T.msg(31, 'Moddy', '!poll 20 Pizza or tacos? // Pizza // Tacos | Both', { tags: ';badges=moderator/1' });
+    out.slashes = [...document.querySelectorAll('.poll:not(.out) .poll-label')].map((e) => e.textContent).join(',') + ' ' + document.querySelector('.poll:not(.out) .poll-q').textContent;
     T.msg(31, 'Moddy', '!poll just a question', { tags: ';badges=moderator/1' });
     out.noOptionsShown = T.texts().some((t) => t.includes('!poll just a question'));
     return out;
@@ -1127,6 +1129,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Poll: one vote per person (last counts), out-of-range and non-number messages ignored, Kick counts', JSON.stringify(r.during) === '["33% (1)","0% (0)","67% (2)"]' && r.votesShown === 4, JSON.stringify(r));
   ok('Poll: !endpoll from a Kick broadcaster shows final results with the winner; late votes ignored', r.final === 'Final · 3 votes' && JSON.stringify(r.win) === '["Inferno"]' && JSON.stringify(r.after) === JSON.stringify(r.during) && r.stillThere, JSON.stringify(r));
   ok('Poll: a new !poll replaces the old one (60s default); one without options shows as chat', r.replaced && r.noOptionsShown, JSON.stringify(r));
+  ok('Poll: // separates options like |', r.slashes === 'Pizza,Tacos,Both Pizza or tacos?', JSON.stringify(r));
   await pg.close();
 
   ok('No page errors', errors.length === 0, errors.join(' || '));

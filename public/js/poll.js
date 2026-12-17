@@ -1,5 +1,5 @@
 // Chat polls: a mod or the broadcaster types
-//   !poll [seconds] Question | Option 1 | Option 2 …
+//   !poll [seconds] Question | Option 1 | Option 2 …   (// works in place of |)
 // and viewers vote by sending just the option's number. Results stay pinned
 // above the chat while the poll runs and for AFTER seconds once it ends.
 // !endpoll ends it early. Votes from every connected platform count together;
@@ -40,7 +40,7 @@ export function pollMessage(m) {
 }
 
 function startPoll(args) {
-  const parts = args.split("|").map((s) => s.trim());
+  const parts = args.split(/\||\/\//).map((s) => s.trim());
   const options = parts.slice(1).filter(Boolean).slice(0, MAX_OPTIONS);
   if (options.length < 2) return false; // not a poll: shown as a normal message
   let question = parts[0];
