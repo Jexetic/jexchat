@@ -131,7 +131,7 @@ export function connectYouTube(addr) {
       try { ws.close(); } catch { /* already closed */ }
       if (refused) return;
       const wait = Math.min(30000, 1000 * 2 ** attempt++);
-      setStatus("YouTube", `disconnected from Streamer.bot, retrying in ${Math.round(wait / 1000)}s`);
+      setStatus("Streamer.bot", `disconnected, retrying in ${Math.round(wait / 1000)}s`);
       setTimeout(open, wait);
     };
     ws.onopen = () => {
@@ -144,11 +144,11 @@ export function connectYouTube(addr) {
       try {
         if (d.request === "Hello" && d.authentication) {
           refused = true;
-          setStatus("YouTube", "Streamer.bot's WebSocket server asks for a password. Turn off its authentication.", true);
+          setStatus("Streamer.bot", "its WebSocket server asks for a password. Turn off its authentication.", true);
           finish();
         } else if (d.id === "jexchat") {
-          if (d.status === "ok") { attempt = 0; setStatus("YouTube", "connected to Streamer.bot at " + addr); }
-          else setStatus("YouTube", "Streamer.bot refused the subscription: " + (d.error || "unknown error"), true);
+          if (d.status === "ok") { attempt = 0; setStatus("Streamer.bot", "connected to " + addr); }
+          else setStatus("Streamer.bot", "refused the YouTube subscription: " + (d.error || "unknown error"), true);
         } else if (d.event?.source === "YouTube") {
           handleEvent(d.event.type, d.data);
         }

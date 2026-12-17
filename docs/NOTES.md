@@ -30,6 +30,7 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 - On connect the server sends `{"request":"Hello", info, authentication?}`. `authentication` (salt, challenge) means a password is required; the overlay doesn't support one and tells the user to turn it off.
 - Payload fields (from docs.streamer.bot schemas, not yet seen live): `Message` has `eventId`, `message`, `parts` (text parts `{type,text}`, emote parts `{type,text,source,imageUrl,zeroWidth}`) and `user` `{id, login, name, isOwner, isModerator, isSponsor, isVerified}`. `SuperChat`/`SuperSticker` have `amount` (formatted), `tier`, `message` / `sticker.imageUrl`. `NewSponsor` has `levelName`, `isUpgrade`; `MemberMileStone` `months`, `levelName`, `message`; `MembershipGift` `count`, `tier`. `UserBanned`/`UserTimedout` have `targetUser`. `MessageDeleted` has no published schema: the code tries `messageId`, `targetMessageId`, `deletedMessageId`. Check these against a live event when YouTube chat misbehaves.
 - No member badge images or name colours come from Streamer.bot; members get the green name colour only.
+- Its connection notices use the platform name "Streamer.bot" (`setStatus` in render.js drops "chat" for it): "Connected to Streamer.bot (host:port)". Streamer.bot accepting the subscription doesn't prove it is connected to YouTube (Tyler, Dec 17).
 - `ws://127.0.0.1` from the https site is allowed (loopback isn't mixed content). Only overlays on the PC running Streamer.bot get YouTube chat.
 
 ## Legacy YouTube relay (`workers/youtube/`, `ytlegacy=`)
