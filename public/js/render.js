@@ -5,6 +5,7 @@ import { tokenize } from "./tokenize.js";
 import { cleanText, cleanName, LINK } from "./filter.js";
 import { pronounsFor } from "./pronouns.js";
 import { appendText, emojiSpan } from "./emoji.js";
+import { pollMessage } from "./poll.js";
 
 const chat = document.getElementById("chat");
 const pins = document.getElementById("pins");
@@ -454,7 +455,7 @@ function checkPins() {
       syncShimmer(row);
     }
   }
-  const live = [...pins.children].filter((r) => !r.classList.contains("out"));
+  const live = [...pins.children].filter((r) => r.classList.contains("msg") && !r.classList.contains("out")); // not the poll card
   for (const row of live) if (!pinned(row)) removeRow(row, true);
   const still = live.filter(pinned);
   for (let i = 0; i < still.length - PIN_MAX; i++) removeRow(still[i], true);
@@ -521,6 +522,7 @@ export function addMessage(m) {
   if (m.id && deletedIds.has(m.id)) return;
   if (!firstSighting(m.id)) return;
   if (config.ignore.has((m.login || m.user || "").toLowerCase())) return;
+  if (pollMessage(m)) return; // !poll and !endpoll from mods aren't shown (poll.js)
 
   // Emote-only messages may join a combo instead of getting their own row.
   const tokens = tokenize(m.fragments, m.platform, m.userKey);

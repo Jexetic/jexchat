@@ -100,7 +100,7 @@ function kickBadges(list, v2) {
 function kickRoles(badges) {
   if (!Array.isArray(badges)) badges = [];
   const has = (...types) => badges.some((b) => types.includes(b?.type));
-  return { sub: has("subscriber", "founder"), vip: has("vip"), mod: has("moderator") };
+  return { sub: has("subscriber", "founder"), vip: has("vip"), mod: has("moderator"), owner: has("broadcaster") };
 }
 
 // Who sent a chat line: shared by messages and shared resubs.
