@@ -49,7 +49,8 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 - `chat.jexetic.com` serves JS with `max-age=14400`, because the zone's Browser Cache TTL overrides `_headers`. `jexchat.pages.dev` honours `no-cache`, so live-check new code there. In OBS, use "Refresh cache of current page".
 
 ## Overlay options
-- All URL options are read once in `public/js/config.js` into `config`. Options on the setup page also need a default in `DEFAULTS` (the setup page reads it); URL-only options (`dock`, `pin`, `youtube`, `streamerbot`, `ytlegacy`, `youtubeicon`) skip `DEFAULTS` and the setup form.
+- All URL options are read once in `public/js/config.js` into `config`. Options on the setup page also need a default in `DEFAULTS` (the setup page reads it); URL-only options (`dock`, `pin`, `streamerbot`, `ytlegacy`, `youtubeicon`) skip `DEFAULTS` and the setup form.
+- `youtube` is on the setup page as a checkbox (`DEFAULTS.youtube = false`, writes `youtube=1`), but `config.youtube` is the Streamer.bot address string, not a boolean (scenario 16 compares it with `!!`).
 - Document every option in the README options table, and mark URL-only ones.
 - Dock auto-scroll (`render.js` top, Dec 16): only user input (wheel up, Up/PageUp/Home keys, a scroll while the pointer or a finger is down) stops following; reaching within 40px of the bottom resumes it. Don't infer a scroll up from `scrollTop` alone: the combo count's pop (`transform: scale(1.6)`) sticks out past the bottom and shrinks back, which clamps `scrollTop` up, and with new rows already added that read as the user scrolling away. Tests that scroll up must send a wheel event first.
 - Event pinning lives in `public/js/render.js`: `insertRow` stamps `data-pin-until` on events (`PIN_TIME` = `config.pin`, 0 = never), `checkPins` moves them into `#pins` when they reach the top (at most `PIN_MAX` = 3). Dock mode never pins.

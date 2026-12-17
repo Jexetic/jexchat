@@ -36,7 +36,7 @@ export function setupForm({ defaults, url, preview, fixed = {} }) {
   let lastPreview = "";
   function update() {
     const p = read();
-    const hasChannel = p.has("twitch") || p.has("kick") || p.has("kickchatroom");
+    const hasChannel = p.has("twitch") || p.has("kick") || p.has("kickchatroom") || p.has("youtube");
     $("url").value = hasChannel ? `${new URL(url, location.href).href}?${p.toString().replace(/%2C/gi, ",")}` : "";
     // The preview shows the look only: sample chat, no channel.
     const look = new URLSearchParams({ demo: "1" });

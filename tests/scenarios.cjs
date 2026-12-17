@@ -750,6 +750,9 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   await pg.uncheck('#twitchicon'); await pg.check('#kickicon'); await pg.fill('#twitch', 'x'); await pg.dispatchEvent('#twitch', 'input'); await pg.waitForTimeout(200);
   const iconUrl = await pg.inputValue('#url');
   ok('Kick logo checked, Twitch unchecked gives kickicon=1 only', iconUrl.includes('kickicon=1') && !iconUrl.includes('twitchicon'), iconUrl);
+  await pg.fill('#twitch', ''); await pg.uncheck('#kickicon'); await pg.check('#youtube'); await pg.waitForTimeout(200);
+  const ytUrl = await pg.inputValue('#url');
+  ok('YouTube checkbox alone gives a URL with youtube=1', ytUrl.endsWith('overlay.html?youtube=1'), ytUrl);
   await pg.close();
 
   // 16. Every generator default matches the overlay, and every changed option reaches the overlay
@@ -792,7 +795,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     const { config } = await import('/js/config.js');
     const map = { emotescale: 'emoteScale', twitchicon: 'twitchIcon', kickicon: 'kickIcon', youtubeicon: 'youtubeIcon', hidelinks: 'hideLinks' };
     const bad = [];
-    for (const [k, v] of Object.entries(want)) { const got = config[map[k] || k]; if (got !== v) bad.push(`${k}: overlay ${got} vs page ${v}`); }
+    for (const [k, v] of Object.entries(want)) { let got = config[map[k] || k]; if (k === 'youtube') got = !!got; if (got !== v) bad.push(`${k}: overlay ${got} vs page ${v}`); }
     return bad;
   }, flips.want);
   ok('Every option changed in the generator reaches the overlay', r.length === 0, r.join('; '));
