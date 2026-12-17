@@ -753,6 +753,9 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   await pg.fill('#twitch', ''); await pg.uncheck('#kickicon'); await pg.check('#youtube'); await pg.waitForTimeout(200);
   const ytUrl = await pg.inputValue('#url');
   ok('YouTube checkbox alone gives a URL with youtube=1', ytUrl.endsWith('overlay.html?youtube=1'), ytUrl);
+  await pg.check('#youtubeicon'); await pg.waitForTimeout(200);
+  const ytIconUrl = await pg.inputValue('#url');
+  ok('YouTube logo checkbox adds youtubeicon=1', ytIconUrl.endsWith('overlay.html?youtube=1&youtubeicon=1'), ytIconUrl);
   await pg.close();
 
   // 16. Every generator default matches the overlay, and every changed option reaches the overlay

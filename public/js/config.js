@@ -54,7 +54,7 @@ export function youtubeChannel(raw) {
 // 7TV/BTTV/FFZ, subs, shared chat, combos, GIFs, replies, shimmers…) is fixed.
 export const DEFAULTS = {
   size: 20, emotescale: 1, fade: 30, twitchicon: false, kickicon: false,
-  pronouns: false, hidelinks: false, censor: false, demo: false, youtube: false,
+  pronouns: false, hidelinks: false, censor: false, demo: false, youtube: false, youtubeicon: false,
 };
 const D = DEFAULTS;
 
@@ -116,7 +116,7 @@ export const config = {
   pin: Math.max(0, int("pin", 10)),
   twitchIcon: bool("twitchicon", bool("icons", D.twitchicon)), // Twitch logo before names
   kickIcon: bool("kickicon", bool("icons", D.kickicon)),     // Kick logo before names
-  youtubeIcon: bool("youtubeicon", bool("icons", false)), // YouTube logo before names (URL only, not on the setup page)
+  youtubeIcon: bool("youtubeicon", bool("icons", D.youtubeicon)), // YouTube logo before names
   ignore: new Set(list("ignore")),
   hideLinks: bool("hidelinks", D.hidelinks), // replace links with [link]
   censor: bool("censor", D.censor),       // replace swear words with ****
