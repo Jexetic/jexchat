@@ -73,7 +73,7 @@ function author(item) {
     login: name,
     color: colorFor(r),
     badges: badgesFor(r),
-    roles: { sub: !!r.member, vip: false, mod: r.moderator },
+    roles: { sub: !!r.member, vip: false, mod: r.moderator, owner: r.owner },
   };
 }
 

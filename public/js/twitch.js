@@ -6,7 +6,7 @@ import { third, loadThirdPartyChannel } from "./thirdparty.js";
 
 const roles = (t) => {
   const b = t.badges || "";
-  return { sub: /(^|,)(subscriber|founder)\//.test(b), vip: /(^|,)vip\//.test(b), mod: /(^|,)moderator\//.test(b) };
+  return { sub: /(^|,)(subscriber|founder)\//.test(b), vip: /(^|,)vip\//.test(b), mod: /(^|,)moderator\//.test(b), owner: /(^|,)broadcaster\//.test(b) };
 };
 const allBadges = (t) => [...twitchBadges(t.badges), ...third.badges(t["user-id"])];
 // Who sent a message or event: shared by chat lines, announcements and sub/raid events.

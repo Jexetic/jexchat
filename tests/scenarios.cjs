@@ -1094,6 +1094,41 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Alerts generator preview is at most 500px wide and centered', r.w > 0 && r.w <= 500 && Math.abs(r.left - r.right) <= 1, JSON.stringify(r));
   await pg.close();
 
+  // 18. Chat polls: mods and broadcasters start them, number votes count once per person across platforms
+  pg = await open();
+  r = await E(pg, async () => {
+    const out = {};
+    T.msg(30, 'viewer', '!poll 30 Best map? | Dust | Mirage');
+    out.viewerIgnored = !document.querySelector('.poll') && T.texts().some((t) => t.includes('!poll'));
+    T.msg(31, 'Moddy', '!poll 45 Best map? | Dust | Mirage | Inferno', { tags: ';badges=moderator/1' });
+    out.cmdHidden = !T.texts().some((t) => t.includes('Inferno'));
+    T.msg(40, 'a', '1'); T.msg(41, 'b', '2'); T.msg(41, 'b', '3'); T.msg(42, 'c', '9'); T.msg(43, 'd', '2 please');
+    T.kmsg(50, 'kicker', '3');
+    const pct = () => [...document.querySelectorAll('.poll-pct')].map((e) => e.textContent);
+    out.during = pct();
+    out.q = document.querySelector('.poll-q').textContent;
+    out.time = document.querySelector('.poll-time').textContent;
+    out.votesShown = T.texts().filter((t) => /: [123]$/.test(t)).length;
+    out.firstInPins = document.querySelector('#pins').firstElementChild?.classList.contains('poll');
+    T.kmsg(51, 'Streamer', '!endpoll', { badges: [{ type: 'broadcaster', text: 'Broadcaster' }] });
+    out.final = document.querySelector('.poll-time').textContent;
+    out.win = [...document.querySelectorAll('.poll-opt.win .poll-label')].map((e) => e.textContent);
+    T.msg(44, 'late', '1');
+    out.after = pct();
+    await T.wait(600); // pins check runs every 500ms and must leave the poll alone
+    out.stillThere = !!document.querySelector('.poll:not(.out)');
+    T.msg(31, 'Moddy', '!poll Yes or no? | Yes | No', { tags: ';badges=moderator/1' });
+    out.replaced = document.querySelectorAll('.poll:not(.out)').length === 1 && document.querySelector('.poll:not(.out) .poll-time').textContent.startsWith('1:00');
+    T.msg(31, 'Moddy', '!poll just a question', { tags: ';badges=moderator/1' });
+    out.noOptionsShown = T.texts().some((t) => t.includes('!poll just a question'));
+    return out;
+  });
+  ok("Poll: viewers can't start one; a mod's !poll starts it and is hidden", r.viewerIgnored && r.cmdHidden && r.firstInPins && r.q === 'Best map?' && /^0:4[45] · type 1–3$/.test(r.time), JSON.stringify(r));
+  ok('Poll: one vote per person (last counts), out-of-range and non-number messages ignored, Kick counts', JSON.stringify(r.during) === '["33% (1)","0% (0)","67% (2)"]' && r.votesShown === 4, JSON.stringify(r));
+  ok('Poll: !endpoll from a Kick broadcaster shows final results with the winner; late votes ignored', r.final === 'Final · 3 votes' && JSON.stringify(r.win) === '["Inferno"]' && JSON.stringify(r.after) === JSON.stringify(r.during) && r.stillThere, JSON.stringify(r));
+  ok('Poll: a new !poll replaces the old one (60s default); one without options shows as chat', r.replaced && r.noOptionsShown, JSON.stringify(r));
+  await pg.close();
+
   ok('No page errors', errors.length === 0, errors.join(' || '));
   await browser.close();
   for (const t of results) console.log(`${t.pass ? 'PASS' : 'FAIL'}  ${t.name}${t.info && !t.pass ? '  -- ' + t.info : ''}`);
