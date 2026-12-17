@@ -6,7 +6,7 @@ A single chat overlay for **Twitch**, **Kick** and **YouTube**, built for OBS br
 
 - **Twitch** chat through anonymous read-only IRC (no login, no keys)
 - **Kick** chat through Kick's chat socket, via a small relay on the site (`functions/api/kick/`) because Kick only accepts connections from kick.com
-- **YouTube** live chat through [Streamer.bot](https://streamer.bot) running on the streaming PC (see below): messages, channel emojis, Super Chats and Stickers, memberships, milestones and gifted memberships, deletions, timeouts and bans. 7TV doesn't know YouTube accounts, so YouTube chat uses the Twitch (else Kick) channel's 7TV, BTTV and FFZ emotes, and YouTube chatters get no 7TV paints or badges
+- **YouTube** live chat through [Streamer.bot](https://streamer.bot) running on the streaming PC (see below): messages, channel emojis, Super Chats and Stickers, memberships, milestones and gifted memberships, deletions, timeouts and bans. 7TV doesn't know YouTube accounts, so YouTube chat uses the Twitch (else Kick) channel's 7TV, BTTV and FFZ emotes, and YouTube chatters get no 7TV paints or badges (`ytlegacy=` keeps the older relay Worker as a URL-only fallback that works on any PC, see below)
 - **7TV**
   - global, channel and personal emotes
   - zero-width emotes stacked on the emote before them
@@ -76,6 +76,7 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `kickchatroom`, `kickchannel`, `kickuser` | | Manual Kick ids, only if the channel lookup is blocked |
 | `youtube` | | Turn on YouTube chat from Streamer.bot (`youtube=1`; old `youtube=@handle` URLs still work, the value is ignored). URL-only |
 | `streamerbot` | 127.0.0.1:8080 | Streamer.bot WebSocket server `host:port`, if not the default. URL-only |
+| `ytlegacy` | | Legacy YouTube source: our relay Worker reads the chat for this `@handle` (or channel ID, or a video ID for one stream), so it works on any PC. Waits for the channel to go live. Only channels in `YOUTUBE_CHANNELS` work. Used instead of `youtube` when both are set. URL-only |
 | `size` | 20 | Font size in px. Emotes, badges and GIFs (up to 7× the font size tall) scale with it |
 | `emotescale` | 1 | Emote size relative to the text (2 = twice as big). Lines with bigger emotes grow to fit them |
 | `fade` | 30 | Seconds before a message fades out (0 = never) |
@@ -120,15 +121,18 @@ public/
   js/twitch-badges.js
   js/kick.js        Kick chat (Centrifugo, via the relay)
   js/youtube.js     YouTube chat (from Streamer.bot's WebSocket server)
+  js/youtube-legacy.js  legacy YouTube chat (`ytlegacy`, from the YouTube relay)
   js/net.js         fetch helpers: timeouts, retrying failed loads
   js/demo.js        sample messages for the preview
 functions/api/
   kick/[slug].js    Kick channel lookup fallback
   kick/token.js     Kick chat guest token (relay; only for pages from this site)
   kick/ws.js        Kick chat socket pass-through (relay; only for pages from this site)
+  youtube/ws.js     hands the overlay's socket to the legacy YouTube relay (only for pages from this site)
+workers/youtube/    the legacy YouTube relay Worker (its own deploy, see below)
 ```
 
-Data sources: Twitch IRC, Kick's chat and channel API, YouTube chat via Streamer.bot, 7TV REST/GraphQL/EventAPI, BetterTTV, FrankerFaceZ, and api.ivr.fi for Twitch badges.
+Data sources: Twitch IRC, Kick's chat and channel API, YouTube chat via Streamer.bot (or YouTube's web live chat for `ytlegacy`), 7TV REST/GraphQL/EventAPI, BetterTTV, FrankerFaceZ, and api.ivr.fi for Twitch badges.
 
 ## YouTube chat (Streamer.bot)
 
@@ -143,6 +147,33 @@ YouTube itself. Set it up once on the streaming PC:
 Because it talks to Streamer.bot on `127.0.0.1`, YouTube chat only shows in overlays and docks
 open on the PC running Streamer.bot. If Streamer.bot isn't running, the overlay retries every
 30 seconds; Twitch and Kick are unaffected.
+
+## Legacy YouTube relay (`ytlegacy`)
+
+The older YouTube source, kept as a URL-only option for overlays that aren't on the PC running Streamer.bot.
+
+YouTube's chat can't be read from the overlay directly (no cross-origin access), and polling
+it through Pages Functions cost ~1,800 requests an hour. Instead a separate Worker,
+`jexchat-youtube` in `workers/youtube/`, holds one Durable Object per YouTube channel. It
+finds the live stream, polls the chat every 2 seconds in alarm batches (about 60 billed
+requests an hour, all on the free plan), and pushes new chat to every overlay connected for
+that channel. When no overlay is connected it stops. It stores nothing.
+
+The Pages site binds to it in `wrangler.toml` (`YOUTUBE_CHAT`, `script_name = "jexchat-youtube"`).
+A Pages deploy fails while that binding names a Worker that doesn't exist, so **the Worker
+must be deployed before the binding is added** (on a fresh setup):
+
+- Dashboard: **Workers & Pages → Create → Import a repository**, pick this repo, set the root
+  directory to `workers/youtube` (Settings → Build), deploy command `npx wrangler deploy`. It redeploys on each push to `main`.
+- Or from a terminal: `cd workers/youtube && npx wrangler deploy`.
+
+To keep the free allowance for your own stream, `YOUTUBE_CHANNELS` in `wrangler.toml` lists
+the allowed `@handles` (or channel IDs), comma-separated. Other
+channels then get a one-time "only works for its owner's channels" notice and the overlay stops
+trying. Empty, any channel can use it.
+
+Without the Worker, `/api/youtube/ws` answers 503 and the overlay keeps retrying; Twitch and
+Kick are unaffected. `node tests/youtube-relay.mjs` tests the relay with a fake YouTube.
 
 ## Tests
 

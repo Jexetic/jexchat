@@ -10,6 +10,7 @@ import { appendText, emojiSpan } from "./emoji.js";
 import { connectTwitch } from "./twitch.js";
 import { connectKick } from "./kick.js";
 import { connectYouTube } from "./youtube.js";
+import { connectYouTubeLegacy } from "./youtube-legacy.js";
 import { loadTwitchBadges } from "./twitch-badges.js";
 import { loadThirdPartyGlobal } from "./thirdparty.js";
 
@@ -153,5 +154,6 @@ if (config.demo) {
 } else {
   if (config.twitch) connectTwitch(config.twitch);
   if (config.kick || config.kickChatroom) connectKick();
-  if (config.youtube) connectYouTube(config.youtube);
+  if (config.ytLegacy) connectYouTubeLegacy(config.ytLegacy);
+  else if (config.youtube) connectYouTube(config.youtube);
 }

@@ -32,6 +32,22 @@ export function youtubeAddress(on, addr) {
   return a || "127.0.0.1:8080";
 }
 
+// Legacy YouTube relay (`ytlegacy`): an @handle, a channel ID (UC…), a video ID, or a
+// youtube.com link holding one of those. Anything else is taken as a handle.
+export function youtubeChannel(raw) {
+  const v = String(raw || "").trim();
+  if (!v) return "";
+  const handle = v.match(/@([\w.-]+)/);
+  if (handle) return "@" + handle[1];
+  const chan = v.match(/(UC[\w-]{22})/);
+  if (chan) return chan[1];
+  const vid = v.match(/(?:v=|youtu\.be\/|\/live\/)([\w-]{11})/);
+  if (vid) return vid[1];
+  if (/^[\w-]{11}$/.test(v)) return v; // the setup page always writes handles with their @
+  const name = v.replace(/^.*youtube\.com\//i, "").replace(/[/?#].*$/, "");
+  return name ? "@" + name : "";
+}
+
 // Every option's default, by its URL name. The setup page (the homepage, /) reads
 // these too, so the generator and the overlay can never disagree.
 // Everything else (outline, max messages, event time, animation,
@@ -83,6 +99,7 @@ export const config = {
   twitch: (p.get("twitch") || "").trim().toLowerCase().replace(/^#/, ""),
   kick: (p.get("kick") || "").trim().toLowerCase(),
   youtube: youtubeAddress(p.get("youtube"), p.get("streamerbot")), // Streamer.bot host:port, "" = off (URL only, not on the setup page)
+  ytLegacy: youtubeChannel(p.get("ytlegacy")), // old relay Worker: @handle, channel ID or video ID; wins over `youtube` (URL only)
 
   // Manual Kick ids, for when the channel lookup is blocked.
   kickChatroom: (p.get("kickchatroom") || "").trim(),
