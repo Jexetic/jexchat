@@ -657,7 +657,7 @@ export function addSystem(n) {
     img.alt = "";
     top.append(img);
   } else {
-    top.append(platIcon(n.platform));
+    if (n.platform) top.append(platIcon(n.platform)); // Streamer.bot system messages have none
     top.append(emojiSpan("sys-icon", ICONS[n.kind] || "★"));
   }
   appendText(top, cleanText(n.text));

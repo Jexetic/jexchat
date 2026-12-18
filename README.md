@@ -75,7 +75,7 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `kick` | | Kick channel name |
 | `kickchatroom`, `kickchannel`, `kickuser` | | Manual Kick ids, only if the channel lookup is blocked |
 | `youtube` | 0 | YouTube chat from Streamer.bot (`youtube=1`, the "YouTube chat" box on the setup page; old `youtube=@handle` URLs still work, the value is ignored) |
-| `streamerbot` | 127.0.0.1:8080 | Streamer.bot WebSocket server `host:port`, if not the default. URL-only |
+| `streamerbot` | 127.0.0.1:8080 | Streamer.bot WebSocket server `host:port`, if not the default. On its own (`streamerbot=1` for the default address) it connects the chat overlay to Streamer.bot for [system messages](#system-messages-from-streamerbot) without YouTube chat. URL-only |
 | `ytlegacy` | | Legacy YouTube source: our relay Worker reads the chat for this `@handle` (or channel ID, or a video ID for one stream), so it works on any PC. Waits for the channel to go live. Only channels in `YOUTUBE_CHANNELS` work. Used instead of `youtube` when both are set. URL-only |
 | `size` | 20 | Font size in px. Emotes, badges and GIFs (up to 7× the font size tall) scale with it |
 | `emotescale` | 1 | Emote size relative to the text (2 = twice as big). Lines with bigger emotes grow to fit them |
@@ -147,6 +147,33 @@ YouTube itself. Set it up once on the streaming PC:
 Because it talks to Streamer.bot on `127.0.0.1`, YouTube chat only shows in overlays and docks
 open on the PC running Streamer.bot. If Streamer.bot isn't running, the overlay retries every
 30 seconds; Twitch and Kick are unaffected.
+
+## System messages from Streamer.bot
+
+Any Streamer.bot action can put a system message (a highlighted line, pinned like other events)
+in the chat overlay. The overlay listens whenever it is connected to Streamer.bot: with `youtube=1`,
+or with `streamerbot=1` (or `streamerbot=host:port`) if you don't use YouTube chat. The WebSocket
+server must be set up as in step 2 above.
+
+In the action, add an **Execute C# Code** sub-action:
+
+```cs
+public class CPHInline
+{
+    public bool Execute()
+    {
+        CPH.TryGetArg("user", out string user);
+        string text = $"{user} just followed!";
+        CPH.WebsocketBroadcastJson(Newtonsoft.Json.JsonConvert.SerializeObject(new { jexchat = "system", text }));
+        return true;
+    }
+}
+```
+
+The message must be JSON with `"jexchat": "system"` and a `text`; other broadcasts are ignored.
+The text is shown as plain text (no HTML or emotes). Like YouTube chat, this only works in
+overlays and docks open on the PC running Streamer.bot. The alerts overlay and emote wall don't
+show these messages.
 
 ## Legacy YouTube relay (`ytlegacy`)
 
