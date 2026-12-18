@@ -67,7 +67,7 @@ export const hooks = { message: null, system: null, status: null, removeById: nu
 // refresh) shows nothing at all.
 const conn = {};
 const DOWN_GRACE = 5000;
-function notice(platform, text, isError = false) {
+export function notice(platform, text, isError = false) {
   const row = el("div", `msg notice ${platform.toLowerCase()}${isError ? " error" : ""}`);
   row.append(el("span", "notice-text", text));
   insertRow(row);

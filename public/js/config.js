@@ -29,7 +29,7 @@ const list = (key) =>
 export function youtubeAddress(on, addr) {
   if (on == null || /^(|0|false|off|no)$/i.test(on.trim())) return "";
   const a = String(addr || "").trim().replace(/^wss?:\/\//i, "").replace(/\/.*$/, "");
-  return a || "127.0.0.1:8080";
+  return a && !/^(1|true|on|yes)$/i.test(a) ? a : "127.0.0.1:8080";
 }
 
 // Legacy YouTube relay (`ytlegacy`): an @handle, a channel ID (UC…), a video ID, or a
@@ -99,6 +99,9 @@ export const config = {
   twitch: (p.get("twitch") || "").trim().toLowerCase().replace(/^#/, ""),
   kick: (p.get("kick") || "").trim().toLowerCase(),
   youtube: youtubeAddress(p.get("youtube"), p.get("streamerbot")), // Streamer.bot host:port, "" = off (setup page checkbox writes youtube=1)
+  // Streamer.bot connection (chat overlay only): on with YouTube, or with `streamerbot` alone
+  // (`streamerbot=1` for the default address) for system messages sent from its actions.
+  streamerbot: youtubeAddress(p.get("youtube"), p.get("streamerbot")) || youtubeAddress(p.get("streamerbot"), p.get("streamerbot")),
   ytLegacy: youtubeChannel(p.get("ytlegacy")), // old relay Worker: @handle, channel ID or video ID; wins over `youtube` (URL only)
 
   // Manual Kick ids, for when the channel lookup is blocked.

@@ -34,11 +34,12 @@ if (config.demo) {
   const { startDemo } = await import("./demo.js");
   startDemo();
 } else {
-  if (!config.twitch && !config.kick && !config.kickChatroom && !config.youtube && !config.ytLegacy) {
+  if (!config.twitch && !config.kick && !config.kickChatroom && !config.streamerbot && !config.ytLegacy) {
     setStatus("Overlay", "no channel set. Open the setup page to build your URL.", true);
   }
   if (config.twitch) connectTwitch(config.twitch);
   if (config.kick || config.kickChatroom) connectKick();
   if (config.ytLegacy) connectYouTubeLegacy(config.ytLegacy);
-  else if (config.youtube) connectYouTube(config.youtube);
+  // Streamer.bot: YouTube chat (unless ytlegacy has it) and system messages from its actions.
+  if (config.streamerbot) connectYouTube(config.streamerbot, { youtube: !!config.youtube && !config.ytLegacy, system: true });
 }

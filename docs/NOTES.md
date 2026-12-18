@@ -34,6 +34,11 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 - Its connection notices use the platform name "Streamer.bot" (`setStatus` in render.js drops "chat" for it): "Connected to Streamer.bot (host:port)". Streamer.bot accepting the subscription doesn't prove it is connected to YouTube (Tyler, Dec 17).
 - `ws://127.0.0.1` from the https site is allowed (loopback isn't mixed content). Only overlays on the PC running Streamer.bot get YouTube chat.
 
+## System messages from Streamer.bot (Dec 18)
+- `CPH.WebsocketBroadcastJson(json)` reaches clients subscribed to `General: ["Custom"]` as `{ event: { source: "General", type: "Custom" }, data: <the JSON, parsed> }` (Streamer.bot client docs, custom-events guide; not yet seen live). `handleCustom` in youtube.js also accepts `data` as a JSON string, in case `WebsocketBroadcastString` sends it that way.
+- The overlay shows only `{"jexchat": "system", "text": "..."}` as a connection-style notice (`notice("streamerbot", text)` in render.js, class `msg notice streamerbot`; Tyler, Dec 18: subtle like connection messages, same height, not highlighted or pinned). Only the chat overlay (and dock) subscribes; `connectYouTube(addr, { youtube, system })` in overlay.js. Alerts and the emote wall still subscribe to YouTube only.
+- `config.streamerbot` is the address the chat overlay connects to: set by `youtube=1` or by `streamerbot` alone (`streamerbot=1` = default address). `config.youtube` still says whether to subscribe to YouTube.
+
 ## Legacy YouTube relay (`workers/youtube/`, `ytlegacy=`)
 - Kept (Tyler, Dec 17) as a URL-only fallback next to Streamer.bot; client in `public/js/youtube-legacy.js`. `ytlegacy` wins when both it and `youtube` are set.
 - A Durable Object per channel polls YouTube's web chat (`youtubei/v1/live_chat/get_live_chat`) every 2s and fans out to every open overlay. It stops when no sockets are left.

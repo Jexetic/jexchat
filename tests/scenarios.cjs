@@ -453,6 +453,35 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('youtube option: on/off and Streamer.bot address', JSON.stringify(r) === JSON.stringify(['', '', '', '127.0.0.1:8080', '127.0.0.1:8080', '192.168.1.5:9000', '10.0.0.2:8080']), JSON.stringify(r));
   await pg.close();
 
+  // 14a1b. System messages from Streamer.bot actions (General.Custom over its WebSocket server)
+  for (const [q, addr, wantYt] of [['streamerbot=1&demo=0&fade=0', '127.0.0.1:8080', false], ['youtube=1&streamerbot=10.0.0.2:9000&demo=0&fade=0', '10.0.0.2:9000', true]]) {
+    const sub = [];
+    pg = await browser.newPage({ viewport: { width: 520, height: 700 } });
+    pg.on('pageerror', (e) => errors.push(q + ': ' + e.message));
+    await pg.routeWebSocket(`ws://${addr}/`, (ws) => {
+      ws.send(JSON.stringify({ request: 'Hello', info: {} }));
+      ws.onMessage((m) => {
+        const d = JSON.parse(m);
+        sub.push(d);
+        ws.send(JSON.stringify({ id: d.id, events: d.events, status: 'ok' }));
+        const ev = (data) => ws.send(JSON.stringify({ timeStamp: '2026-12-18T00:00:00Z', event: { source: 'General', type: 'Custom' }, data }));
+        ev({ jexchat: 'system', text: 'Raffle starts in 5 minutes <b>!</b>' });
+        ev({ event: 'mediaPlayer', action: 'pause' }); // another tool's broadcast
+        ev({ jexchat: 'system', text: '  ' });
+        ev(JSON.stringify({ jexchat: 'system', text: 'sent as a string' }));
+      });
+    });
+    await pg.goto(`${BASE}/overlay.html?${q}`);
+    await pg.waitForTimeout(800);
+    r = await E(pg, () => [...document.querySelectorAll('#chat > .msg.notice.streamerbot:not(.error)')].map((el) => ({ t: el.textContent.trim(), sys: el.classList.contains('sys'), b: !!el.querySelector('b'), h: el.getBoundingClientRect().height, line: document.querySelector('#chat > .msg.notice')?.getBoundingClientRect().height })).filter((x) => !x.t.startsWith('Connected')));
+    const events = sub[0]?.events || {};
+    ok(`Streamer.bot system messages (${q.split('&demo')[0]})`,
+      sub.length === 1 && JSON.stringify(events.General) === '["Custom"]' && !!events.YouTube === wantYt &&
+      r.length === 2 && r[0].t === 'Raffle starts in 5 minutes <b>!</b>' && r[1].t === 'sent as a string' && !r[0].sys && !r[0].b && r[0].h === r[0].line,
+      JSON.stringify({ sub, r }));
+    await pg.close();
+  }
+
   // 14a2. YouTube logo is off by default; YouTube chatters are never sent to 7TV
   pg = await open('demo=0');
   r = await E(pg, async () => {
