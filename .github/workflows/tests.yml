@@ -23,6 +23,8 @@ jobs:
         run: |
           python3 -m http.server 8765 -d public > /dev/null 2>&1 &
           sleep 1
+      - name: Streamer.bot import is up to date
+        run: node streamerbot/build-import.mjs --check
       - name: YouTube relay tests
         run: node tests/youtube-relay.mjs
       - name: Scenario tests

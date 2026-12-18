@@ -14,6 +14,7 @@ python3 -m http.server 8765 -d public &   # serve the site; tests use BASE=http:
 node tests/youtube-relay.mjs              # legacy YouTube relay (no browser)
 node tests/scenarios.cjs                  # chat scenarios
 node tests/stress.cjs                     # break-it checks
+node streamerbot/build-import.mjs --check # Streamer.bot import matches system-message.cs (rebuild without --check)
 ```
 
 - If `require('playwright')` fails, set `NODE_PATH` to the global node_modules (`NODE_PATH=$(npm root -g)`).
