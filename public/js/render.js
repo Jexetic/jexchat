@@ -67,7 +67,7 @@ export const hooks = { message: null, system: null, status: null, removeById: nu
 // refresh) shows nothing at all.
 const conn = {};
 const DOWN_GRACE = 5000;
-function notice(platform, text, isError = false) {
+export function notice(platform, text, isError = false) {
   const row = el("div", `msg notice ${platform.toLowerCase()}${isError ? " error" : ""}`);
   row.append(el("span", "notice-text", text));
   insertRow(row);
@@ -657,7 +657,7 @@ export function addSystem(n) {
     img.alt = "";
     top.append(img);
   } else {
-    if (n.platform) top.append(platIcon(n.platform)); // Streamer.bot system messages have none
+    top.append(platIcon(n.platform));
     top.append(emojiSpan("sys-icon", ICONS[n.kind] || "★"));
   }
   appendText(top, cleanText(n.text));

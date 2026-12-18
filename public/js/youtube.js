@@ -1,7 +1,7 @@
 // YouTube live chat through Streamer.bot: Streamer.bot (running on the streaming PC)
 // reads YouTube chat itself, and the overlay subscribes to its YouTube events over
 // Streamer.bot's local WebSocket server (Servers/Clients → WebSocket Server).
-import { addMessage, addSystem, removeById, removeByUser, setStatus } from "./render.js";
+import { addMessage, addSystem, notice, removeById, removeByUser, setStatus } from "./render.js";
 
 // The Streamer.bot events the overlay shows.
 const EVENTS = ["Message", "MessageDeleted", "UserBanned", "UserTimedout", "SuperChat", "SuperSticker",
@@ -121,7 +121,7 @@ function handleEvent(type, d) {
 function handleCustom(d) {
   if (typeof d === "string") { try { d = JSON.parse(d); } catch { return; } }
   if (d?.jexchat !== "system" || d.text == null || !String(d.text).trim()) return;
-  addSystem({ platform: "", kind: "notice", text: String(d.text) });
+  notice("streamerbot", String(d.text)); // styled like connection notices (Tyler, Dec 18)
 }
 
 // Streamer.bot's WebSocket server: "host:port" from the URL, default 127.0.0.1:8080.

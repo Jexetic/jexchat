@@ -150,8 +150,8 @@ open on the PC running Streamer.bot. If Streamer.bot isn't running, the overlay 
 
 ## System messages from Streamer.bot
 
-Any Streamer.bot action can put a system message (a highlighted line, pinned like other events)
-in the chat overlay. The overlay listens whenever it is connected to Streamer.bot: with `youtube=1`,
+Any Streamer.bot action can put a system message in the chat overlay. It looks like the
+overlay's connection notices: a plain line, quieter than chat. The overlay listens whenever it is connected to Streamer.bot: with `youtube=1`,
 or with `streamerbot=1` (or `streamerbot=host:port`) if you don't use YouTube chat. The WebSocket
 server must be set up as in step 2 above.
 

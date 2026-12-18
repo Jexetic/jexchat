@@ -36,7 +36,7 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 
 ## System messages from Streamer.bot (Dec 18)
 - `CPH.WebsocketBroadcastJson(json)` reaches clients subscribed to `General: ["Custom"]` as `{ event: { source: "General", type: "Custom" }, data: <the JSON, parsed> }` (Streamer.bot client docs, custom-events guide; not yet seen live). `handleCustom` in youtube.js also accepts `data` as a JSON string, in case `WebsocketBroadcastString` sends it that way.
-- The overlay shows only `{"jexchat": "system", "text": "..."}` (kind `notice`, no platform logo). Only the chat overlay (and dock) subscribes; `connectYouTube(addr, { youtube, system })` in overlay.js. Alerts and the emote wall still subscribe to YouTube only.
+- The overlay shows only `{"jexchat": "system", "text": "..."}` as a connection-style notice (`notice("streamerbot", text)` in render.js, class `msg notice streamerbot`; Tyler, Dec 18: subtle like connection messages, same height, not highlighted or pinned). Only the chat overlay (and dock) subscribes; `connectYouTube(addr, { youtube, system })` in overlay.js. Alerts and the emote wall still subscribe to YouTube only.
 - `config.streamerbot` is the address the chat overlay connects to: set by `youtube=1` or by `streamerbot` alone (`streamerbot=1` = default address). `config.youtube` still says whether to subscribe to YouTube.
 
 ## Legacy YouTube relay (`workers/youtube/`, `ytlegacy=`)

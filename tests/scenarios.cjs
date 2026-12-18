@@ -473,11 +473,11 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     });
     await pg.goto(`${BASE}/overlay.html?${q}`);
     await pg.waitForTimeout(800);
-    r = await E(pg, () => [...document.querySelectorAll('#chat > .msg.sys')].map((el) => ({ t: el.textContent.replace(/\s+/g, ' ').trim(), plat: !!el.querySelector('img.plat'), b: !!el.querySelector('b') })));
+    r = await E(pg, () => [...document.querySelectorAll('#chat > .msg.notice.streamerbot:not(.error)')].map((el) => ({ t: el.textContent.trim(), sys: el.classList.contains('sys'), b: !!el.querySelector('b'), h: el.getBoundingClientRect().height, line: document.querySelector('#chat > .msg.notice')?.getBoundingClientRect().height })).filter((x) => !x.t.startsWith('Connected')));
     const events = sub[0]?.events || {};
     ok(`Streamer.bot system messages (${q.split('&demo')[0]})`,
       sub.length === 1 && JSON.stringify(events.General) === '["Custom"]' && !!events.YouTube === wantYt &&
-      r.length === 2 && r[0].t.endsWith('Raffle starts in 5 minutes <b>!</b>') && r[1].t.endsWith('sent as a string') && !r[0].plat && !r[0].b,
+      r.length === 2 && r[0].t === 'Raffle starts in 5 minutes <b>!</b>' && r[1].t === 'sent as a string' && !r[0].sys && !r[0].b && r[0].h === r[0].line,
       JSON.stringify({ sub, r }));
     await pg.close();
   }
