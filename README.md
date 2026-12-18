@@ -150,30 +150,30 @@ open on the PC running Streamer.bot. If Streamer.bot isn't running, the overlay 
 
 ## System messages from Streamer.bot
 
-Any Streamer.bot action can put a system message in the chat overlay. It looks like the
-overlay's connection notices: a plain line, quieter than chat. The overlay listens whenever it is connected to Streamer.bot: with `youtube=1`,
-or with `streamerbot=1` (or `streamerbot=host:port`) if you don't use YouTube chat. The WebSocket
-server must be set up as in step 2 above.
+Any Streamer.bot action can put a system message in the chat overlay: a plain line in yellow
+text, the same height as chat, with no box. The overlay listens whenever it is connected to
+Streamer.bot: with `youtube=1`, or with `streamerbot=1` (or `streamerbot=host:port`) if you don't
+use YouTube chat. The WebSocket server must be set up as in step 2 above.
 
-In the action, add an **Execute C# Code** sub-action:
+Set up once:
 
-```cs
-public class CPHInline
-{
-    public bool Execute()
-    {
-        CPH.TryGetArg("user", out string user);
-        string text = $"{user} just followed!";
-        CPH.WebsocketBroadcastJson(Newtonsoft.Json.JsonConvert.SerializeObject(new { jexchat = "system", text }));
-        return true;
-    }
-}
-```
+1. Copy the whole of [`streamerbot/system-message.sb`](streamerbot/system-message.sb).
+2. In Streamer.bot, click **Import**, paste it into **Import String**, and click **Import**. This adds
+   the action **jexchat - System Message** (group `jexchat`). It has no trigger of its own.
 
-The message must be JSON with `"jexchat": "system"` and a `text`; other broadcasts are ignored.
+Then, in any action that should post a message:
+
+1. Add **Core → Arguments → Set Argument**: variable `text`, value for example `%user% just followed!`.
+2. Add **Core → Actions → Run Action**: **jexchat - System Message**.
+
 The text is shown as plain text (no HTML or emotes). Like YouTube chat, this only works in
 overlays and docks open on the PC running Streamer.bot. The alerts overlay and emote wall don't
 show these messages.
+
+The action's C# is in `streamerbot/system-message.cs`. It broadcasts
+`{"jexchat": "system", "text": "..."}` with `CPH.WebsocketBroadcastJson`; the overlay ignores
+broadcasts without `"jexchat": "system"`. After changing the C#, run
+`node streamerbot/build-import.mjs` to rebuild the import string.
 
 ## Legacy YouTube relay (`ytlegacy`)
 

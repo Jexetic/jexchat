@@ -165,6 +165,8 @@ body.hide-twitch-icon .plat.twitch, body.hide-kick-icon .plat.kick, body.hide-yo
 
 /* connection notices look like regular chat lines */
 .msg.notice.error { color: #ffb4b4; }
+/* system messages sent from Streamer.bot actions: yellow text, no box (Streamer.bot's own connection notices have class "streamer.bot") */
+.msg.notice.streamerbot { color: #ffd600; }
 
 /* emote combos */
 /* One line, always: the emote shrinks to fit, the count and label never wrap. */
