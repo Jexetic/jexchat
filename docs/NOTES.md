@@ -80,3 +80,6 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 - "Pinned" in chat means: system events without `noPin`, and highlighted messages except `highlight: "first"`. `js/alerts.js` uses the same rule; keep them in step if pinning changes.
 - Amounts for the alerts' minimums: Twitch cheers carry `bits` on the addMessage data, Kick gifts carry `kicks` on the addSystem data (chat ignores both).
 - They have no `#chat`/`#pins`, so render.js's chat-only code is guarded by `if (chat)` / `if (pins)`.
+
+## Generator pages (Dec 19)
+- The generator pages (`index.html`, `create/*.html`, `dock.html`) share `public/css/setup.css`, styled after jexetic.com (repo `Jexetic/jexetic.com`, `public/index.html`): `#0e0e13` page, drifting blue glow, glass cards, Lato, Press Start 2P title, frosted light-blue pill buttons. Overlay CSS/JS never loads it. Bump its `?v=` in all four pages when it changes.
