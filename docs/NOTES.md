@@ -75,6 +75,12 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 - See `CLAUDE.md` for the commands.
 - The cloud container can't reach 7TV, Kick, ivr.fi, Twitch IRC or YouTube's innertube, and has no Streamer.bot. Tests mock them; live checks happen in a real browser.
 
+## Performance (measured Dec 20, `tests/perf.cjs`)
+- JS and memory are light: about 1ms of script per message, the DOM stays near 300-400 nodes (40 rows), and the heap stays flat over 40,000 messages (stress test 10). Every cache and id set is capped (`seenIds` 2000, `deletedIds` 500, pronouns 3000, 7TV users forgotten after `FORGET_AFTER`). The only intervals are `checkPins` (500ms), the poll tick while a poll runs, and socket watchdogs.
+- 7TV paints are static (background-clip text and drop-shadow filters), so they cost nothing while chat is still and little more than plain names while it moves.
+- The sub/VIP/mod name shimmer is the one heavy thing. It's a `background-position` animation, which the compositor can't run, so every running shimmer restyles and repaints every frame. With 40 sub rows on screen and no new messages, the browser used about 40% of a core and 105ms of main-thread time a second, against 1% and 3ms with the shimmer off. At 10 messages a second it's 43% against 27%. These were measured in headless Chromium, which paints in software, so OBS on a GPU will be lower, but the main-thread style work is the same.
+- Things that didn't help: `will-change: transform` on the shimmer copy, running only the newest 8 shimmers, and one shared `@property` animation on `:root` (that one made style work worse). CSS `animation-play-state: paused` doesn't stop it either, because `syncShimmer` sets `startTime` from script. Only `animation: none` brings the cost down to idle. `steps(60)` (15fps) roughly halves it.
+
 ## Other overlays (emote wall, alerts)
 - They reuse the Twitch, Kick and YouTube connections through `hooks` in `render.js`. When a hook is set, render.js hands over the raw message and skips its own duplicate-id check, ignore list and early-delete tracking, so the page must do those itself (see `js/alerts.js`).
 - "Pinned" in chat means: system events without `noPin`, and highlighted messages except `highlight: "first"`. `js/alerts.js` uses the same rule; keep them in step if pinning changes.
