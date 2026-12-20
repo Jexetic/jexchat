@@ -20,3 +20,4 @@ node streamerbot/build-import.mjs --check # Streamer.bot import matches system-m
 - If `require('playwright')` fails, set `NODE_PATH` to the global node_modules (`NODE_PATH=$(npm root -g)`).
 - Set `CHROME=/path/to/chrome` to use a specific browser.
 - After a fix, add a test that would have caught the bug.
+- `node tests/perf.cjs` measures CPU and main-thread time for idle and busy chat (not in CI, timings depend on the machine). Run it before and after anything that adds animations or filters.

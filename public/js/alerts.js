@@ -34,7 +34,7 @@ function messageRow(m) {
   if (m.accent) row.classList.add("accent-" + m.accent);
   row.dataset.id = m.id || "";
   row.dataset.user = m.userKey || "";
-  setNameColor(row, m.color, m.user, m.roles);
+  setNameColor(row, m.color, m.user);
   if (m.note) row.append(el("div", "note", m.note));
   if (m.reply) {
     const r = el("div", "reply");
@@ -55,7 +55,7 @@ function systemRow(n) {
   const row = el("div", `msg sys ${n.platform} kind-${n.kind || "notice"}`);
   row.dataset.id = n.id || "";
   row.dataset.user = n.userKey || "";
-  setNameColor(row, n.color, n.user || n.text, n.roles);
+  setNameColor(row, n.color, n.user || n.text);
   if (n.tint) row.style.setProperty("--accent", n.tint);
   const top = el("div", "sys-text");
   top.append(platIcon(n.platform), emojiSpan("sys-icon", ICONS[n.kind] || "★"));

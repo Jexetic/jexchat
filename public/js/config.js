@@ -51,7 +51,7 @@ export function youtubeChannel(raw) {
 // Every option's default, by its URL name. The setup page (the homepage, /) reads
 // these too, so the generator and the overlay can never disagree.
 // Everything else (outline, max messages, event time, animation,
-// 7TV/BTTV/FFZ, subs, shared chat, combos, GIFs, replies, shimmers…) is fixed.
+// 7TV/BTTV/FFZ, subs, shared chat, combos, GIFs, replies…) is fixed.
 export const DEFAULTS = {
   size: 20, emotescale: 1, fade: 30, twitchicon: false, kickicon: false,
   pronouns: false, hidelinks: false, censor: false, demo: false, youtube: false, youtubeicon: false,

@@ -144,36 +144,9 @@ function readable(hex) {
   return `rgb(${r | 0},${g | 0},${b | 0})`;
 }
 
-// The second gradient colour: the same colour turned 60° round the colour wheel and shifted in
-// lightness, so the shimmer is clearly visible. Greys and white (no hue to turn) get a darker or
-// lighter grey instead; colours that look bright get a much darker partner so the shimmer still shows.
-function subPartner([r, g, b]) {
-  r /= 255; g /= 255; b /= 255;
-  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
-  let h = 0, s = 0;
-  if (d) {
-    s = d / (1 - Math.abs(2 * l - 1));
-    h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-    h *= 60;
-  }
-  // How bright the colour looks (yellow and green look far brighter than blue at the same HSL lightness).
-  const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  if (s < 0.15) return `hsl(${Math.round(h)},${Math.round(s * 100)}%,${Math.round((l > 0.6 ? l - 0.5 : l + 0.35) * 100)}%)`;
-  // Bright colours get a clearly darker partner; darker ones a lighter partner.
-  const l2 = luma > 0.55 ? 0.4 : Math.min(0.82, Math.max(0.45, l > 0.66 ? l - 0.3 : l + 0.22));
-  return `hsl(${Math.round(h + 60) % 360},${Math.round(Math.min(1, s + 0.15) * 100)}%,${Math.round(l2 * 100)}%)`;
-}
-
-// Sets a row's name colour, and for subs/VIPs/mods a second colour for the moving gradient.
-export function setNameColor(row, color, fallbackName, roles = {}) {
-  const c = readable(color) || fallbackColor(fallbackName);
-  row.style.setProperty("--name-color", c);
-  if (!(roles.sub || roles.vip || roles.mod)) return;
-  const m = /rgb\((\d+),(\d+),(\d+)\)/.exec(c) || /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c);
-  if (!m) return;
-  const rgb = m.slice(1, 4).map((v) => (c.startsWith("rgb") ? +v : parseInt(v, 16)));
-  row.style.setProperty("--name-color2", subPartner(rgb));
-  row.classList.add("subgrad");
+// Sets a row's name colour.
+export function setNameColor(row, color, fallbackName) {
+  row.style.setProperty("--name-color", readable(color) || fallbackColor(fallbackName));
 }
 
 // Emote modifier effects. Static ones go on the image; moving ones go on the
@@ -403,20 +376,6 @@ function insertRow(row) {
   row.classList.add("enter");
   row.addEventListener("animationend", () => row.classList.remove("enter"), { once: true });
   chat.append(row);
-  syncShimmer(row);
-}
-
-// Name shimmers all run on one clock: each shimmer's animation is pinned to the
-// page's start time, so every name's bands and glint move together. (A CSS
-// animation otherwise starts when its row appears, and moving a row restarts it.)
-// A name that wraps onto two lines can't carry the shimmer copy (it is one unwrapped
-// line), so it stays a plain outlined name.
-function syncShimmer(row) {
-  if (!row.classList.contains("subgrad")) return;
-  for (const n of row.querySelectorAll(".name")) {
-    if (n.getClientRects().length > 1) n.classList.add("wrapped");
-    for (const a of n.getAnimations({ subtree: true })) a.startTime = 0;
-  }
 }
 
 const pinned = (row) => Number(row.dataset.pinUntil || 0) > Date.now();
@@ -454,7 +413,6 @@ function checkPins() {
     if (pinned(row) && !row.classList.contains("out")) {
       row.classList.remove("enter");
       pins.append(row);
-      syncShimmer(row);
     }
   }
   const live = [...pins.children].filter((r) => r.classList.contains("msg") && !r.classList.contains("out")); // not the poll card
@@ -497,7 +455,6 @@ export function nameLine(m, cls) {
     });
   }
   const name = el("span", "name", cleanName(m.user));
-  name.dataset.name = name.textContent; // the name shimmer draws this copy over the name (overlay.css)
   line.append(name);
   return line;
 }
@@ -537,7 +494,7 @@ export function addMessage(m) {
   if (m.accent) row.classList.add("accent-" + m.accent);
   row.dataset.id = m.id || "";
   row.dataset.user = m.userKey || "";
-  setNameColor(row, m.color, m.user, m.roles);
+  setNameColor(row, m.color, m.user);
 
   if (m.note) row.append(el("div", "note", m.note));
   if (m.reply) {
@@ -646,7 +603,7 @@ export function addSystem(n) {
   const row = el("div", `msg sys ${n.platform} kind-${n.kind || "notice"}${n.noPin ? " no-pin" : ""}`);
   row.dataset.id = n.id || "";
   row.dataset.user = n.userKey || "";
-  setNameColor(row, n.color, n.user || n.text, n.roles);
+  setNameColor(row, n.color, n.user || n.text);
   if (n.tint) row.style.setProperty("--accent", n.tint); // e.g. a Super Chat's own colour
 
   const top = el("div", "sys-text");
