@@ -25,7 +25,7 @@ function cpu() {
 
 (async () => {
   const browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), args: ['--js-flags=--expose-gc'] });
-  // fill: rows shown before measuring; sub: whether they have a sub badge (name shimmer);
+  // fill: rows shown before measuring; sub: whether they have a sub badge;
   // rate: messages a second while measuring (every third one a sub); css: extra CSS to try a change.
   async function run(name, { fill = 0, sub = true, rate = 0, css = '' } = {}) {
     const ctx = await browser.newContext({ viewport: { width: 450, height: 900 } });
@@ -62,10 +62,8 @@ function cpu() {
   }
   await run('Empty overlay, idle');
   await run('40 rows, no subs, idle', { fill: 40, sub: false });
-  await run('40 sub rows (name shimmer), idle', { fill: 40 });
-  await run('40 sub rows, shimmer off, idle', { fill: 40, css: '.subgrad .name::after { animation: none !important; }' });
+  await run('40 sub rows, idle', { fill: 40 });
   await run('Busy chat, 10 msg/s', { fill: 40, sub: false, rate: 10 });
-  await run('Busy chat, 10 msg/s, shimmer off', { fill: 40, sub: false, rate: 10, css: '.subgrad .name::after { animation: none !important; }' });
   await run('Flood, 50 msg/s', { fill: 40, sub: false, rate: 50 });
   await browser.close();
 })();

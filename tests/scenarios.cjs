@@ -890,54 +890,37 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     r.plain === 0 && r.texts.some((t) => t.includes('LaNebulaa resubscribed for 36 months!') && !t.includes('🎉')) && r.texts.some((t) => t.includes('snow resubscribed for 9 months!') && t.includes('Josh deserves gold stars')), JSON.stringify(r));
   await pg.close();
 
-  // Name shimmer: always on for subs, VIPs and mods, both platforms; others plain. Old subgradient=0 ignored.
-  pg = await open('demo=0&subgradient=0');
-  r = await E(pg, () => {
-    T.msg(1, 'plain', 'hi');
-    T.feed('@badges=subscriber/6;color=#1E90FF;display-name=subby;emotes=;id=sg1;room-id=1;user-id=2 :subby!x@x PRIVMSG #chan :hello');
-    T.kmsg(3, 'ksub', 'yo', { badges: [{ type: 'subscriber', text: 'Sub', count: 2 }] });
-    const rows = T.rows();
-    const info = (row) => { const n = row.querySelector('.name'); const cs = getComputedStyle(n), sh = getComputedStyle(n, '::after'); return { cls: row.classList.contains('subgrad'), anim: sh.animationName, c2: row.style.getPropertyValue('--name-color2'), filter: cs.filter, outline: cs.textShadow === getComputedStyle(row.querySelector('.text')).textShadow, copy: sh.content === `"${n.textContent}"` }; };
-    return rows.map(info);
-  });
-  ok('Sub gradient: subs shimmer, non-subs do not',
-    !r[0].cls && r[0].anim === 'none' && r[1].cls && r[1].anim === 'subgrad' && r[1].c2 && r[1].filter === 'none' && r[1].outline && r[1].copy && r[2].cls && r[2].anim === 'subgrad', JSON.stringify(r));
-  await pg.close();
+  // No name shimmer (Tyler, Dec 20: removed for CPU): subs, VIPs and mods get a plain name like everyone else.
   pg = await open('demo=0');
-  r = await E(pg, async () => {
-    const L = (id) => T.feed(`@badges=subscriber/6;color=#1E90FF;display-name=s${id};emotes=;id=sy${id};room-id=1;user-id=${id} :s${id}!x@x PRIVMSG #chan :hi`);
-    L(1); await T.wait(700); L(2); await T.wait(1300); L(3);
-    return T.rows().map((row) => row.querySelector('.name').getAnimations({ subtree: true })[0]?.currentTime).map((t) => Math.round(t % 4000));
-  });
-  ok('Name shimmers run in sync', r.length === 3 && Math.max(...r) - Math.min(...r) <= 20, JSON.stringify(r));
-  await pg.close();
-  pg = await open('demo=0&vipgradient=0&modgradient=0');
   r = await E(pg, () => {
     const L = (id, b) => T.feed(`@badges=${b};color=#1E90FF;display-name=u${id};emotes=;id=r${id};room-id=1;user-id=${id} :u${id}!x@x PRIVMSG #chan :hi`);
     L(1, 'subscriber/6'); L(2, 'vip/1'); L(3, 'moderator/1');
-    T.kmsg(4, 'kvip', 'yo', { badges: [{ type: 'vip', text: 'VIP' }] });
-    T.kmsg(5, 'kmod', 'yo', { badges: [{ type: 'moderator', text: 'Mod' }] });
-    return T.rows().map((r) => r.classList.contains('subgrad'));
+    T.kmsg(4, 'ksub', 'yo', { badges: [{ type: 'subscriber', text: 'Sub', count: 2 }] });
+    return { anims: document.getAnimations().filter((a) => a.animationName !== 'in-fade').length, after: T.rows().map((r) => getComputedStyle(r.querySelector('.name'), '::after').content) };
   });
-  ok('Subs, VIPs and mods shimmer on both platforms (old toggles ignored)', JSON.stringify(r) === '[true,true,true,true,true]', JSON.stringify(r));
-  // The shimmer copy must sit exactly over the outlined name: paint the name underneath magenta
-  // and check none of it shows around the copy.
-  await E(pg, () => {
-    const n = T.rows()[0].querySelector('.name');
-    n.style.color = '#ff00ff';
-    document.getAnimations().forEach((a) => { a.pause(); a.currentTime = 1000; });
+  ok('Subs, VIPs and mods have no name shimmer (nothing keeps animating)', r.anims === 0 && r.after.every((c) => c === 'none'), JSON.stringify(r));
+  await pg.close();
+
+  // 7TV paints stay (Tyler, Dec 20), on subs too.
+  pg = await browser.newPage({ viewport: { width: 520, height: 700 } });
+  pg.on('pageerror', (e) => errors.push('paint: ' + e.message));
+  await pg.route(/7tv\.io\/v4\/gql/, (route) => {
+    const q = JSON.parse(route.request().postData()).query;
+    const users = {};
+    for (const m of q.matchAll(/(u\d+):userByConnection/g)) users[m[1]] = { id: 'stv', style: { activePaintId: 'p1' }, personalEmoteSet: null };
+    route.fulfill({ json: { data: { users } } });
   });
-  const shot = (await pg.locator('#chat > .msg.subgrad .name').first().screenshot()).toString('base64');
-  r = await E(pg, async (b64) => {
-    const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
-    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
-    const x = c.getContext('2d'); x.drawImage(img, 0, 0);
-    const d = x.getImageData(0, 0, c.width, c.height).data;
-    let magenta = 0;
-    for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 80 && d[i + 2] > 200) magenta++;
-    return magenta;
-  }, shot);
-  ok('Shimmer copy lines up exactly over the outlined name', r === 0, `${r} magenta pixels`);
+  await pg.route(/7tv\.io\/v3\/gql/, (route) => route.fulfill({ json: { data: { cosmetics: { badges: [], paints: [{ id: 'p1', name: 'P', function: 'LINEAR_GRADIENT', angle: 90, repeat: false, stops: [{ at: 0, color: -16776961 }, { at: 1, color: 16711935 }], shadows: [{ x_offset: 0, y_offset: 0, radius: 2, color: 255 }] }] } } } }));
+  await pg.goto(`${BASE}/overlay.html?twitch=x`);
+  await pg.waitForTimeout(300);
+  r = await pg.evaluate(async () => {
+    const tw = await import('/js/twitch.js');
+    tw.feedTwitchLine('@badges=subscriber/6;color=#1E90FF;display-name=Painted;emotes=;id=pt1;room-id=1;user-id=777 :painted!x@x PRIVMSG #chan :hi');
+    await new Promise((res) => setTimeout(res, 2500));
+    const n = document.querySelector('#chat > .msg .name');
+    return { painted: n.classList.contains('painted'), bg: n.style.backgroundImage.startsWith('linear-gradient'), filter: n.style.filter.includes('drop-shadow'), anims: document.getAnimations().length };
+  });
+  ok('7TV paints still show on a sub\'s name, with no animation', r.painted && r.bg && r.filter && r.anims === 0, JSON.stringify(r));
   await pg.close();
 
   // Twemoji: emoji become images with Twemoji's file names; text-style symbols stay text.

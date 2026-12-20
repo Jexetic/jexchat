@@ -111,30 +111,6 @@ body.dock .msg a.link { color: inherit; text-decoration: underline; }
   background-repeat: no-repeat;
   text-shadow: none;
 }
-/* subs, VIPs and mods: a tight band pattern of the name's own colour and a partner colour that drifts
-   along, plus a bright glint sweeping across. The bands are short (3em) so the gradient reads even
-   when still. 7TV paints win.
-   The name itself stays plain text with the normal outline; the shimmer is a copy of the name
-   (data-name) laid exactly over it. So the outline matches other text and is drawn once, not
-   re-filtered on every animation frame. */
-.subgrad .name:not(.painted) { position: relative; }
-.subgrad .name:not(.painted):not(.wrapped)::after {
-  content: attr(data-name);
-  position: absolute; left: 0; top: 0;
-  white-space: nowrap; pointer-events: none;
-  line-height: normal; /* same box as the inline name's own text, so the copy lines up */
-  color: transparent;
-  -webkit-background-clip: text;
-  background-clip: text;
-  background-image:
-    linear-gradient(105deg, transparent 42%, rgba(255,255,255,.85) 50%, transparent 58%),
-    linear-gradient(90deg, var(--name-color), var(--name-color2) 50%, var(--name-color));
-  background-size: 300% 100%, 3em 100%;
-  background-repeat: repeat-x;
-  text-shadow: none;
-  animation: subgrad 4s linear infinite;
-}
-@keyframes subgrad { to { background-position: -150% 0, -3em 0; } }
 .sep { color: var(--name-color, #fff); }
 
 /* emotes, with zero-width emotes stacked on the emote before them */
