@@ -102,6 +102,8 @@ body.dock .msg a.link { color: inherit; text-decoration: underline; }
 .badge.pill.vip { background: #e005b9; }
 .badge.pill.subscriber, .badge.pill.founder { background: #6441a5; }
 
+/* a right-to-left name (Arabic, Hebrew) must not reorder the message after it */
+.name, .reply-user { unicode-bidi: isolate; }
 .name { font-weight: 600; color: var(--name-color, #fff); }
 .name.painted {
   color: transparent;

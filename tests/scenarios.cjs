@@ -1291,6 +1291,44 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Poll: // separates options like |', r.slashes === 'Pizza,Tacos,Both Pizza or tacos?', JSON.stringify(r));
   await pg.close();
 
+  // 19. Right-to-left names stay left of their message, whatever it starts with
+  {
+    const rtl = (sel) => {
+      const rect = (n) => { const g = document.createRange(); g.selectNodeContents(n); return g.getBoundingClientRect(); };
+      return [...document.querySelectorAll(sel)].flatMap((row) => {
+        const pairs = [...row.querySelectorAll('.name')].map((n) => ['name', n, n.parentElement.querySelector('.text')]);
+        const u = row.querySelector('.reply-user');
+        if (u) pairs.push(['reply', u, u.nextElementSibling]);
+        return pairs.map(([kind, n, t]) => ({ kind, painted: n.classList.contains('painted'), text: t.textContent, ok: rect(n).width > 0 && rect(n).right <= rect(t).left + 1 }));
+      });
+    };
+    const resub = '@badges=;color=;display-name=أحمد;emotes=;id=rtlsub;login=ahmad;room-id=1;user-id=60;msg-id=resub;msg-param-cumulative-months=5;system-msg=أحمد\\ssubscribed\\sfor\\s5\\smonths! :tmi.twitch.tv USERNOTICE #chan :123 hello';
+    for (const q of ['', 'dock=1']) {
+      pg = await open(q);
+      await E(pg, (line) => {
+        for (const text of ['123 hello', '2', 'مرحبا بكم', 'hello مرحبا']) {
+          T.msg(60, 'أحمد', text);
+          T.msg(61, 'דוד', text, { tags: `;reply-parent-display-name=أحمد;reply-parent-msg-body=${text.replace(/ /g, '\\s')}` });
+          T.kmsg(62, 'أحمد', text);
+        }
+        T.msg(60, 'أحمد', '\u0001ACTION 123 waves\u0001');
+        T.feed(line);
+        T.msg(63, 'أحمد', '123 painted');
+        T.rows().pop().querySelector('.name').classList.add('painted');
+      }, resub);
+      r = await pg.evaluate(rtl, '#chat > .msg');
+      ok(`Right-to-left names stay left of the message and reply text (${q || 'chat'})`, r.length === 19 && r.every((x) => x.ok), JSON.stringify(r.filter((x) => !x.ok)) + r.length);
+      await pg.close();
+    }
+    pg = await browser.newPage({ viewport: { width: 520, height: 200 } });
+    await pg.goto(`${BASE}/alerts.html`);
+    await pg.waitForTimeout(400);
+    await pg.evaluate(async (line) => (await import('/js/twitch.js')).feedTwitchLine(line), resub);
+    r = await pg.evaluate(rtl, '#alerts > .msg');
+    ok('Right-to-left names stay left of the message in alerts', r.length === 1 && r[0].ok, JSON.stringify(r));
+    await pg.close();
+  }
+
   ok('No page errors', errors.length === 0, errors.join(' || '));
   await browser.close();
   for (const t of results) console.log(`${t.pass ? 'PASS' : 'FAIL'}  ${t.name}${t.info && !t.pass ? '  -- ' + t.info : ''}`);
