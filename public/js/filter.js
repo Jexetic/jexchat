@@ -12,9 +12,9 @@ const STEMS = [
   "nigg", "n1gg", "nigga", "fag", "f4g", "faggot", "retard", "tranny", "kike", "spic", "chink", "gook", "wetback", "beaner", "coon", "dyke",
 ];
 // Whole words only (would hit innocent words as stems).
-const WORDS = ["ass", "asses", "arse", "cock", "cocks", "tits", "titties", "boob", "boobs", "piss", "pissed", "hoe", "hoes"];
+const WORDS = ["arse", "cock", "cocks", "tits", "titties", "boob", "boobs", "piss", "pissed", "hoe", "hoes"];
 // Real words that start with a stem.
-const ALLOW = new Set(["dickens", "dickinson", "cumulative", "cumbersome", "cumin", "retardant", "retardation", "cucumber", "document", "spicy", "spice", "spices", "cocktail", "cocktails", "cockpit", "shitake", "shiitake", "prickly", "pussycat", "fagin", "coonhound", "raccoon", "scunthorpe", "assassin", "assess", "assessment", "assist", "assistant", "assume", "class", "pass", "bass", "grass", "mass"]);
+const ALLOW = new Set(["dickens", "dickinson", "cumulative", "cumbersome", "cumin", "cumberland", "cumbria", "fukushima", "fukuoka", "retardant", "retardation", "cucumber", "document", "spicy", "spice", "spices", "spiced", "spicier", "spiciest", "cocktail", "cocktails", "cockpit", "shitake", "shiitake", "prickly", "pussycat", "fagin", "coonhound", "raccoon", "scunthorpe", "assassin", "assess", "assessment", "assist", "assistant", "assume", "class", "pass", "bass", "grass", "mass"]);
 
 // Slurs stay fully hidden: a visible ending would still give the word away.
 const SLURS = new Set(["nigg", "n1gg", "nigga", "fag", "f4g", "faggot", "retard", "tranny", "kike", "spic", "chink", "gook", "wetback", "beaner", "coon", "dyke"]);

@@ -18,10 +18,10 @@ A single chat overlay for **Twitch**, **Kick** and **YouTube**, built for OBS br
 - **Twitch badges** as images (global and the channel's own sub and bits badges)
 - **Kick badges**, with the channel's custom subscriber badges as images
 - **System messages**: subs, resubs, gifted subs, raids and hosts, watch streaks, announcements, bits, Kick gifts and redemptions
-- **Moderation**: messages are removed when deleted, and all of a user's messages are removed on a timeout or ban, on both platforms
+- **Moderation**: messages are removed when deleted, and all of a user's messages are removed on a timeout or ban, on both platforms (a sub or other event of theirs stays, without the text they typed with it)
 - **Twitch chat GIFs** from Tier 2/3 subs (Twitch's built-in GIF picker)
 - **Cheermotes**: Twitch's built-in cheermotes (Cheer100, Kappa500 …) show as animated images with the amount in the tier colour; a channel's own custom cheermotes stay as text
-- **Emote combos**: when several people send the same emote-only message in a row, they collapse into one "KEKW ×5 combo" row
+- **Emote combos**: when several people send the same emote-only message in a row, they collapse into one "KEKW ×5 combo" row (highlighted messages such as redeems keep their own row)
 - Replies, first-time chatters, highlighted messages and Twitch shared chat
 
 ## Emote wall

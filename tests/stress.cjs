@@ -351,6 +351,21 @@ const FAKE_WS = () => {
   ok('Kick: recovers after the token relay fails for 5 minutes', r.open === 1, `${r.open} open`);
   await pg.close();
 
+  // 9 (cont). Connected, but the chat subscription is refused: a notice, then a new try that works.
+  pg = await open('kick=chan&kickchatroom=1', { fakeWs: true, clock: true, setup: (p) => p.route(/\/api\/kick\/token/, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ token: 't' }) })) });
+  await pg.clock.runFor(1000);
+  await E(pg, () => window.__ws.find((w) => w.url.includes('/api/kick/ws')).recv(JSON.stringify({ id: 1, connect: { ttl: 3600 } }) + '\n' + JSON.stringify({ id: 2, error: { code: 100, message: 'internal server error' } })));
+  await pg.clock.runFor(3000);
+  r = await E(pg, () => {
+    const k = window.__ws.filter((w) => w.url.includes('/api/kick/ws'));
+    const notices = () => [...document.querySelectorAll('.notice')].map((n) => n.textContent).join(' | ');
+    const refused = notices();
+    k.at(-1).recv(JSON.stringify({ id: 2, subscribe: {} }));
+    return { sockets: k.length, open: k.filter((w) => w.readyState <= 1).length, refused, after: notices() };
+  });
+  ok('Kick: a refused chat subscription shows a notice and is retried', r.sockets === 2 && r.open === 1 && r.refused.includes('subscription refused') && r.after.includes('Connected to Kick chat'), JSON.stringify(r));
+  await pg.close();
+
   // 9a. Streamer.bot socket (YouTube): subscribes, survives junk, reconnects one socket at a time.
   pg = await open('youtube=1&fade=0', { fakeWs: true, clock: true });
   await pg.clock.runFor(1000);
@@ -508,6 +523,21 @@ const FAKE_WS = () => {
   });
   ok('Long run (40k messages): DOM stays the same size', r.b.nodes <= r.a.nodes * 1.3 + 50, `${r.a.nodes} -> ${r.b.nodes} nodes`);
   ok('Long run: JS heap doesn\'t keep growing', !r.a.heap || r.b.heap < r.a.heap * 1.6 + 5e6, `${(r.a.heap / 1e6).toFixed(1)}MB -> ${(r.b.heap / 1e6).toFixed(1)}MB`);
+  await pg.close();
+
+  // 10b. Finished combos are let go even when nobody is ever deleted or banned.
+  pg = await open('fade=0');
+  {
+    const cdp = await pg.context().newCDPSession(pg);
+    const nodes = async () => { await cdp.send('HeapProfiler.collectGarbage'); return (await cdp.send('Memory.getDOMCounters')).nodes; };
+    const run = () => E(pg, async () => {
+      for (let i = 0; i < 300; i++) { T.msg(1, 'a', 'Kappa', { emotes: '25:0-4' }); T.msg(2, 'b', 'Kappa', { emotes: '25:0-4' }); T.msg(3, 'c', 'text'); }
+      await T.wait(400);
+    });
+    await run(); const n1 = await nodes();
+    await run(); const n2 = await nodes();
+    ok('Long run: old combos are not kept in memory', n2 < n1 + 1000, `${n1} -> ${n2} nodes`);
+  }
   await pg.close();
 
   // 11. Emote wall under a flood.

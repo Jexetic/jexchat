@@ -3,6 +3,7 @@ import { config } from "./config.js";
 import { addMessage, addSystem, removeById, removeByUser, clearPlatform, setStatus } from "./render.js";
 import { stv } from "./seventv.js";
 import { getJSON, retry } from "./net.js";
+import { cleanText } from "./filter.js";
 
 // Kick moved chat to a Centrifugo socket in Oct 2026. It only accepts kick.com,
 // so the overlay connects through this site's relay (functions/api/kick/).
@@ -146,6 +147,10 @@ function handleChat(d) {
   addMessage({ ...sender(d), user: s.username || "?", fragments: native, reply });
 }
 
+// Text typed with a redeem or gift, shown on the event's own line with its Kick emotes.
+const typedText = (text) =>
+  kickFragments(text).map((f) => (f.type === "text" ? { ...f, text: cleanText(f.text) } : f));
+
 function sys(kind, text, extra = {}) {
   addSystem({ platform: "kick", kind, text, ...extra });
 }
@@ -183,13 +188,13 @@ function handleEventData(event, d) {
     case "RewardRedeemedEvent":
       // Like Twitch: only redeems the viewer typed a message with (big channels get dozens of plain ones a minute).
       if (String(d.user_input || "").trim())
-        sys("redeem", `${d.username || "Someone"} redeemed ${d.reward_title || "a reward"}: ${String(d.user_input).trim()}`);
+        sys("redeem", `${d.username || "Someone"} redeemed ${d.reward_title || "a reward"}: `, { topFragments: typedText(String(d.user_input).trim()) });
       break;
     case "KicksGifted": {
       const who = d.sender?.username || "Someone";
       const n = +d.gift?.amount || 0;
       const amt = n ? `${n} Kick${n === 1 ? "" : "s"}` : "Kicks";
-      sys("kicks", `${who} sent ${amt}${d.gift?.name ? " (" + d.gift.name + ")" : ""}` + (d.message ? `: ${d.message}` : ""), { kicks: n });
+      sys("kicks", `${who} sent ${amt}${d.gift?.name ? " (" + d.gift.name + ")" : ""}` + (d.message ? ": " : ""), { kicks: n, topFragments: d.message ? typedText(d.message) : null });
       break;
     }
     default:
@@ -278,6 +283,12 @@ export async function connectKick() {
         if (msg.error) {
           console.warn("[kick] error", msg.error);
           if (msg.id === 1) setStatus("Kick", "error: " + (msg.error.message || msg.error.code), true);
+          if (msg.id === firstSubId) {
+            // Connected, but no chat would ever arrive: say so and start over.
+            setStatus("Kick", `chat subscription refused (${msg.error.message || msg.error.code}). Retrying…`, true);
+            finish();
+            return;
+          }
           continue;
         }
         if (msg.id === 1 && msg.connect) {
