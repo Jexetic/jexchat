@@ -76,6 +76,9 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 - `.emote-stack::before` gives the stack a fixed baseline so `--emote-va` also centres capped wide emotes, which are shorter than `--emote-h`. `middle` wouldn't need it, but has the problem above.
 - Every row must be a whole number of pixels tall (Dec 16). The chat is bottom-anchored, so one fractional row (a reply line was 51.28px) puts every row above it on a fraction of a pixel. Images and text round to the pixel grid differently there, so badges hopped 1px against their name as chat scrolled. `overlay.css` rounds `--line-px`, `--emote-h`, `--emote-va`, the reply/note line height and the combo emote with CSS `round()` (Chromium 125+, so OBS 31+; Tyler doesn't support older OBS). Chromium puts a line's text on whole pixels, so `--emote-va` must be whole pixels too or an emote pokes 0.2px out of the line at sizes like 22. Emotes wider than 3:1 and GIFs wider than the overlay get their height from their shape, so they need rounding too: capped emotes in CSS, GIFs when they load in `render.js` (Dec 22). Stress test 5b checks every kind of row, plus the poll card, at 4 sizes and 4 emote scales; add new kinds of row or inline image there, in shapes that would come out fractional.
 
+## Right-to-left names (Dec 22)
+- `.name` and `.reply-user` have `unicode-bidi: isolate`. Without it, an Arabic or Hebrew name pulls a message that starts with a number or more right-to-left text to its left. Isolating the name alone is enough; the message text doesn't need it. Any new inline element that shows a name before typed text needs it too (scenario 19).
+
 ## Testing
 - See `CLAUDE.md` for the commands.
 - The cloud container can't reach 7TV, Kick, ivr.fi, Twitch IRC or YouTube's innertube, and has no Streamer.bot. Tests mock them; live checks happen in a real browser.
