@@ -189,27 +189,67 @@ const FAKE_WS = () => {
 
   // 5b. Every row is a whole number of pixels tall. A fractional row puts the rows above it on a
   // fraction of a pixel, and there images (badges) round differently from text, so badges hop 1px.
-  const png = require('fs').readFileSync(require('path').join(__dirname, '../public/img/kick/og.svg'));
-  const bad = [];
+  // Stand-in images in the shapes that matter: square and wide emotes, and GIFs, one of them wider than the overlay.
+  const shapes = { 'wide.test': [128, 32], 'verywide.test': [300, 32], 'gif.test': [498, 280], 'widegif.test': [640, 150], 'tallgif.test': [200, 401] };
+  const svgImg = (rt) => {
+    const [w, h] = shapes[new URL(rt.request().url()).hostname] || [28, 28];
+    return rt.fulfill({ contentType: 'image/svg+xml', body: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="#fc0"/></svg>` });
+  };
+  const sendJson = (body) => (rt) => rt.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+  const stvEmote = (name, host, flags = 0) => ({ id: name, name, flags, data: { id: name, name, flags: 0, host: { url: `https://${host}`, files: [{ name: '1x.webp' }] } } });
+  const rowSetup = async (p) => {
+    await p.route((u) => /jtvnw\.net|cloudfront\.net|jsdelivr\.net|\.test$/.test(u.hostname), svgImg);
+    await p.route('https://7tv.io/v3/emote-sets/global', sendJson({ id: 'g', emotes: [stvEmote('Norm', 'norm.test'), stvEmote('Wide', 'wide.test'), stvEmote('VeryWide', 'verywide.test'), stvEmote('Zw', 'zw.test', 1), stvEmote('ZwWide', 'wide.test', 1)] }));
+    await p.route('https://api.pronouns.alejo.io/v1/pronouns', sendJson({ hehim: { subject: 'He', object: 'Him', singular: false } }));
+    await p.route('https://api.pronouns.alejo.io/v1/users/*', (rt) => (rt.request().url().endsWith('/prono') ? sendJson({ pronoun_id: 'hehim' })(rt) : rt.fulfill({ status: 404 })));
+  };
+  const bad = [], missing = new Set();
   for (const size of [16, 20, 22, 27]) {
     for (const scale of [1, 1.25, 1.5, 2.3]) {
-      pg = await open(`twitch=x&size=${size}&emotescale=${scale}`, { setup: (p) => p.route(/static-cdn\.jtvnw\.net/, (rt) => rt.fulfill({ body: png, contentType: 'image/svg+xml' })) });
+      pg = await open(`twitch=x&pronouns=1&size=${size}&emotescale=${scale}`, { setup: rowSetup });
       r = await E(pg, async () => {
-        T.msg(1, 'plain', 'hello there');
-        T.msg(2, 'reply', 'yes', { tags: ';reply-parent-display-name=Someone;reply-parent-msg-body=an\\searlier\\smessage;reply-parent-msg-id=p1;reply-parent-user-login=someone' });
-        T.msg(3, 'first', 'hi all', { tags: ';first-msg=1' });
-        T.msg(4, 'emote', 'look Kappa here', { emotes: '25:5-9' });
-        T.msg(5, 'emoji', 'nice 😀 one');
+        const names = {};
+        const msg = (name, ...a) => { names[T.msg(...a)] = name; };
+        msg('plain', 1, 'plain', 'hello there');
+        msg('reply', 2, 'reply', 'yes', { tags: ';reply-parent-display-name=Someone;reply-parent-msg-body=an\\searlier\\smessage;reply-parent-msg-id=p1;reply-parent-user-login=someone' });
+        msg('first', 3, 'first', 'hi all', { tags: ';first-msg=1' });
+        msg('emote', 4, 'emote', 'look Kappa here', { emotes: '25:5-9' });
+        msg('emoji', 5, 'emoji', 'nice 😀 one');
         for (let i = 0; i < 4; i++) T.msg(10 + i, 'c' + i, 'Kappa', { emotes: '25:0-4' });
         T.feed('@msg-id=resub;msg-param-cumulative-months=5;system-msg=Sub\\sresubscribed;display-name=Sub;color=#00ff00;badges=subscriber/12;id=s1;user-id=20;room-id=1 :tmi.twitch.tv USERNOTICE #c :still here');
-        await T.wait(400);
-        return [...document.querySelectorAll('#chat > .msg:not(.notice), #pins > .msg')]
-          .map((row) => [row.className.split(' ').filter((c) => c !== 'msg' && c !== 'enter').slice(0, 2).join('.'), row.getBoundingClientRect().height]);
+        msg('redeem', 30, 'redeemer', 'do a flip', { tags: ';custom-reward-id=abc-123' });
+        msg('highlighted', 31, 'hl', 'look at me', { tags: ';msg-id=highlighted-message' });
+        msg('bits', 32, 'cheery', 'Cheer100 nice', { tags: ';bits=100' });
+        msg('pronouns', 33, 'prono', 'hello there');
+        msg('wide emote', 34, 'wide', 'a Wide b');
+        msg('very wide emote', 35, 'vwide', 'a VeryWide b');
+        msg('w! emote', 36, 'fxwide', 'a w! Norm b');
+        msg('zero-width', 37, 'zw', 'a Norm Zw b');
+        msg('wide zero-width', 38, 'zww', 'a Norm ZwWide b');
+        msg('zero-width on emoji', 39, 'zwe', 'a 😀 Zw b');
+        for (const [i, host] of ['gif.test', 'widegif.test', 'tallgif.test'].entries()) msg(host, 40 + i, 'gifer' + i, '[Wow GIF] nice', { tags: `;gifs=0-8|g${i}|https://${host}/g.gif` });
+        for (let i = 0; i < 4; i++) T.msg(50 + i, 'v' + i, 'VeryWide');
+        for (let i = 0; i < 4; i++) T.msg(55 + i, 'w' + i, 'Wide');
+        T.msg(60, 'Moddy', '!poll 60 Best map? | Dust | A much longer option label that has to wrap onto a second line here | Inferno', { tags: ';badges=moderator/1' });
+        T.msg(61, 'voter', '2');
+        // Until every image and lookup is in, plus a moment for load handlers.
+        for (let i = 0; i < 60 && ([...document.images].some((im) => !im.complete) || !document.querySelector('.gif')); i++) await T.wait(50);
+        await T.wait(200);
+        // The special parts must really be there, or the heights below prove nothing.
+        const has = { redeem: '.hl-redeem', gif: '.gif', bits: '.cheer-img', pronouns: '.pronouns:not(:empty)', 'very wide emote': '.line .emote.capped', 'very wide combo': '.combo .emote.capped', 'w! emote': '.emote.fx-wide', 'zero-width': '.emote-stack > .emote + .zw', 'zero-width on emoji': '.emoji-stack > .emoji + .zw', emoji: '.text > .emoji', poll: '.poll' };
+        const gone = Object.keys(has).filter((k) => !document.querySelector(has[k]));
+        const measure = (tag) => [...document.querySelectorAll('#chat > .msg, #pins > .msg, #pins > .poll')]
+          .map((row) => [(names[row.dataset.id] || row.className.replace(/\b(msg|enter)\b/g, '').trim()) + tag, row.getBoundingClientRect().height]);
+        const rows = measure('');
+        T.feed('@badges=moderator/1;display-name=Moddy;id=endp;room-id=1;user-id=60 :moddy!x@x PRIVMSG #c :!endpoll');
+        return { gone, rows: [...rows, ...measure(' (ended)').filter(([n]) => n.startsWith('poll'))] };
       });
-      for (const [cls, h] of r) if (Math.abs(h - Math.round(h)) > 0.01) bad.push(`size ${size} scale ${scale} ${cls}: ${h.toFixed(2)}px`);
+      for (const k of r.gone) missing.add(k);
+      for (const [cls, h] of r.rows) if (Math.abs(h - Math.round(h)) > 0.01) bad.push(`size ${size} scale ${scale} ${cls}: ${h.toFixed(2)}px`);
       await pg.close();
     }
   }
+  ok('Row height check really renders every kind of row', missing.size === 0, [...missing].join(', '));
   ok('Every kind of row is a whole number of pixels tall (badges stay put as chat scrolls)', bad.length === 0, bad.join(', '));
 
   // 6. Event bursts: 200-sub gift bomb with every recipient line, plus 100 raids.

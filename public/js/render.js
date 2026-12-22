@@ -222,6 +222,9 @@ export function renderFragments(fragments) {
       img.alt = img.title = f.name || "GIF";
       img.decoding = "async";
       img.onerror = () => img.replaceWith(document.createTextNode(`[${f.name || "GIF"}]`));
+      // A GIF shrunk to the overlay's width can end up a fraction of a pixel tall; rows must be
+      // whole pixels tall (see overlay.css). clientHeight is already rounded.
+      img.addEventListener("load", () => { if (img.clientHeight) img.style.height = `${img.clientHeight}px`; }, { once: true });
       out.append(img);
       lastStack = null;
       pendingSpace = null;

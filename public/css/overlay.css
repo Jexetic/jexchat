@@ -128,7 +128,8 @@ body.dock .msg a.link { color: inherit; text-decoration: underline; }
 .emoji-stack > .emoji-text { height: var(--emote-h); font-size: calc(var(--emote-h) * .75); line-height: var(--emote-h); overflow: hidden; contain: layout; }
 /* Very wide emotes are capped at three times their height and scaled down to fit. */
 .emote { height: var(--emote-h); width: auto; max-width: min(100%, calc(var(--emote-h) * 3)); object-fit: contain; vertical-align: middle; }
-.emote.capped { height: calc(var(--emote-h) * 3 / var(--ar)); }
+/* The space above and below is rounded to whole pixels, not the height: an odd difference would leave the emote on a half pixel. Down, so the emote never gets smaller than 3:1 width. */
+.emote.capped { height: calc(var(--emote-h) - 2 * round(down, calc((var(--emote-h) - var(--emote-h) * 3 / var(--ar)) / 2), 1px)); }
 .emote.zw { pointer-events: none; }
 .emoji { height: 1.2em; width: 1.2em; margin: 0 .05em; vertical-align: -0.25em; }
 /* Twitch cheermotes: animated gem + amount in the tier colour */
@@ -151,7 +152,7 @@ body.hide-twitch-icon .plat.twitch, body.hide-kick-icon .plat.kick, body.hide-yo
 .combo-emote { flex: 0 1 auto; min-width: 0; display: flex; }
 .combo-emote .emote-stack { margin: 0; max-width: 100%; }
 .combo-emote .emote { height: round(calc(var(--emote-h) * 1.25), 1px); max-width: min(100%, calc(var(--emote-h) * 3.75)); object-fit: contain; }
-.combo-emote .emote.capped { height: calc(var(--emote-h) * 3.75 / var(--ar)); }
+.combo-emote .emote.capped { height: round(calc(var(--emote-h) * 3.75 / var(--ar)), 1px); }
 .combo-count { font-size: 1.5em; line-height: 1; display: inline-block; }
 .combo-count.bump { animation: bump .3s ease-out; }
 .combo-label { text-transform: uppercase; font-size: .8em; letter-spacing: .08em; opacity: .9; }
@@ -214,6 +215,7 @@ body.hide-twitch-icon .plat.twitch, body.hide-kick-icon .plat.kick, body.hide-yo
 .gif {
   display: block; margin: 4px 0 2px;
   max-height: calc(var(--font-size) * 7); /* 140px at font size 20 */ max-width: 100%; width: auto;
+  object-fit: contain; /* the height is fixed once loaded (render.js), so a resized dock mustn't stretch it */
   border-radius: 6px;
   filter: drop-shadow(2px 2px 3px rgba(0, 0, 0, .8));
 }
