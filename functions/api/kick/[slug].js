@@ -11,7 +11,7 @@ export async function onRequestGet({ params }) {
       Accept: "application/json",
       "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
     },
-    cf: { cacheTtl: 3600, cacheEverything: true },
+    cf: { cacheEverything: true, cacheTtlByStatus: { "200-299": 3600, "300-599": 0 } }, // never keep an error
   });
   if (res.status === 404) return json({ error: "channel not found" }, 404);
   if (!res.ok) return json({ error: `kick returned ${res.status}` }, 502);

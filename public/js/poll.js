@@ -5,6 +5,8 @@
 // !endpoll ends it early. Votes from every connected platform count together;
 // one vote per person, and a new number changes their vote.
 
+import { cleanText } from "./filter.js";
+
 const DEFAULT_TIME = 60;
 const MIN_TIME = 10;
 const MAX_TIME = 600;
@@ -48,7 +50,7 @@ function startPoll(args) {
   const t = question.match(/^(\d+)\s*s?\b\s*/i);
   if (t) { secs = Math.min(MAX_TIME, Math.max(MIN_TIME, Number(t[1]))); question = question.slice(t[0].length); }
   stop();
-  poll = { question, options, votes: new Map(), ends: Date.now() + secs * 1000, done: false, box: build() };
+  poll = { question: cleanText(question), options: options.map(cleanText), votes: new Map(), ends: Date.now() + secs * 1000, done: false, box: build() };
   poll.timer = setInterval(() => (Date.now() >= poll.ends ? finish() : draw()), 250);
   draw();
   return true;

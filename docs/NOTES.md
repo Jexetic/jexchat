@@ -20,6 +20,9 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 - Event names arrive both with and without the `App\Events\` prefix.
 - Badges: `identity.badges_v2` has image URLs but only global badges (levels, events). Roles, subscriber and sub gifter still come in `identity.badges` without images, so merge both. In v2, `selected: false` means owned but not shown, except `level`, which kick.com always shows. Role art is Kick's own SVGs in `public/img/kick/`.
 - Shared resubs arrive as a `ChatMessageEvent` of type `celebration` (`metadata.celebration.total_months`).
+- A refused chat subscription (an `error` with the subscribe id) leaves the socket open and pinging with no chat, so `kick.js` shows a notice and reconnects.
+- Redeem (`user_input`) and Kicks gift (`message`) text goes through `kickFragments` in case it holds `[emote:…]` codes (not yet seen live, Dec 22).
+- `functions/api/kick/[slug].js` uses `cacheTtlByStatus`: a plain `cacheTtl` would also cache Kick's error answers.
 - Emotes can arrive glued to words (`[emote:1:KEKW]test`).
 
 ## BTTV and FFZ
@@ -60,6 +63,9 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 - Document every option in the README options table, and mark URL-only ones.
 - Dock auto-scroll (`render.js` top, Dec 16): only user input (wheel up, Up/PageUp/Home keys, a scroll while the pointer or a finger is down) stops following; reaching within 40px of the bottom resumes it. Don't infer a scroll up from `scrollTop` alone: the combo count's pop (`transform: scale(1.6)`) sticks out past the bottom and shrinks back, which clamps `scrollTop` up, and with new rows already added that read as the user scrolling away. Tests that scroll up must send a wheel event first.
 - Event pinning lives in `public/js/render.js`: `insertRow` stamps `data-pin-until` on events (`PIN_TIME` = `config.pin`, 0 = never), `checkPins` moves them into `#pins` when they reach the top (at most `PIN_MAX` = 3). Dock mode never pins.
+- Combos (Tyler, Dec 22): highlighted messages never start or join one, except first-time chatters.
+- Bans and timeouts (Tyler, Dec 22): `.sys` rows stay but lose their `.name-line` (the text the user typed), in chat and alerts.
+- Swear filter (Tyler, Dec 22): "ass" is allowed; "asshole" isn't.
 - Polls live in `public/js/poll.js`, called from `addMessage` after the ignore check (so hooks pages and ignored bots never run or vote in them). Who may run one comes from `roles.mod` / `roles.owner` (owner = Twitch `broadcaster` badge, Kick `broadcaster` badge, YouTube owner). The card is the first child of `#pins` but isn't a `.msg`, so `checkPins` skips it; keep it that way if pinning changes.
 - Dock links: `appendLinked` in `public/js/render.js` wraps `LINK` matches (from `filter.js`) in `<a target=_blank>` only when `config.dock`; `hidelinks` runs first, so `[link]` wins.
 - The outline width lives in `public/css/overlay.css` `:root`: `--o` = font-size/20 (1px at size 20) for text, gradient names and platform logos. Badges and emotes have no outline or shadow (Tyler, Dec 16; he tried 2px text and outlined badges/emotes and went back). GIF shadows are fixed px.

@@ -5,7 +5,7 @@ import { config, alerts } from "./config.js";
 import { hooks, el, renderFragments, applyCosmetics, setNameColor, nameLine, platIcon, ICONS } from "./render.js";
 import { stv, onUserChange } from "./seventv.js";
 import { tokenize } from "./tokenize.js";
-import { cleanText } from "./filter.js";
+import { cleanText, cleanName } from "./filter.js";
 import { appendText, emojiSpan } from "./emoji.js";
 import { connectTwitch } from "./twitch.js";
 import { connectKick } from "./kick.js";
@@ -38,7 +38,7 @@ function messageRow(m) {
   if (m.note) row.append(el("div", "note", m.note));
   if (m.reply) {
     const r = el("div", "reply");
-    r.append(el("span", "reply-arrow", "↪ "), el("span", "reply-user", "@" + m.reply.user), emojiSpan("", " " + cleanText(m.reply.text || "")));
+    r.append(el("span", "reply-arrow", "↪ "), el("span", "reply-user", "@" + cleanName(m.reply.user)), emojiSpan("", " " + cleanText(m.reply.text || "")));
     row.append(r);
   }
   const line = el("div", "line");
@@ -127,7 +127,11 @@ hooks.system = (n) => {
 };
 hooks.status = () => {}; // connection notices go to the console only
 hooks.removeById = (id) => drop((r) => r.dataset.id === id);
-hooks.removeByUser = (key) => drop((r) => r.dataset.user === key && !r.classList.contains("sys"));
+hooks.removeByUser = (key) => {
+  drop((r) => r.dataset.user === key && !r.classList.contains("sys"));
+  // Their sub or other event stays, without the message they typed with it.
+  for (const r of [showing, ...queue]) if (r?.dataset.user === key) r.querySelector(".name-line")?.remove();
+};
 hooks.clearPlatform = (p) => drop((r) => r.classList.contains(p));
 
 // A user's 7TV paint, badge or personal emotes can land after their alert was built.

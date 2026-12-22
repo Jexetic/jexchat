@@ -187,6 +187,29 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Combo after a text message starts a new combo', r.combos >= 1, `combos=${r.combos}`);
   await pg.close();
 
+  // 7b. Highlighted emote-only messages keep their own row; first-time chatters may join a combo
+  pg = await open('fade=0');
+  r = await E(pg, () => {
+    const k = (uid, tags = '') => T.msg(uid, 'h' + uid, 'Kappa', { emotes: '25:0-4', tags });
+    const cls = () => T.rows().map((x) => (x.matches('.combo') ? 'combo' + x.querySelector('.combo-count').textContent : (/hl-\w+/.exec(x.className) || ['plain'])[0])).join(' ');
+    k(1, ';custom-reward-id=abc'); k(2); k(3); k(4, ';msg-id=highlighted-message'); k(5);
+    const highlights = cls();
+    T.msg(6, 'texter', 'text');
+    k(7, ';first-msg=1'); k(8); k(9, ';first-msg=1');
+    return { highlights, first: cls().split(' ').pop() };
+  });
+  ok('Highlighted emote-only messages stay out of combos', r.highlights === 'hl-redeem combo×2 hl-highlighted plain', JSON.stringify(r));
+  ok('First-time chatters still join combos', r.first === 'combo×3', JSON.stringify(r));
+  // 7c. A ban or timeout takes the text typed with a sub, but keeps the sub line
+  r = await E(pg, () => {
+    const resub = (id, uid, name) => T.feed(`@badges=;display-name=${name};emotes=;id=${id};login=${name};msg-id=resub;room-id=1;system-msg=${name}\\ssubscribed!;user-id=${uid} :tmi.twitch.tv USERNOTICE #chan :typed by ${name}`);
+    resub('rs1', 901, 'badsub'); resub('rs2', 902, 'goodsub');
+    T.feed('@room-id=1;target-user-id=901 :tmi.twitch.tv CLEARCHAT #chan :badsub');
+    return [...document.querySelectorAll('.msg.sys')].map((x) => x.textContent).join('|');
+  });
+  ok("A banned user's sub line stays without their text", r.includes('badsub subscribed!') && !r.includes('typed by badsub') && r.includes('typed by goodsub'), r);
+  await pg.close();
+
   // 8. Options: ignore, fade, icon off; fixed 40 rows; !commands always shown; old removed params are ignored
   pg = await open('max=5&ignore=nightbot,StreamElements&hidecmds=1&fade=2&badges=0&twitchicon=0&bg=1&shadow=1&smooth=1');
   r = await E(pg, async () => {
@@ -240,6 +263,22 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     }
     await pg.close();
   }
+
+  pg = await open('censor=1');
+  r = await E(pg, () => {
+    const text = (t) => { T.msg(320, 'w', t); return T.rows().pop().querySelector('.text').textContent; };
+    const words = text('kick ass, asses, Fukushima Fukuoka Cumberland Cumbria spiced spicier spiciest');
+    const still = text('asshole spic');
+    T.msg(321, 'replier', 'ok', { tags: ';reply-parent-display-name=Shithead;reply-parent-user-login=shithead;reply-parent-msg-body=hi' });
+    const reply = T.rows().pop().querySelector('.reply').textContent;
+    T.msg(322, 'Moddy', '!poll Fuck this? | shit | fine', { tags: ';badges=moderator/1' });
+    const poll = document.querySelector('.poll').textContent;
+    T.kick('RewardRedeemedEvent', { reward_title: 'TTS', username: 'u', user_input: 'shit [emote:37226:KEKW]' });
+    return { words, still, reply, poll, redeem: document.querySelector('.kind-redeem').textContent };
+  });
+  ok('Swear filter leaves "ass" and place names alone', r.words === 'kick ass, asses, Fukushima Fukuoka Cumberland Cumbria spiced spicier spiciest' && r.still === '******* ****', JSON.stringify(r));
+  ok('Swear filter covers reply names, polls and redeem text', !/shit|fuck/i.test(r.reply + r.poll + r.redeem) && r.poll.includes('fine'), JSON.stringify(r));
+  await pg.close();
 
   // 8c. Events stay on screen for 10 seconds (old pintime=2 ignored)
   pg = await open('pintime=2', { width: 400, height: 300 });
@@ -867,7 +906,24 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     return [...document.querySelectorAll('#chat .sys, #pins .sys')].map((n) => n.textContent.replace(/\s+/g, ' ').trim());
   });
   ok('Kick redeems with text show, plain redeems do not', r.length === 2 && r.some((t) => t.includes('loud redeemed TTS: hello there')) && r.some((t) => t.includes('old redeemed Song: play it')) && !r.some((t) => t.includes('quiet')), JSON.stringify(r));
+  r = await E(pg, () => {
+    T.kick('RewardRedeemedEvent', { reward_title: 'TTS', username: 'emo', user_input: 'hey [emote:37226:KEKW]' });
+    T.kick('KicksGifted', { sender: { username: 'emo' }, gift: { amount: 5, name: 'Hype' }, message: '[emote:37226:KEKW] gg' });
+    return [...document.querySelectorAll('.sys')].filter((n) => n.textContent.includes('emo')).map((n) => n.querySelector('img.emote')?.alt + '|' + n.textContent);
+  });
+  ok('Kick emotes in redeem and gift text are drawn as emotes', r.length === 2 && r.every((t) => t.startsWith('KEKW|') && !t.includes('[emote')), JSON.stringify(r));
   await pg.close();
+
+  // The Kick lookup fallback caches good answers only, so a block or outage isn't kept for an hour.
+  {
+    const { onRequestGet } = await import('../functions/api/kick/[slug].js');
+    const realFetch = globalThis.fetch;
+    let cf;
+    globalThis.fetch = async (_, opts) => { cf = opts.cf; return new Response('blocked', { status: 403 }); };
+    const res = await onRequestGet({ params: { slug: 'someone' } });
+    globalThis.fetch = realFetch;
+    ok('Kick lookup fallback never caches errors', res.status === 502 && res.headers.get('cache-control') === 'no-store' && cf.cacheTtl === undefined && cf.cacheTtlByStatus['200-299'] === 3600 && cf.cacheTtlByStatus['300-599'] === 0, JSON.stringify(cf));
+  }
 
   // Real Kick payloads (Dec 2026): unprefixed gift event, shared resub "celebration" chat lines.
   pg = await open('demo=0');
@@ -1170,6 +1226,25 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   await pg.selectOption('#position', 'bottom');
   await pg.fill('#minbits', '500');
   r = await pg.inputValue('#url');
+  // A ban while a sub alert waits or shows: the alert stays, the text goes.
+  {
+    const ap = await browser.newPage();
+    await ap.goto(`${BASE}/alerts.html?demo=0&time=1`);
+    await ap.waitForTimeout(300);
+    const a = await E(ap, async () => {
+      const tw = await import('/js/twitch.js');
+      const sub = (id) => tw.feedTwitchLine(`@display-name=Bad;id=${id};login=bad;msg-id=resub;room-id=1;system-msg=Bad\\ssubscribed!;user-id=9 :tmi.twitch.tv USERNOTICE #chan :typed text`);
+      const now = () => document.querySelector('#alerts .msg:not(.out)')?.textContent || '';
+      sub('ab1'); sub('ab2');
+      const before = now();
+      tw.feedTwitchLine('@room-id=1;target-user-id=9 :tmi.twitch.tv CLEARCHAT #chan :bad');
+      const showing = now();
+      await new Promise((res) => setTimeout(res, 1900));
+      return { before, showing, queued: now() };
+    });
+    ok("Alerts: a banned user's sub alert stays without their text", a.before.includes('typed text') && [a.showing, a.queued].every((t) => t.includes('Bad subscribed!') && !t.includes('typed')), JSON.stringify(a));
+    await ap.close();
+  }
   ok('Alerts generator builds an /alerts URL with size, time, position and minimum bits', /\/alerts\?twitch=someone&size=30&time=9&position=bottom&minbits=500$/.test(r), r);
   r = await pg.evaluate(() => {
     const f = document.getElementById('preview').getBoundingClientRect(), c = document.getElementById('preview').parentElement.getBoundingClientRect();

@@ -486,9 +486,10 @@ export function addMessage(m) {
   if (config.ignore.has((m.login || m.user || "").toLowerCase())) return;
   if (pollMessage(m)) return; // !poll and !endpoll from mods aren't shown (poll.js)
 
-  // Emote-only messages may join a combo instead of getting their own row.
+  // Emote-only messages may join a combo instead of getting their own row. Highlighted ones
+  // (redeems, bits, announcements…) always keep their own; first-time chatters may join.
   const tokens = tokenize(m.fragments, m.platform, m.userKey);
-  const sig = !m.action && !m.reply ? emoteOnly(tokens) : null;
+  const sig = !m.action && !m.reply && (!m.highlight || m.highlight === "first") ? emoteOnly(tokens) : null;
   if (sig && joinCombo(sig, m)) return;
 
   const row = el("div", `msg ${m.platform}`);
@@ -502,7 +503,7 @@ export function addMessage(m) {
   if (m.note) row.append(el("div", "note", m.note));
   if (m.reply) {
     const r = el("div", "reply");
-    r.append(el("span", "reply-arrow", "↪ "), el("span", "reply-user", "@" + m.reply.user), emojiSpan("", " " + cleanText(m.reply.text || "")));
+    r.append(el("span", "reply-arrow", "↪ "), el("span", "reply-user", "@" + cleanName(m.reply.user)), emojiSpan("", " " + cleanText(m.reply.text || "")));
     row.append(r);
   }
 
@@ -568,6 +569,7 @@ function joinCombo(sig, m) {
     c.count = el("span", "combo-count");
     c.row.append(em, c.count, el("span", "combo-label", "combo"));
     c.firstRow.replaceWith(c.row);
+    for (const old of combos) if (!old.row.isConnected) combos.delete(old); // faded or scrolled away
     combos.add(c);
   }
   drawCombo(c);
@@ -668,7 +670,10 @@ export function removeById(id) {
 }
 export function removeByUser(key) {
   if (hooks.removeByUser) return hooks.removeByUser(key);
-  allRows(`.msg[data-user="${CSS.escape(key)}"]:not(.sys)`).forEach((r) => removeRow(r));
+  const q = CSS.escape(key);
+  allRows(`.msg[data-user="${q}"]:not(.sys)`).forEach((r) => removeRow(r));
+  // Their sub or other event stays, without the message they typed with it.
+  allRows(`.msg.sys[data-user="${q}"] > .name-line`).forEach((line) => line.remove());
   pruneCombos((_, who) => who === key);
 }
 export function clearPlatform(p) {
