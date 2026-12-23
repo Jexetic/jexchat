@@ -1186,8 +1186,9 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
       tw.feedTwitchLine('@target-msg-id=a5 :tmi.twitch.tv CLEARMSG #chan :Cheer100 gone');
       await wait(100);
       const first = shown().map((r) => r.dataset.id);
+      await wait(400); // the box slides into place over 350ms
       const box = shown()[0].getBoundingClientRect();
-      await wait(1900);
+      await wait(1500);
       const second = shown().map((r) => r.dataset.id);
       await wait(1800);
       return { first, second, after: shown().length, w: box.width, top: box.top, bottom: box.bottom, vw: innerWidth, vh: innerHeight };
@@ -1243,6 +1244,32 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
       return { before, showing, queued: now() };
     });
     ok("Alerts: a banned user's sub alert stays without their text", a.before.includes('typed text') && [a.showing, a.queued].every((t) => t.includes('Bad subscribed!') && !t.includes('typed')), JSON.stringify(a));
+    await ap.close();
+  }
+  // The box: an icon block down its whole left side, clear of the text, and it still fades out.
+  {
+    const ap = await browser.newPage({ viewport: { width: 420, height: 400 } });
+    await ap.goto(`${BASE}/alerts.html?demo=0&time=1&size=30`);
+    await ap.waitForTimeout(300);
+    const a = await E(ap, async () => {
+      const tw = await import('/js/twitch.js');
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+      tw.feedTwitchLine('@display-name=Sub;id=bx1;login=sub;msg-id=resub;room-id=1;system-msg=Sub\\ssubscribed\\sfor\\stwelve\\smonths!;user-id=9 :tmi.twitch.tv USERNOTICE #chan :a message long enough to wrap onto a second line');
+      tw.feedTwitchLine('@badges=;color=#ff0000;display-name=Cheerer;emotes=;id=bx2;bits=100;room-id=1;user-id=7 :c!x@x PRIVMSG #chan :Cheer100 hello there everyone in the chat today');
+      const look = () => {
+        const row = document.querySelector('#alerts .msg'), b = row.getBoundingClientRect(), i = row.querySelector('.alert-icon').getBoundingClientRect();
+        const text = [...row.children].filter((c) => !c.classList.contains('alert-icon'));
+        return { id: row.dataset.id, fills: i.left === b.left && Math.abs(i.height - b.height) < 1, clear: text.length === 2 && text.every((c) => c.getBoundingClientRect().left > i.right) };
+      };
+      await wait(500);
+      const sub = look();
+      await wait(700);
+      const fade = getComputedStyle(document.querySelector('#alerts .msg.out')).animationName;
+      await wait(1100);
+      return { sub, fade, bits: look() };
+    });
+    ok('Alerts: icon block fills the left side, clear of the text', a.sub.id === 'bx1' && a.bits.id === 'bx2' && [a.sub, a.bits].every((x) => x.fills && x.clear), JSON.stringify(a));
+    ok('Alerts: the box fades out when its time is up', a.fade === 'out-fade', JSON.stringify(a));
     await ap.close();
   }
   ok('Alerts generator builds an /alerts URL with size, time, position and minimum bits', /\/alerts\?twitch=someone&size=30&time=9&position=bottom&minbits=500$/.test(r), r);
