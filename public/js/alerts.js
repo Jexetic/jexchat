@@ -27,9 +27,14 @@ function textSpan(row, fragments, platform) {
   return span;
 }
 
+// The event's icon, in the coloured block at the left of the box.
+const MESSAGE_ICONS = { bits: ICONS.kicks, redeem: ICONS.redeem, announcement: ICONS.announcement };
+const iconBlock = (icon) => emojiSpan("alert-icon", icon || "★");
+
 // Bits, redeems, announcements and highlighted messages.
 function messageRow(m) {
   const row = el("div", `msg ${m.platform} hl hl-${m.highlight}`);
+  row.append(iconBlock(MESSAGE_ICONS[m.highlight]));
   if (m.action) row.classList.add("action");
   if (m.accent) row.classList.add("accent-" + m.accent);
   row.dataset.id = m.id || "";
@@ -57,8 +62,9 @@ function systemRow(n) {
   row.dataset.user = n.userKey || "";
   setNameColor(row, n.color, n.user || n.text);
   if (n.tint) row.style.setProperty("--accent", n.tint);
+  row.append(iconBlock(ICONS[n.kind]));
   const top = el("div", "sys-text");
-  top.append(platIcon(n.platform), emojiSpan("sys-icon", ICONS[n.kind] || "★"));
+  top.append(platIcon(n.platform));
   appendText(top, cleanText(n.text));
   if (n.topFragments) top.append(renderFragments(n.topFragments));
   row.append(top);

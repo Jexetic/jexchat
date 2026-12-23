@@ -5,5 +5,29 @@
 .alerts-middle #alerts { top: 50%; transform: translateY(-50%); }
 .alerts-bottom #alerts { bottom: 0; }
 #alerts:empty { padding: 0; }
-/* A little room inside the card (chat keeps its tighter padding); scales with the font size. */
-#alerts .msg { padding: .175em .3em; }
+
+/* The box: chat's dark tinted card, built to stand alone over gameplay. Chat's thin accent edge
+   becomes a solid block holding the event's icon. Everything scales with the font size. */
+#alerts .msg {
+  --block: calc(var(--font-size) * 2.8);
+  position: relative; overflow: hidden;
+  padding: .55em .9em .55em calc(var(--block) + .7em);
+  border: 0; border-radius: .5em;
+  background: linear-gradient(90deg, rgba(var(--accent), .3), rgba(var(--accent), .1)), rgba(14, 14, 20, .96);
+  box-shadow: inset 0 0 0 max(1px, .06em) rgba(var(--accent), .55);
+}
+.alert-icon {
+  position: absolute; inset: 0 auto 0 0; width: var(--block);
+  display: grid; place-items: center;
+  font-size: 1.5em; line-height: 1;
+  background: rgb(var(--accent)); color: #fff;
+}
+/* Emoji get the same black outline as the text, so fire still reads on orange. */
+.alert-icon .emoji { height: 1em; width: 1em; margin: 0; filter: drop-shadow(var(--o) 0 0 #000) drop-shadow(calc(-1 * var(--o)) 0 0 #000)
+  drop-shadow(0 var(--o) 0 #000) drop-shadow(0 calc(-1 * var(--o)) 0 #000); }
+/* What happened reads first; the message sits under it. */
+#alerts .sys-text, #alerts .note { font-size: 1.15em; font-weight: 700; line-height: var(--line-px); margin: 0; opacity: 1; }
+#alerts .name-line { margin-top: 0; }
+#alerts .msg.enter:not(.out) { animation: alert-in 350ms cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes alert-in { from { opacity: 0; transform: translateY(var(--from, -.8em)); } }
+.alerts-bottom #alerts { --from: .8em; }
