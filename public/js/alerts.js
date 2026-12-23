@@ -36,7 +36,7 @@ const IMAGE_TYPES = {
   sub: "sub", resub: "sub", giftpaidupgrade: "sub", anongiftpaidupgrade: "sub", primepaidupgrade: "sub", member: "sub",
   subgift: "gift", anonsubgift: "gift", submysterygift: "gift", communitypayforward: "gift", standardpayforward: "gift",
   raid: "raid", bits: "bits", bitsbadgetier: "bits", kicks: "bits", superchat: "bits",
-  viewermilestone: "streak", announcement: "announcement", highlighted: "highlight",
+  viewermilestone: "streak", announcement: "announcement",
 };
 // Fetch the images now, so the first alert of each type doesn't wait for its own. A GIF that
 // plays once only plays again from a new address, so each alert gets its own blob: URL. Hosts
@@ -59,7 +59,7 @@ function alertImage(row) {
   return img;
 }
 
-// Bits, announcements and highlighted messages.
+// Bits and announcements.
 function messageRow(m) {
   const row = el("div", `msg ${m.platform} hl hl-${m.highlight}`);
   row.dataset.kind = m.highlight;
@@ -153,7 +153,7 @@ function firstSighting(id) {
 
 hooks.message = (m) => {
   // Only what the chat overlay pins: first-time chatters and redeems stay in chat.
-  if (!m.highlight || m.highlight === "first" || m.highlight === "redeem") return;
+  if (!m.highlight || ["first", "redeem", "highlighted"].includes(m.highlight)) return;
   if (m.highlight === "bits" && m.bits < alerts.minBits) return;
   if (config.ignore.has((m.login || m.user || "").toLowerCase())) return;
   if (!firstSighting(m.id)) return;

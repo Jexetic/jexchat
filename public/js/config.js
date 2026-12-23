@@ -87,7 +87,7 @@ export const ALERT_DEFAULTS = {
   minbits: 0,       // cheers below this many bits are skipped (0 = all)
   minkicks: 0,      // Kick gifts below this many Kicks are skipped (0 = all)
   // Image or GIF links shown above the box, one per type of alert ("" = none)
-  imgsub: "", imggift: "", imgraid: "", imgbits: "", imgstreak: "", imgannouncement: "", imghighlight: "",
+  imgsub: "", imggift: "", imgraid: "", imgbits: "", imgstreak: "", imgannouncement: "",
 };
 const A = ALERT_DEFAULTS;
 export const alerts = {

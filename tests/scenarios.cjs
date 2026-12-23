@@ -154,8 +154,8 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     const first = T.rows().pop();
     return { first: first.className + '|' + first.querySelector('.note')?.textContent + '|' + (first.dataset.pinUntil || ''), red: red.className + '|' + red.querySelector('.note')?.textContent, redPin: red.dataset.pinUntil, hiPin: hi.dataset.pinUntil, hi: hi.className + '|' + hi.querySelector('.note')?.textContent, norm: norm.className };
   });
-  ok('Channel point redeem with text is highlighted, no label, not pinned', !r.redPin && r.hiPin && r.red.includes('hl-redeem') && r.red.endsWith('|undefined'), r.red);
-  ok('Highlighted message is labelled', r.hi.includes('hl-highlighted') && r.hi.includes('Highlighted message'), r.hi);
+  ok('Channel point redeem with text is highlighted, no label, not pinned', !r.redPin && r.red.includes('hl-redeem') && r.red.endsWith('|undefined'), r.red);
+  ok('Highlighted message (a channel point redeem) is labelled, not pinned', !r.hiPin && r.hi.includes('hl-highlighted') && r.hi.includes('Highlighted message'), r.hi);
   ok('Normal message is not highlighted', !r.norm.includes('hl'), r.norm);
   ok('First-time chatter is highlighted and labelled but not pinned', r.first.includes('hl-first') && r.first.includes('|First time chatter|') && r.first.endsWith('|'), r.first);
   await pg.close();
@@ -1206,6 +1206,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
       const shown = () => [...document.querySelectorAll('#alerts .msg:not(.out)')];
       priv('a1', 'Plain', 'just chatting');
       priv('a0', 'Redeemer', 'do a flip', ';custom-reward-id=abc-123');
+      priv('a6', 'Highlighter', 'look at me', ';msg-id=highlighted-message');
       (await import('/js/kick.js')).feedKickEvent('RewardRedeemedEvent', { username: 'Kicker', reward_title: 'TTS', user_input: 'typed' });
       priv('a2', 'Newbie', 'first!', ';first-msg=1');
       tw.feedTwitchLine('@badges=;color=;display-name=Sub1;emotes=;id=a3;login=sub1;msg-id=sub;msg-param-sub-plan=1000;room-id=1;user-id=901 :tmi.twitch.tv USERNOTICE #chan');
