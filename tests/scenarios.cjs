@@ -521,46 +521,6 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     await pg.close();
   }
 
-  // 14a1c. Twitch channel point redeems from Streamer.bot: names for the ones typed in chat (whichever
-  // arrives first), a line for the ones without text, and nothing from another channel.
-  {
-    let bot, sub;
-    pg = await browser.newPage({ viewport: { width: 520, height: 700 } });
-    pg.on('pageerror', (e) => errors.push('redeems: ' + e.message));
-    await pg.routeWebSocket(/irc-ws\.chat\.twitch\.tv/, () => {});
-    await pg.routeWebSocket('ws://127.0.0.1:8080/', (ws) => {
-      bot = ws;
-      ws.onMessage((m) => { sub = JSON.parse(m); ws.send(JSON.stringify({ id: sub.id, events: sub.events, status: 'ok' })); });
-    });
-    await pg.goto(`${BASE}/overlay.html?twitch=Chan&streamerbot=1&fade=0&censor=1`);
-    await pg.waitForTimeout(500);
-    const irc = (id, reward, text) => pg.evaluate(async ([id, reward, text]) => (await import('/js/twitch.js')).feedTwitchLine(
-      `@badges=;color=;display-name=Typer;emotes=;id=${id};room-id=1;user-id=5;custom-reward-id=${reward} :typer!x@x PRIVMSG #chan :${text}`), [id, reward, text]);
-    const redeem = async (redemptionId, id, title, userInput, login = 'chan') => {
-      bot.send(JSON.stringify({ event: { source: 'Twitch', type: 'RewardRedemption' }, data: { redemptionId, userInput, user: { id: '6', login: 'viewer', name: 'Viewer' }, reward: { id, title }, broadcaster: { id: '1', login, name: login } } }));
-      await pg.waitForTimeout(50);
-    };
-    const row = (id) => pg.evaluate((id) => { const n = document.querySelector(`.msg[data-id="${id}"]`); return n && { note: n.querySelector('.note')?.textContent, text: n.textContent, pin: !!n.dataset.pinUntil }; }, id);
-    await irc('c1', 'rw1', 'chat first');
-    const before = await row('c1');
-    await redeem('r1', 'rw1', 'Fucking TTS', 'chat first');
-    const after = await row('c1');
-    await redeem('r2', 'rw2', 'Song', 'bot first');
-    await irc('c2', 'rw2', 'bot first');
-    await irc('c3', 'rw1', 'known reward');
-    await redeem('r3', 'rw3', 'Hydrate', '');
-    await redeem('r3', 'rw3', 'Hydrate', '');
-    await redeem('r4', 'rw4', 'Elsewhere', '', 'otherchannel');
-    bot.send(JSON.stringify({ event: { source: 'Twitch', type: 'RewardRedemption' }, data: null }));
-    await redeem('r5', 'rw5', 'Stretch', null);
-    const [c2, c3, r3, r5] = [await row('c2'), await row('c3'), await row('r3'), await row('r5')];
-    const n = await pg.evaluate(() => document.querySelectorAll('.msg:not(.notice)').length);
-    const info = JSON.stringify({ sub, before, after, c2, c3, r3, r5, n });
-    ok('Twitch redeem with text is unnamed until Streamer.bot sends its name, in either order', JSON.stringify(sub.events.Twitch) === '["RewardRedemption"]' && !before.note && after.note === 'Redeemed ****ing TTS' && c2.note === 'Redeemed Song' && c3.note === after.note, info);
-    ok('Twitch redeems without text show once, unpinned, from the overlay\'s channel only', r3?.text === '✦Viewer redeemed Hydrate' && !r3.pin && r5?.text.endsWith('Viewer redeemed Stretch') && n === 5, info);
-    await pg.close();
-  }
-
   // 14a2. YouTube logo is off by default; YouTube chatters are never sent to 7TV
   pg = await open('demo=0');
   r = await E(pg, async () => {
@@ -937,7 +897,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Overlay reads the dock page URL', r.dock === true && r.fade === 30 && r.size === 24, JSON.stringify(r));
   await op2.close(); await pg.close();
 
-  // Kick channel point redeems: real event name has no App\\Events\\ prefix; all show, none are pinned.
+  // Kick channel point redeems: real event name has no App\\Events\\ prefix; only ones with typed text show, never pinned.
   pg = await open('demo=0');
   r = await E(pg, () => {
     T.kick('RewardRedeemedEvent', { reward_title: 'Hydrate', username: 'quiet', user_input: '' });
@@ -945,7 +905,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     T.kick('App\\Events\\RewardRedeemedEvent', { reward_title: 'Song', username: 'old', user_input: 'play it' });
     return [...document.querySelectorAll('#chat .sys, #pins .sys')].map((n) => n.textContent.replace(/\s+/g, ' ').trim() + (n.dataset.pinUntil ? '|pin' : ''));
   });
-  ok('Kick redeems show with and without text, never pinned', r.length === 3 && r[0].endsWith('quiet redeemed Hydrate') && r[1].endsWith('loud redeemed TTS: hello there') && r[2].endsWith('old redeemed Song: play it'), JSON.stringify(r));
+  ok('Kick redeems with text show unpinned, plain redeems do not show', !r.some((t) => t.endsWith('|pin')) && r.length === 2 && r.some((t) => t.includes('loud redeemed TTS: hello there')) && r.some((t) => t.includes('old redeemed Song: play it')) && !r.some((t) => t.includes('quiet')), JSON.stringify(r));
   r = await E(pg, () => {
     T.kick('RewardRedeemedEvent', { reward_title: 'TTS', username: 'emo', user_input: 'hey [emote:37226:KEKW]' });
     T.kick('KicksGifted', { sender: { username: 'emo' }, gift: { amount: 5, name: 'Hype' }, message: '[emote:37226:KEKW] gg' });
@@ -1246,7 +1206,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
       const shown = () => [...document.querySelectorAll('#alerts .msg:not(.out)')];
       priv('a1', 'Plain', 'just chatting');
       priv('a0', 'Redeemer', 'do a flip', ';custom-reward-id=abc-123');
-      for (const user_input of ['', 'typed']) (await import('/js/kick.js')).feedKickEvent('RewardRedeemedEvent', { username: 'Kicker', reward_title: 'TTS', user_input });
+      (await import('/js/kick.js')).feedKickEvent('RewardRedeemedEvent', { username: 'Kicker', reward_title: 'TTS', user_input: 'typed' });
       priv('a2', 'Newbie', 'first!', ';first-msg=1');
       tw.feedTwitchLine('@badges=;color=;display-name=Sub1;emotes=;id=a3;login=sub1;msg-id=sub;msg-param-sub-plan=1000;room-id=1;user-id=901 :tmi.twitch.tv USERNOTICE #chan');
       priv('a4', 'Cheerer', 'Cheer100 hi', ';bits=100');

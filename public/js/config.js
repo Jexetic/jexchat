@@ -100,7 +100,7 @@ export const config = {
   kick: (p.get("kick") || "").trim().toLowerCase(),
   youtube: youtubeAddress(p.get("youtube"), p.get("streamerbot")), // Streamer.bot host:port, "" = off (setup page checkbox writes youtube=1)
   // Streamer.bot connection (chat overlay only): on with YouTube, or with `streamerbot` alone
-  // (`streamerbot=1` for the default address) for system messages sent from its actions and Twitch redeems.
+  // (`streamerbot=1` for the default address) for system messages sent from its actions.
   streamerbot: youtubeAddress(p.get("youtube"), p.get("streamerbot")) || youtubeAddress(p.get("streamerbot"), p.get("streamerbot")),
   ytLegacy: youtubeChannel(p.get("ytlegacy")), // old relay Worker: @handle, channel ID or video ID; wins over `youtube` (URL only)
 

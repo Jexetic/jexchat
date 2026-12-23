@@ -152,7 +152,7 @@ function handlePrivmsg(m) {
   let note = null;
   if (t.bits) { highlight = "bits"; note = `Cheered ${t.bits} bits`; }
   else if (t["msg-id"] === "highlighted-message") { highlight = "highlighted"; note = "Highlighted message"; }
-  // Channel point rewards that ask for text. The reward's name isn't in chat: Streamer.bot adds it (nameReward).
+  // Channel point rewards that ask for text: highlighted only (the reward name needs a login to look up).
   else if (t["custom-reward-id"]) highlight = "redeem";
   else if (t["first-msg"] === "1") { highlight = "first"; note = "First time chatter"; }
 
@@ -168,7 +168,7 @@ function handlePrivmsg(m) {
       if (!first.text) native.shift();
     }
   }
-  addMessage({ ...sender(t, login), fragments: native, action, highlight, note, reply, bits: +t.bits || 0, rewardId: t["custom-reward-id"] });
+  addMessage({ ...sender(t, login), fragments: native, action, highlight, note, reply, bits: +t.bits || 0 });
 }
 
 const massGifts = new Set(); // community gift ids of multi-gifts already shown
