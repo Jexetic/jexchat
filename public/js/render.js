@@ -37,7 +37,10 @@ if (config.dock && chat) {
     box.style.overflowAnchor = follow ? "none" : "";
   });
   box.style.overflowAnchor = "none";
-  new ResizeObserver(() => { if (follow) toBottom(); }).observe(chat);
+  // The box too: a poll card or a shorter window shrinks it without changing the chat's height.
+  const resized = new ResizeObserver(() => { if (follow) toBottom(); });
+  resized.observe(chat);
+  resized.observe(box);
 }
 // Rows in the chat and in the pinned area.
 const allRows = (sel) => [...chat.querySelectorAll(sel), ...(pins ? pins.querySelectorAll(sel) : [])];
