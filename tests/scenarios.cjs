@@ -200,6 +200,14 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   });
   ok('Highlighted emote-only messages stay out of combos', r.highlights === 'hl-redeem combo×2 hl-highlighted plain', JSON.stringify(r));
   ok('First-time chatters still join combos', r.first === 'combo×3', JSON.stringify(r));
+  // 7b2. combos=0 turns combos off
+  const off = await open('fade=0&combos=0');
+  const offRows = await E(off, () => {
+    for (const uid of [1, 2, 3]) T.msg(uid, 'h' + uid, 'Kappa', { emotes: '25:0-4' });
+    return { rows: T.rows().length, combos: document.querySelectorAll('.combo').length };
+  });
+  ok('combos=0: every emote-only message keeps its own row', offRows.rows === 3 && offRows.combos === 0, JSON.stringify(offRows));
+  await off.close();
   // 7c. A ban or timeout takes the text typed with a sub, but keeps the sub line
   r = await E(pg, () => {
     const resub = (id, uid, name) => T.feed(`@badges=;display-name=${name};emotes=;id=${id};login=${name};msg-id=resub;room-id=1;system-msg=${name}\\ssubscribed!;user-id=${uid} :tmi.twitch.tv USERNOTICE #chan :typed by ${name}`);

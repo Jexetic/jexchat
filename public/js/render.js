@@ -504,7 +504,7 @@ export function addMessage(m) {
   // Emote-only messages may join a combo instead of getting their own row. Highlighted ones
   // (redeems, bits, announcements…) always keep their own; first-time chatters may join.
   const tokens = tokenize(m.fragments, m.platform, m.userKey);
-  const sig = !m.action && !m.reply && (!m.highlight || m.highlight === "first") ? emoteOnly(tokens) : null;
+  const sig = config.combos && !m.action && !m.reply && (!m.highlight || m.highlight === "first") ? emoteOnly(tokens) : null;
   if (sig && joinCombo(sig, m)) return;
 
   const row = el("div", `msg ${m.platform}`);
