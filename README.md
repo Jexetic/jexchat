@@ -42,7 +42,7 @@ It reads `twitch`, `kick` (and the manual Kick ids), `youtube`, `ignore` and `de
 
 ## Alerts
 
-`/alerts` is a separate overlay for the events the chat overlay pins: subs, resubs, gifts, raids, watch streaks, bits, announcements, Kick gifts and YouTube Super Chats. First-time chatters, channel point redeems (Highlight My Message included), 7TV emote changes and plain chat are left out. Each alert is a standalone box in chat's colours: a solid block with the event's icon at the left, then what happened in larger bold text with the message under it. It fills the full width of the Browser Source and stays on screen for a set time; alerts that arrive while one is showing wait in a queue and play in order. Deleted messages, timeouts, bans and clears take their alerts out of the queue (or off screen), as in chat. Build its URL on `/create/alerts`.
+`/alerts` is a separate overlay for the bigger events: subs, resubs, gifts, raids, watch streaks, bits, announcements, Kick gifts and YouTube Super Chats. First-time chatters, channel point redeems (Highlight My Message included), 7TV emote changes and plain chat are left out. Each alert is a standalone box in chat's colours: a solid block with the event's icon at the left, then what happened in larger bold text with the message under it. It fills the full width of the Browser Source and stays on screen for a set time; alerts that arrive while one is showing wait in a queue and play in order. Deleted messages, timeouts, bans and clears take their alerts out of the queue (or off screen), as in chat. Build its URL on `/create/alerts`.
 
 It reads `twitch`, `kick` (and the manual Kick ids), `youtube`, `size`, `emotescale`, `ignore` and `demo` from the options below. Its own options:
 
@@ -88,7 +88,7 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `censorwords` | | Extra words to censor, comma separated (needs `censor=1`) |
 | `ignore` | | Comma separated user names to hide |
 | `demo` | 0 | Sample messages instead of live chat |
-| `pin` | 10 | Seconds an event stays pinned above the chat when chat would push it off sooner (`0` = never pin, events scroll away like normal chat). URL-only |
+| `pin` | 0 | Seconds an event stays pinned above the chat when chat would push it off sooner, e.g. `pin=10` (`0` = never pin, events scroll away like normal chat). URL-only |
 | `dock` | 0 | For reading chat in a browser or OBS dock: dark background, scrollable, keeps up to 500 messages, nothing pinned, no fade unless `fade` is set. Follows new messages unless you scroll up. Links in chat are clickable and open in a new tab (unless `hidelinks` is on). URL-only |
 
 Everything else is fixed, and old URLs that still set removed options keep working (those options are ignored):
@@ -96,7 +96,7 @@ Everything else is fixed, and old URLs that still set removed options keep worki
 - Text has a black outline, 1px at the default size 20 (scales with size). Badges and emotes have none.
 - Up to 40 messages are kept. New messages fade in over 250ms. Deleted, banned and cleared messages vanish at once; messages hidden by `fade` fade out over 600ms.
 - Channel point redeems with text and Highlight My Message are always shown, highlighted, but never pinned.
-- Subs, gifts, bits, raids, watch streaks and announcements are always shown, and stay on screen for at least 10 seconds (set with `pin`): if chat would push one off the top sooner, it's pinned above the chat until the time is up (at most 3 at once).
+- Subs, gifts, bits, raids, watch streaks and announcements are always shown, and scroll away like normal chat. To keep them on screen longer, add `pin=10` to the URL: if chat would push one off the top within 10 seconds, it's pinned above the chat until the time is up (at most 3 at once).
 - Chat polls (always on): a mod or the broadcaster on any connected platform types `!poll [seconds] Question | Option 1 | Option 2 …` (`//` works in place of `|`; 2 to 9 options, 10 to 600 seconds, default 60). Viewers vote by sending just the option's number; each person gets one vote and a new number changes it, and votes from Twitch, Kick and YouTube count together. The results card sits at the top, above pinned events, while the poll runs and for 15 seconds after it ends, with the winner outlined. `!endpoll` ends it early, and a new `!poll` replaces the running one. The `!poll`/`!endpoll` messages are hidden; votes still show in chat. A `!poll` with fewer than two options is left as a normal message.
 - Always on: reply context, Twemoji, 7TV (emotes, zero-width, personal emotes, paints, badges), BTTV and FFZ (emotes, modifiers, badges), Twitch shared chat (chat only), Twitch chat GIFs, and emote combos with the counter pop.
 

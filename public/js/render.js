@@ -53,8 +53,8 @@ document.body.classList.toggle("hide-kick-icon", !config.kickIcon);
 document.body.classList.toggle("hide-youtube-icon", !config.youtubeIcon);
 document.body.classList.toggle("dock", config.dock);
 
-// Fixed look (outline, fade-in: overlay.css): at most MAX_ROWS rows, and events
-// stay PIN_TIME seconds (pin=, default 10, 0 = never) before chat can push them off.
+// Fixed look (outline, fade-in: overlay.css): at most MAX_ROWS rows. With pin=
+// set, events stay PIN_TIME seconds before chat can push them off (default 0 = never pinned).
 // Dock mode keeps more history to scroll back through and pins nothing.
 const MAX_ROWS = config.dock ? 500 : 40;
 const PIN_TIME = config.pin;
@@ -402,7 +402,7 @@ function trim() {
 }
 
 // ---------- keeping events on screen ----------
-// Subs, bits, watch streaks and other highlighted rows (not first-time chatters or redeems, Highlight My Message included) can't be pushed off the top
+// Only with pin= set: subs, bits, watch streaks and other highlighted rows (not first-time chatters or redeems, Highlight My Message included) can't be pushed off the top
 // until PIN_TIME has passed: once one reaches the top edge it moves into #pins,
 // above the chat, and leaves when its time is up. At most PIN_MAX are pinned at once.
 const PIN_MAX = 3;

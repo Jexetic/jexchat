@@ -118,8 +118,8 @@ export const config = {
   // Messages stay unless fade= is also given.
   dock: bool("dock", false),
   fade: int("fade", bool("dock", false) ? 0 : D.fade), // seconds before a message hides, 0 = never
-  // Seconds an event stays pinned above the chat (URL only, not on the setup page). 0 = never pin.
-  pin: Math.max(0, int("pin", 10)),
+  // Seconds an event stays pinned above the chat (URL only, not on the setup page). 0 = never pin, the default.
+  pin: Math.max(0, int("pin", 0)),
   twitchIcon: bool("twitchicon", bool("icons", D.twitchicon)), // Twitch logo before names
   kickIcon: bool("kickicon", bool("icons", D.kickicon)),     // Kick logo before names
   youtubeIcon: bool("youtubeicon", bool("icons", D.youtubeicon)), // YouTube logo before names
