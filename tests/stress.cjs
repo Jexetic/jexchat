@@ -596,6 +596,25 @@ const FAKE_WS = () => {
   ok('Emote wall: 3,000 emote messages keep floaters capped at maxemotes', r > 0 && r <= 60, `${r} floaters`);
   await pg.close();
 
+  // 12. Emote combos overlay under a flood of different emotes and people.
+  pg = await browser.newPage({ viewport: { width: 500, height: 300 } });
+  pg.on('pageerror', (e) => errors.push('combos: ' + e.message));
+  await pg.route((u) => !u.href.startsWith(BASE), (rt) => rt.abort());
+  await pg.goto(`${BASE}/combos.html?twitch=x&within=1&stay=1`);
+  await pg.waitForTimeout(300);
+  r = await E(pg, async () => {
+    const tw = await import('/js/twitch.js');
+    const t0 = performance.now();
+    for (let i = 0; i < 20000; i++) tw.feedTwitchLine(`@id=f${i};user-id=${i};emotes=${i % 2 ? 25 : 100000 + i}:0-4 :u!u@u PRIVMSG #c :Kappa`);
+    const ms = performance.now() - t0;
+    const rows = document.querySelectorAll('.combo').length;
+    const count = document.querySelector('.combo-count')?.textContent;
+    await new Promise((r) => setTimeout(r, 2200));
+    return { ms, rows, count, left: document.querySelectorAll('#combos > *').length };
+  });
+  ok('Emote combos: 20,000 messages make one combo, which then goes away', r.rows === 1 && r.count === '×10000' && r.left === 0, JSON.stringify(r));
+  await pg.close();
+
   ok('No page errors', errors.length === 0, errors.slice(0, 5).join(' | '));
   ok('No console errors', consoleErrors.length === 0, consoleErrors.slice(0, 5).join(' | '));
   await browser.close();

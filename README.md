@@ -40,6 +40,18 @@ It reads `twitch`, `kick` (and the manual Kick ids), `youtube`, `ignore` and `de
 | `sway` | 1 | Gentle side-to-side drift |
 | `system` | 1 | Emotes from sub and resub messages |
 
+## Emote combos overlay
+
+`/combos` is a separate overlay for emote combos. They look like the combos in chat, but the emote doesn't have to be sent back to back: a combo appears once enough different people have sent the same emote within a set time, whatever else is said in between. Emotes inside longer messages count. The count then goes up with each new person, and the combo hides when nobody new has joined for a while. Several combos can show at once, stacked up from the bottom. Deleted messages, timeouts, bans and clears stop counting, and a combo left with too few people goes away. Build its URL on `/create/combos`.
+
+It reads `twitch`, `kick` (and the manual Kick ids), `youtube`, `size`, `emotescale`, `ignore` and `demo` from the options below. Its own options:
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `count` | 5 | How many different people must send the emote (at least 2) |
+| `within` | 10 | Seconds they have to do it in |
+| `stay` | 5 | Seconds a combo stays after the last new person, then a 600ms fade |
+
 ## Alerts
 
 `/alerts` is a separate overlay for the bigger events: subs, resubs, gifts, raids, watch streaks, bits, announcements, Kick gifts and YouTube Super Chats. First-time chatters, channel point redeems (Highlight My Message included), 7TV emote changes and plain chat are left out. Each type is off until the URL turns it on (a checkbox each in the generator). Each alert is a standalone box in chat's colours: a solid block with the event's icon at the left, then what happened in larger bold text with the message under it. It fills the full width of the Browser Source and stays on screen for a set time; alerts that arrive while one is showing wait in a queue and play in order. Deleted messages, timeouts, bans and clears take their alerts out of the queue (or off screen), as in chat. Build its URL on `/create/alerts`.
@@ -118,6 +130,7 @@ public/
   create/chat.html  chat overlay setup page (URL builder + live preview, js/setup.js)
   overlay.html      the overlay OBS loads
   alerts.html       the alerts overlay (js/alerts.js, css/alerts.css; setup page create/alerts.html)
+  combos.html       the emote combos overlay (js/combos.js, css/combos.css; setup page create/combos.html)
   js/config.js      reads URL options
   js/render.js      builds rows, paints, zero-width stacking, removals
   js/seventv.js     7TV emotes, cosmetics, EventAPI live updates
@@ -210,7 +223,7 @@ Kick are unaffected. `node tests/youtube-relay.mjs` tests the relay with a fake 
 
 ## Tests
 
-`tests/scenarios.cjs` runs ~120 chat scenarios (deletions, timeouts, bans, clears, system messages, combos, options, animations, overflow, the generators, the emote wall, dock and alerts) against the overlay in a headless browser, by feeding fake Twitch and Kick events through the real handlers. Serve `public/` locally, then run `node tests/scenarios.cjs` with Playwright installed.
+`tests/scenarios.cjs` runs ~120 chat scenarios (deletions, timeouts, bans, clears, system messages, combos, options, animations, overflow, the generators, the emote wall, emote combos, dock and alerts) against the overlay in a headless browser, by feeding fake Twitch and Kick events through the real handlers. Serve `public/` locally, then run `node tests/scenarios.cjs` with Playwright installed.
 
 `tests/stress.cjs` tries to break it: message floods, delete and ban storms, malformed Twitch and Kick data, HTML in names, layout-wrecking messages, gift bombs, out-of-range URL values, dropped, flapping and silently dead sockets (Twitch, Kick, 7TV), and a 40,000-message run that checks memory stays flat, and loads that fail at startup recovering later. Run it the same way.
 

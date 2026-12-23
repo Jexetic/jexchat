@@ -79,3 +79,22 @@ export function startAlertDemo({ time, on, image }) {
   tick();
   setInterval(tick, time * 1000 + 700); // on screen, then the fade
 }
+
+// Sample chat for the emote combos overlay: two emotes at a time, sent by enough people to
+// make a combo that then grows, with chat in between. The next pair starts once they're gone.
+const comboEmotes = [["25", "Kappa"], ["425618", "LUL"], ["305954156", "PogChamp"], ["41", "Kreygasm"]];
+export function startComboDemo({ count, within, stay }) {
+  const gap = Math.min(400, (within * 800) / count);
+  const send = ([id, name]) => feedTwitchLine(tw(++n, "Viewer" + n, "", "", name, "", `${id}:0-${name.length - 1}`));
+  let pair = 0, sent = 0;
+  const tick = () => {
+    send(comboEmotes[pair]);
+    feedTwitchLine(tw(++n, "Viewer" + n, "", "", "what a play"));
+    send(comboEmotes[pair + 1]);
+    if (++sent < count + 6) return setTimeout(tick, gap);
+    sent = 0;
+    pair = (pair + 2) % comboEmotes.length;
+    setTimeout(tick, stay * 1000 + 1000);
+  };
+  tick();
+}

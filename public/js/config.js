@@ -106,6 +106,20 @@ export const alerts = {
   volume: (type) => Math.min(100, Math.max(0, int("vol" + type, A["vol" + type]))) / 100,
 };
 
+// Emote combos overlay (/combos) options. It also reads twitch, kick, size, emotescale, ignore and demo from below.
+export const COMBO_DEFAULTS = {
+  size: 20, emotescale: 1,
+  count: 5,    // how many different people must send the emote...
+  within: 10,  // ...within this many seconds
+  stay: 5,     // seconds a combo stays after the last person joins it
+};
+const C = COMBO_DEFAULTS;
+export const combos = {
+  count: Math.max(2, int("count", C.count)),
+  within: Math.min(600, Math.max(1, num("within", C.within))),
+  stay: Math.min(300, Math.max(1, num("stay", C.stay))),
+};
+
 export const config = {
   twitch: (p.get("twitch") || "").trim().toLowerCase().replace(/^#/, ""),
   kick: (p.get("kick") || "").trim().toLowerCase(),

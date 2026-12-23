@@ -1115,6 +1115,53 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Emote wall: later zero-widths stack on a lone one', JSON.stringify(r.zwFirst) === '["Zw+Zw2","Base"]', JSON.stringify(r));
   await pg.close();
 
+  // Emote combos overlay: enough different people within the time, not back to back
+  pg = await browser.newPage({ viewport: { width: 500, height: 300 } });
+  pg.on('pageerror', (e) => errors.push('combos: ' + e.message));
+  await pg.clock.install();
+  await pg.route((u) => !u.href.startsWith(BASE), (rt) => rt.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: png }));
+  await pg.goto(`${BASE}/combos.html?count=3&within=10&stay=5&ignore=bot`);
+  await pg.waitForFunction(async () => (await import('/js/render.js')).hooks.message);
+  await pg.evaluate(async () => {
+    const tw = await import('/js/twitch.js');
+    const kk = await import('/js/kick.js');
+    window.r = await import('/js/render.js');
+    window.say = (uid, text, emotes = '', id = `c${uid}-${Math.random()}`, tags = '') =>
+      tw.feedTwitchLine(`@badges=;color=;display-name=u${uid};emotes=${emotes};id=${id};room-id=1;user-id=${uid}${tags} :${uid === 99 ? 'bot' : 'u' + uid}!x@x PRIVMSG #chan :${text}`);
+    window.kappa = (uid, id) => say(uid, 'Kappa', '25:0-4', id);
+    window.kick = (uid) => kk.feedKickEvent('App\\Events\\ChatMessageEvent', { id: 'ck' + uid, content: '[emote:37226:KEKW]', type: 'message', sender: { id: uid, username: 'k' + uid, slug: 'k' + uid, identity: { color: '#00ff00', badges: [] } } });
+    window.shown = () => [...document.querySelectorAll('#combos .combo:not(.out)')].map((c) => c.querySelector('img').alt + c.querySelector('.combo-count').textContent).join(' ');
+  });
+  const C = (fn) => pg.evaluate(fn);
+  r = {};
+  r.two = await C(() => { kappa(1); say(5, 'hello'); kappa(1); kappa(1); kappa(99); kappa(2); return shown(); });
+  r.three = await C(() => { say(6, 'nice one'); say(3, 'so good Kappa wow Kappa', '25:8-12,18-22', 'c3'); return shown(); });
+  r.grow = await C(() => { kappa(3); kappa(4, 'c4'); return shown(); });
+  r.second = await C(() => { kick(1); kick(2); kick(3); return shown(); });
+  r.deleted = await C(() => { r.removeById('c4'); return shown(); });
+  r.banned = await C(() => { r.removeByUser('twitch:2'); return shown(); });
+  await pg.clock.runFor(4000);
+  r.joined = await C(() => { kick(4); return shown(); });
+  await pg.clock.runFor(4000);
+  r.kept = await C(() => shown());
+  await pg.clock.runFor(2000);
+  r.hidden = await C(() => shown() + document.querySelectorAll('#combos > *').length);
+  await pg.clock.runFor(11000);
+  r.slow = [];
+  for (const uid of [11, 12, 13]) {
+    r.slow.push(await pg.evaluate((u) => { kappa(u); return shown(); }, uid));
+    await pg.clock.runFor(6000);
+  }
+  r.fast = await C(() => { kappa(14); return shown(); }); // 13 was 6s ago, 12 was 12s ago
+  r.fresh = await C(() => { kappa(15); return shown(); });
+  ok('Combos overlay: shows once enough different people send an emote, with chat in between',
+    r.two === '' && r.three === 'Kappa×3' && r.grow === 'Kappa×4', JSON.stringify(r));
+  ok('Combos overlay: a second emote gets its own row', r.second === 'Kappa×4 KEKW×3', JSON.stringify(r));
+  ok('Combos overlay: deletes lower the count, too few people removes the combo', r.deleted === 'Kappa×3 KEKW×3' && r.banned === 'KEKW×3', JSON.stringify(r));
+  ok('Combos overlay: hides a while after the last new person', r.joined === 'KEKW×4' && r.kept === 'KEKW×4' && r.hidden === '0', JSON.stringify(r));
+  ok('Combos overlay: only people within the time count', r.slow.join('') === '' && r.fast === '' && r.fresh === 'Kappa×3', JSON.stringify(r));
+  await pg.close();
+
   // Dock mode: dark background, scrollable history, follows new messages unless scrolled up.
   pg = await open('demo=0&dock=1&pin=10');
   r = await E(pg, async () => {
