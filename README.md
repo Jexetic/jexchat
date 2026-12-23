@@ -42,7 +42,7 @@ It reads `twitch`, `kick` (and the manual Kick ids), `youtube`, `ignore` and `de
 
 ## Alerts
 
-`/alerts` is a separate overlay for the events the chat overlay pins: subs, resubs, gifts, raids, watch streaks, bits, highlighted messages, announcements, Kick gifts and YouTube Super Chats. First-time chatters, channel point redeems, 7TV emote changes and plain chat are left out. Each alert looks the same as in chat, fills the full width of the Browser Source, and stays on screen for a set time; alerts that arrive while one is showing wait in a queue and play in order. Deleted messages, timeouts, bans and clears take their alerts out of the queue (or off screen), as in chat. Build its URL on `/create/alerts`.
+`/alerts` is a separate overlay for the events the chat overlay pins: subs, resubs, gifts, raids, watch streaks, bits, highlighted messages, announcements, Kick gifts and YouTube Super Chats. First-time chatters, channel point redeems, 7TV emote changes and plain chat are left out. Each alert is a standalone box in chat's colours: a solid block with the event's icon at the left, then what happened in larger bold text with the message under it. It fills the full width of the Browser Source and stays on screen for a set time; alerts that arrive while one is showing wait in a queue and play in order. Deleted messages, timeouts, bans and clears take their alerts out of the queue (or off screen), as in chat. Build its URL on `/create/alerts`.
 
 It reads `twitch`, `kick` (and the manual Kick ids), `youtube`, `size`, `emotescale`, `ignore` and `demo` from the options below. Its own options:
 

@@ -98,6 +98,7 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 ## Other overlays (emote wall, alerts)
 - They reuse the Twitch, Kick and YouTube connections through `hooks` in `render.js`. When a hook is set, render.js hands over the raw message and skips its own duplicate-id check, ignore list and early-delete tracking, so the page must do those itself (see `js/alerts.js`).
 - "Pinned" in chat means: system events without `noPin`, and highlighted messages except `highlight: "first"` and `"redeem"`. `js/alerts.js` uses the same rule; keep them in step if pinning changes.
+- The alert box look is `css/alerts.css` only, on top of the event colours (`--accent`) in `overlay.css`; never change `overlay.css` for it. The icon block (`.alert-icon`) is absolutely placed, not a wrapper around the text, because `applyCosmetics` looks for `.line` / `.name-line` as direct children of the row.
 - Amounts for the alerts' minimums: Twitch cheers carry `bits` on the addMessage data, Kick gifts carry `kicks` on the addSystem data (chat ignores both).
 - They have no `#chat`/`#pins`, so render.js's chat-only code is guarded by `if (chat)` / `if (pins)`.
 
