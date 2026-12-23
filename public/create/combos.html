@@ -37,9 +37,12 @@
   <section class="card">
     <h2>Combos</h2>
     <div class="grid three">
-      <label>People needed <input autocomplete="off" type="number" id="count" value="5" min="2" max="1000"><small>each person counts once</small></label>
+      <label>Times sent <input autocomplete="off" type="number" id="count" value="5" min="2" max="1000"></label>
       <label>Within (seconds) <input autocomplete="off" type="number" id="within" value="10" min="1" max="600"></label>
-      <label>Hide after (seconds) <input autocomplete="off" type="number" id="stay" value="5" min="1" max="300"><small>since the last person joined</small></label>
+      <label>Hide after (seconds) <input autocomplete="off" type="number" id="stay" value="5" min="1" max="300"><small>since the count last went up</small></label>
+    </div>
+    <div class="checks">
+      <label><input autocomplete="off" type="checkbox" id="repeats"> Count the same person more than once</label>
     </div>
     <p class="hint">7TV (with personal emotes), BTTV, FFZ and emote modifiers are always on. Emotes inside longer messages count too.</p>
     <label class="wide">Ignore users <small>comma separated, e.g. bots</small>

@@ -42,7 +42,7 @@ It reads `twitch`, `kick` (and the manual Kick ids), `youtube`, `ignore` and `de
 
 ## Emote combos overlay
 
-`/combos` is a separate overlay for emote combos. They look like the combos in chat, but the emote doesn't have to be sent back to back: a combo appears once enough different people have sent the same emote within a set time, whatever else is said in between. Emotes inside longer messages count. The count then goes up with each new person, and the combo hides when nobody new has joined for a while. Several combos can show at once, stacked up from the bottom. Deleted messages, timeouts, bans and clears stop counting, and a combo left with too few people goes away. Build its URL on `/create/combos`.
+`/combos` is a separate overlay for emote combos. They look like the combos in chat, but the emote doesn't have to be sent back to back: a combo appears once enough different people have sent the same emote within a set time, whatever else is said in between. Emotes inside longer messages count. With `repeats=1` every message counts, so one person can count more than once. The count then goes up with each new person, and the combo hides when nobody new has joined for a while. Only one combo shows at a time, the one that grew last, at the bottom of the Browser Source; the others keep counting until they would have hidden, and come back if they grow again. Deleted messages, timeouts, bans and clears stop counting, and a combo left with too few goes away. Build its URL on `/create/combos`.
 
 It reads `twitch`, `kick` (and the manual Kick ids), `youtube`, `size`, `emotescale`, `ignore` and `demo` from the options below. Its own options:
 
@@ -50,7 +50,8 @@ It reads `twitch`, `kick` (and the manual Kick ids), `youtube`, `size`, `emotesc
 | --- | --- | --- |
 | `count` | 5 | How many different people must send the emote (at least 2) |
 | `within` | 10 | Seconds they have to do it in |
-| `stay` | 5 | Seconds a combo stays after the last new person, then a 600ms fade |
+| `stay` | 5 | Seconds a combo stays after its count last went up, then a 600ms fade |
+| `repeats` | 0 | Count every message instead of every person. An emote repeated inside one message still counts once |
 
 ## Alerts
 

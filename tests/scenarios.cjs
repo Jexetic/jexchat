@@ -1138,7 +1138,8 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   r.three = await C(() => { say(6, 'nice one'); say(3, 'so good Kappa wow Kappa', '25:8-12,18-22', 'c3'); return shown(); });
   r.grow = await C(() => { kappa(3); kappa(4, 'c4'); return shown(); });
   r.second = await C(() => { kick(1); kick(2); kick(3); return shown(); });
-  r.deleted = await C(() => { r.removeById('c4'); return shown(); });
+  r.back = await C(() => { kappa(7, 'c7'); return shown(); });
+  r.deleted = await C(() => { r.removeById('c4'); r.removeById('c7'); return shown(); });
   r.banned = await C(() => { r.removeByUser('twitch:2'); return shown(); });
   await pg.clock.runFor(4000);
   r.joined = await C(() => { kick(4); return shown(); });
@@ -1156,10 +1157,28 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   r.fresh = await C(() => { kappa(15); return shown(); });
   ok('Combos overlay: shows once enough different people send an emote, with chat in between',
     r.two === '' && r.three === 'Kappa×3' && r.grow === 'Kappa×4', JSON.stringify(r));
-  ok('Combos overlay: a second emote gets its own row', r.second === 'Kappa×4 KEKW×3', JSON.stringify(r));
-  ok('Combos overlay: deletes lower the count, too few people removes the combo', r.deleted === 'Kappa×3 KEKW×3' && r.banned === 'KEKW×3', JSON.stringify(r));
+  ok('Combos overlay: only the combo that grew last shows, the other keeps its count', r.second === 'KEKW×3' && r.back === 'Kappa×5', JSON.stringify(r));
+  ok('Combos overlay: deletes lower the count, a combo left with too few gives way to the other', r.deleted === 'Kappa×3' && r.banned === 'KEKW×3', JSON.stringify(r));
   ok('Combos overlay: hides a while after the last new person', r.joined === 'KEKW×4' && r.kept === 'KEKW×4' && r.hidden === '0', JSON.stringify(r));
   ok('Combos overlay: only people within the time count', r.slow.join('') === '' && r.fast === '' && r.fresh === 'Kappa×3', JSON.stringify(r));
+  // repeats=1: one person's messages all count, but an emote twice in one message counts once
+  await pg.goto(`${BASE}/combos.html?count=3&repeats=1`);
+  await pg.waitForFunction(async () => (await import('/js/render.js')).hooks.message);
+  r = await pg.evaluate(async () => {
+    const tw = await import('/js/twitch.js');
+    const render = await import('/js/render.js');
+    const say = (uid, id) => tw.feedTwitchLine(`@badges=;color=;display-name=u${uid};emotes=25:0-4,6-10;id=${id};room-id=1;user-id=${uid} :u${uid}!x@x PRIVMSG #chan :Kappa Kappa`);
+    const count = () => document.querySelector('.combo:not(.out) .combo-count')?.textContent || '';
+    const out = {};
+    say(1, 'p1'); say(1, 'p2'); out.two = count();
+    say(1, 'p3'); out.three = count();
+    say(2, 'p4'); say(1, 'p5'); out.five = count();
+    render.removeById('p4'); out.deleted = count();
+    render.removeByUser('twitch:1'); out.banned = count();
+    return out;
+  });
+  ok('Combos overlay: repeats=1 counts the same person again, once per message',
+    r.two === '' && r.three === '×3' && r.five === '×5' && r.deleted === '×4' && r.banned === '', JSON.stringify(r));
   await pg.close();
 
   // Dock mode: dark background, scrollable history, follows new messages unless scrolled up.
