@@ -1,7 +1,7 @@
 // YouTube live chat through Streamer.bot: Streamer.bot (running on the streaming PC)
 // reads YouTube chat itself, and the overlay subscribes to its YouTube events over
 // Streamer.bot's local WebSocket server (Servers/Clients → WebSocket Server).
-import { addMessage, addSystem, notice, removeById, removeByUser, setStatus } from "./render.js";
+import { addMessage, addSystem, nameReward, notice, removeById, removeByUser, setStatus } from "./render.js";
 
 // The Streamer.bot events the overlay shows.
 const EVENTS = ["Message", "MessageDeleted", "UserBanned", "UserTimedout", "SuperChat", "SuperSticker",
@@ -125,11 +125,13 @@ function handleCustom(d) {
 }
 
 // Streamer.bot's WebSocket server: "host:port" from the URL, default 127.0.0.1:8080.
-// `youtube` subscribes to YouTube chat, `system` to system messages (chat overlay only).
-export function connectYouTube(addr, { youtube = true, system = false } = {}) {
+// `youtube` subscribes to YouTube chat, `system` to system messages and `rewards`
+// to the names of Twitch channel point rewards (both chat overlay only).
+export function connectYouTube(addr, { youtube = true, system = false, rewards = false } = {}) {
   const events = {};
   if (youtube) events.YouTube = EVENTS;
   if (system) events.General = ["Custom"];
+  if (rewards) events.Twitch = ["RewardRedemption"];
   const url = "ws://" + addr + "/";
   let attempt = 0;
   let refused = false; // the server wants a password: retrying won't help
@@ -166,6 +168,9 @@ export function connectYouTube(addr, { youtube = true, system = false } = {}) {
           if (youtube) handleEvent(d.event.type, d.data);
         } else if (system && d.event?.source === "General" && d.event.type === "Custom") {
           handleCustom(d.data);
+        } else if (rewards && d.event?.source === "Twitch" && d.event.type === "RewardRedemption") {
+          // Only names the redeems Twitch chat already shows; who redeemed always comes from chat.
+          nameReward(d.data?.reward?.id, d.data?.reward?.title);
         }
       } catch (e) {
         console.warn("[youtube] bad event", d, e);

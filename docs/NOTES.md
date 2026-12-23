@@ -43,6 +43,11 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 - Import string (`streamerbot/system-message.sb`, built by `streamerbot/build-import.mjs` from `system-message.cs`): base64("SBAE" + gzip(export JSON)). Execute C# Code is sub-action type 99999 with the source (CRLF) base64 in `byteCode`. JSON shape copied from a public real 1.0.4 export (github 404droidsnotfound/streamerbot-soclip `tools/build-install-sb.ps1`); not yet imported into a real Streamer.bot (Dec 18).
 - `config.streamerbot` is the address the chat overlay connects to: set by `youtube=1` or by `streamerbot` alone (`streamerbot=1` = default address). `config.youtube` still says whether to subscribe to YouTube.
 
+## Twitch reward names (Dec 23)
+- Twitch chat only carries redeems with typed text, as a message with `custom-reward-id` and no reward name. With `twitch=` set, the chat overlay also subscribes to Streamer.bot's `Twitch: ["RewardRedemption"]` and uses only `reward.id` and `reward.title`: `nameReward` (render.js) labels the chat rows with that `custom-reward-id`, whichever arrives first, and remembers the name.
+- Don't read the viewer from that event. PR 62 did and showed "Someone redeemed" live (reverted in PR 64): docs.streamer.bot describes `user {id, login, name}` and `userInput`, but the types in npm `@streamerbot/client` 2.0.2 have flat `user_name`, `user_input`. `reward {id, title}` is the same in both. The real payload is still unchecked.
+- Redeems without text stay hidden (Tyler, Dec 23).
+
 ## Legacy YouTube relay (`workers/youtube/`, `ytlegacy=`)
 - Kept (Tyler, Dec 17) as a URL-only fallback next to Streamer.bot; client in `public/js/youtube-legacy.js`. `ytlegacy` wins when both it and `youtube` are set.
 - A Durable Object per channel polls YouTube's web chat (`youtubei/v1/live_chat/get_live_chat`) every 2s and fans out to every open overlay. It stops when no sockets are left.
