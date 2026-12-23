@@ -188,7 +188,7 @@ function handleEventData(event, d) {
     case "RewardRedeemedEvent":
       // Like Twitch: only redeems the viewer typed a message with (big channels get dozens of plain ones a minute).
       if (String(d.user_input || "").trim())
-        sys("redeem", `${d.username || "Someone"} redeemed ${d.reward_title || "a reward"}: `, { topFragments: typedText(String(d.user_input).trim()) });
+        sys("redeem", `${d.username || "Someone"} redeemed ${d.reward_title || "a reward"}: `, { noPin: true, topFragments: typedText(String(d.user_input).trim()) });
       break;
     case "KicksGifted": {
       const who = d.sender?.username || "Someone";
