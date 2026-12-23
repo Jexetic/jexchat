@@ -52,7 +52,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Kick message renders with native emote', r.texts[1]?.includes('bob:') && r.kickEmote);
 
   // 1b. One small drop shadow on text, logos, badges, emotes and emoji: 1px at size 20, scaling with size; no outline
-  for (const [size, shadow] of [[20, 'rgba(0, 0, 0, 0.9) 1px 1px 2px'], [30, 'rgba(0, 0, 0, 0.9) 1.5px 1.5px 3px']]) {
+  for (const [size, shadow] of [[20, 'rgb(0, 0, 0) 1px 1px 1.5px'], [30, 'rgb(0, 0, 0) 1.5px 1.5px 2.25px']]) {
     const p = await open(`size=${size}&twitchicon=1`);
     r = await E(p, () => {
       T.msg(1, 'Out', 'hello Kappa 😀', { emotes: '25:6-10', tags: ';badges=moderator/1' });
@@ -60,7 +60,23 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
       return { text: getComputedStyle(row).textShadow, ...Object.fromEntries(['.plat', '.badge', '.emote-stack', '.emoji'].map((sel) => [sel, getComputedStyle(row.querySelector(sel)).filter])) };
     });
     const { text, ...images } = r;
-    ok(`Text, logos, badges, emotes and emoji share one drop shadow at size ${size}`, text === shadow && Object.values(images).every((f) => f === `drop-shadow(${shadow})`), JSON.stringify(r));
+    ok(`Text, logos, badges, emotes and emoji share one drop shadow at size ${size}`, text === `${shadow}, ${shadow}` && Object.values(images).every((f) => f === `drop-shadow(${shadow})`), JSON.stringify(r));
+    await p.close();
+  }
+
+  // 1c. Platform logos match the badges beside them: same box, same gap after, and Kick's logo has the edge Kick's badge art has
+  {
+    const p = await open('twitchicon=1&kickicon=1');
+    r = await E(p, () => {
+      T.msg(1, 'A', 'hi');
+      T.kmsg(2, 'B', 'hi', { badges: [{ type: 'moderator', text: 'Moderator' }] });
+      const box = (sel) => {
+        const n = document.querySelector(sel), b = n.getBoundingClientRect(), c = getComputedStyle(n);
+        return { top: b.top - n.closest('.msg').getBoundingClientRect().top, h: b.height, gap: c.marginRight, pad: c.paddingTop };
+      };
+      return { badge: box('.kick .badge'), twitch: box('.plat.twitch'), kick: box('.plat.kick') };
+    });
+    ok('Platform logos are the size of the badges beside them', [r.twitch, r.kick].every((l) => l.top === r.badge.top && l.h === r.badge.h && l.gap === r.badge.gap) && r.twitch.pad === '0px' && r.kick.pad === '1px', JSON.stringify(r));
     await p.close();
   }
 

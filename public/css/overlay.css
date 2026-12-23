@@ -16,7 +16,7 @@
   --kick: #53fc18;
   /* One small dark drop shadow for everything, 1px down and right at font size 20 and scaling with it. */
   --o: calc(var(--font-size) / 20);
-  --shadow: var(--o) var(--o) calc(2 * var(--o)) rgba(0, 0, 0, .9);
+  --shadow: var(--o) var(--o) calc(1.5 * var(--o)) #000;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
@@ -54,8 +54,8 @@ body.dock .msg a.link { color: inherit; text-decoration: underline; }
   padding: 0 4px;
   line-height: var(--line-px);
   overflow-wrap: anywhere;
-  text-shadow: var(--shadow);
-  font-weight: 500;
+  text-shadow: var(--shadow), var(--shadow); /* twice: thin letters cast a much fainter shadow than images */
+  font-weight: 600;
 }
 /* New messages fade in over 250ms. */
 .msg.enter { animation: in-fade 250ms ease-out both; }
@@ -72,17 +72,19 @@ body.dock .msg a.link { color: inherit; text-decoration: underline; }
 .reply { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* exactly as tall as the small line, so it can't push the row to a fraction of a pixel */
 .reply .emoji { height: round(1.2em, 1px); vertical-align: top; }
-.reply-user { font-weight: 600; }
+.reply-user { font-weight: 700; }
 
 /* system messages */
-.sys-text { font-weight: 500; }
+.sys-text { font-weight: 600; }
 .sys-icon { margin-right: 6px; }
 .name-line { margin-top: 4px; }
 
 /* name line */
 .plat {
-  height: 1em; width: auto; vertical-align: -0.13em; margin-right: 6px;
+  height: 1em; width: auto; vertical-align: -0.13em; margin-right: 4px;
 }
+/* Kick's badge art fills 18 of its 20px box; give the Kick logo the same edge so they are the same size */
+.plat[src$="/kick.svg"] { padding: .05em; }
 
 .badges:empty { display: none; }
 /* FFZ tinted badges: the 1px padding sits inside the 1em box, so they match Twitch/7TV badge size */
@@ -104,7 +106,7 @@ body.dock .msg a.link { color: inherit; text-decoration: underline; }
 
 /* a right-to-left name (Arabic, Hebrew) must not reorder the message after it */
 .name, .reply-user { unicode-bidi: isolate; }
-.name { font-weight: 600; color: var(--name-color, #fff); }
+.name { font-weight: 700; color: var(--name-color, #fff); }
 .name.painted {
   color: transparent;
   -webkit-background-clip: text;
@@ -239,8 +241,8 @@ body.hide-twitch-icon .plat.twitch, body.hide-kick-icon .plat.kick, body.hide-yo
   border-left: 3px solid rgba(var(--accent), .95);
   border-radius: 6px;
   line-height: var(--line-px);
-  text-shadow: var(--shadow);
-  font-weight: 500;
+  text-shadow: var(--shadow), var(--shadow); /* twice: thin letters cast a much fainter shadow than images */
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 .poll.enter { animation: in-fade 250ms ease-out both; }
