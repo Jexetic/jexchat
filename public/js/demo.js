@@ -14,6 +14,11 @@ const tw = (id, user, color, badges, text, extra = "", emotes = "") =>
 const kappa = (id, user, color) => tw(id, user, color, "", "Kappa", "", "25:0-4");
 
 let n = 0;
+// The events the alerts overlay shows too.
+const sub = () => feedTwitchLine(`@badges=subscriber/12;color=#FF69B4;display-name=late_night_larry;emotes=;id=demo-n${n};login=late_night_larry;msg-id=resub;msg-param-cumulative-months=12;system-msg=late_night_larry\\ssubscribed\\sat\\sTier\\s1.\\sThey've\\ssubscribed\\sfor\\s12\\smonths!;user-id=9003 :tmi.twitch.tv USERNOTICE #demo :a whole year already`);
+const gift = () => feedKickEvent("App\\Events\\GiftedSubscriptionsEvent", { gifter_username: "streamfan22", gifted_usernames: ["a", "b", "c", "d", "e"] });
+const streak = () => feedTwitchLine(`@badges=;color=;display-name=qwerty;emotes=;id=demo-w${n};login=qwerty;msg-id=viewermilestone;msg-param-category=watch-streak;msg-param-value=7;system-msg=qwerty\\swatched\\s7\\sconsecutive\\sstreams\\sthis\\smonth\\sand\\ssparked\\sa\\swatch\\sstreak!;user-id=9004 :tmi.twitch.tv USERNOTICE #demo :lets go`);
+const bits = () => feedTwitchLine(tw(9005, "Cheerleader", "#FFD700", "bits/1000", "Cheer100 great stream!", ";bits=100"));
 const script = [
   () => feedTwitchLine(kappa(9201, "ComboOne", "#FF7F50")),
   () => feedTwitchLine(kappa(9202, "ComboTwo", "#7FFFD4")),
@@ -32,10 +37,10 @@ const script = [
   () => feedTwitchLine(tw(9401, "PointSpender", "#40E0D0", "", "play the spooky game next", ";custom-reward-id=demo-reward")),
   () => feedTwitchLine(tw(9402, "Clipper", "#FFA07A", "", "that was some crazy shit, clip it: https://clips.twitch.tv/AbcDef")),
   () => feedTwitchLine(tw(9002, "ModSquad", "#00FF7F", "moderator/1", "reminder: be nice in chat gachiGASM")),
-  () => feedTwitchLine(`@badges=subscriber/12;color=#FF69B4;display-name=late_night_larry;emotes=;id=demo-n${n};login=late_night_larry;msg-id=resub;msg-param-cumulative-months=12;system-msg=late_night_larry\\ssubscribed\\sat\\sTier\\s1.\\sThey've\\ssubscribed\\sfor\\s12\\smonths!;user-id=9003 :tmi.twitch.tv USERNOTICE #demo :a whole year already`),
-  () => feedKickEvent("App\\Events\\GiftedSubscriptionsEvent", { gifter_username: "streamfan22", gifted_usernames: ["a", "b", "c", "d", "e"] }),
-  () => feedTwitchLine(`@badges=;color=;display-name=qwerty;emotes=;id=demo-w${n};login=qwerty;msg-id=viewermilestone;msg-param-category=watch-streak;msg-param-value=7;system-msg=qwerty\\swatched\\s7\\sconsecutive\\sstreams\\sthis\\smonth\\sand\\ssparked\\sa\\swatch\\sstreak!;user-id=9004 :tmi.twitch.tv USERNOTICE #demo :lets go`),
-  () => feedTwitchLine(tw(9005, "Cheerleader", "#FFD700", "bits/1000", "Cheer100 great stream!", ";bits=100")),
+  sub,
+  gift,
+  streak,
+  bits,
   () => feedKickEvent("App\\Events\\ChatMessageEvent", {
     id: "demo-r" + n, content: "what game is next?", type: "reply",
     metadata: { original_sender: { username: "PixelPanda" }, original_message: { content: "that clutch was insane" } },
@@ -58,4 +63,18 @@ export async function startDemo() {
   const tick = () => { script[n % script.length](); n++; };
   for (let i = 0; i < 10; i++) tick();
   setInterval(tick, 2200);
+}
+
+// Sample events for the alerts overlay: one of every type that can have an image, a new one
+// as each leaves the screen. Types with an image go first, so the setup preview shows them soon.
+const alertEvents = {
+  sub, gift, bits, streak,
+  raid: () => feedTwitchLine(`@badges=;color=#1E90FF;display-name=PixelPanda;emotes=;id=demo-raid${n};login=pixelpanda;msg-id=raid;msg-param-viewerCount=42;system-msg=42\\sraiders\\sfrom\\sPixelPanda\\shave\\sjoined!;user-id=9001 :tmi.twitch.tv USERNOTICE #demo`),
+  announcement: () => feedTwitchLine(`@badges=moderator/1;color=#00FF7F;display-name=ModSquad;emotes=;id=demo-ann${n};login=modsquad;msg-id=announcement;msg-param-color=PURPLE;system-msg=;user-id=9002 :tmi.twitch.tv USERNOTICE #demo :new video is out tomorrow`),
+};
+export function startAlertDemo({ time, image }) {
+  const types = Object.keys(alertEvents).sort((a, b) => !!image(b) - !!image(a));
+  const tick = () => { alertEvents[types[n % types.length]](); n++; };
+  tick();
+  setInterval(tick, time * 1000 + 700); // on screen, then the fade
 }

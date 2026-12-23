@@ -192,8 +192,8 @@ loadThirdPartyGlobal();
 if (config.demo) {
   // Badge images for the sample events, but don't hold the preview up for long.
   await Promise.race([loadTwitchBadges(""), new Promise((r) => setTimeout(r, 3000))]);
-  const { startDemo } = await import("./demo.js");
-  startDemo();
+  const { startAlertDemo } = await import("./demo.js");
+  startAlertDemo(alerts);
 } else {
   if (config.twitch) connectTwitch(config.twitch);
   if (config.kick || config.kickChatroom) connectKick();

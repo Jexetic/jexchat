@@ -1338,6 +1338,30 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
       a.dead.id === 'im2' && !a.dead.src && a.none.id === 'im3' && !a.none.src && a.left === 0, JSON.stringify(a));
     await ap.close();
   }
+  // The demo plays an event for every type with an image field, the ones with an image first.
+  {
+    const types = await pg.$$eval('input[id^=img]', (els) => els.map((e) => e.id));
+    const ap = await browser.newPage({ viewport: { width: 500, height: 500 } });
+    ap.on('pageerror', (e) => errors.push('alert demo: ' + e.message));
+    await ap.route('https://img.test/**', (rt) => rt.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': 'https://other.test' }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"/>' }));
+    const seen = async (keys, ms) => {
+      await ap.goto(`${BASE}/alerts.html?demo=1&time=1&${keys.map((k) => `${k}=https://img.test/${k}`).join('&')}`);
+      await ap.waitForSelector('#alerts .msg');
+      return ap.evaluate(async (ms) => {
+        const out = [];
+        for (const end = Date.now() + ms; Date.now() < end; await new Promise((res) => setTimeout(res, 100))) {
+          const row = document.querySelector('#alerts .msg:not(.out)');
+          if (row && row !== out.at(-1)?.row) out.push({ row, src: document.querySelector('.alert-image')?.src.split('/').pop() || '' });
+        }
+        return out.map((o) => o.src);
+      }, ms);
+    };
+    const all = await seen(types, types.length * 1700);
+    const some = await seen(['imgraid', 'imgannouncement'], 4500);
+    ok('Alerts demo shows every image type', types.length > 0 && types.every((k) => all.includes(k)), JSON.stringify({ types, all }));
+    ok('Alerts demo plays the types with an image first', JSON.stringify(some) === '["imgraid","imgannouncement",""]', JSON.stringify(some));
+    await ap.close();
+  }
   ok('Alerts generator builds an /alerts URL with size, time, position and minimum bits', /\/alerts\?twitch=someone&size=30&time=9&position=bottom&minbits=500$/.test(r), r);
   await pg.fill('#imgsub', ' https://i.example.com/a/b.gif?x=1&y=2 ');
   const imageUrl = await pg.inputValue('#url');
