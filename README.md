@@ -92,6 +92,7 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `ignore` | | Comma separated user names to hide |
 | `demo` | 0 | Sample messages instead of live chat |
 | `pin` | 0 | Seconds an event stays pinned above the chat when chat would push it off sooner, e.g. `pin=10` (`0` = never pin, events scroll away like normal chat). URL-only |
+| `combos` | 1 | Emote combos. `combos=0` gives every emote-only message its own row. URL-only |
 | `dock` | 0 | For reading chat in a browser or OBS dock: dark background, scrollable, keeps up to 500 messages, nothing pinned, no fade unless `fade` is set. Follows new messages unless you scroll up. Links in chat are clickable and open in a new tab (unless `hidelinks` is on). URL-only |
 
 Everything else is fixed, and old URLs that still set removed options keep working (those options are ignored):
@@ -101,7 +102,7 @@ Everything else is fixed, and old URLs that still set removed options keep worki
 - Channel point redeems with text and Highlight My Message are always shown, highlighted, but never pinned. Twitch redeems also show the reward's name when the overlay is connected to Streamer.bot (`youtube=1` or `streamerbot=1`) and Streamer.bot is signed in to that Twitch channel.
 - Subs, gifts, bits, raids, watch streaks and announcements are always shown, and scroll away like normal chat. To keep them on screen longer, add `pin=10` to the URL: if chat would push one off the top within 10 seconds, it's pinned above the chat until the time is up (at most 3 at once).
 - Chat polls (always on): a mod or the broadcaster on any connected platform types `!poll [seconds] Question | Option 1 | Option 2 …` (`//` works in place of `|`; 2 to 9 options, 10 to 600 seconds, default 60). Viewers vote by sending just the option's number; each person gets one vote and a new number changes it, and votes from Twitch, Kick and YouTube count together. The results card sits at the top, above pinned events, while the poll runs and for 15 seconds after it ends, with the winner outlined. `!endpoll` ends it early, and a new `!poll` replaces the running one. The `!poll`/`!endpoll` messages are hidden; votes still show in chat. A `!poll` with fewer than two options is left as a normal message.
-- Always on: reply context, Twemoji, 7TV (emotes, zero-width, personal emotes, paints, badges), BTTV and FFZ (emotes, modifiers, badges), Twitch shared chat (chat only), Twitch chat GIFs, and emote combos with the counter pop.
+- Always on: reply context, Twemoji, 7TV (emotes, zero-width, personal emotes, paints, badges), BTTV and FFZ (emotes, modifiers, badges), Twitch shared chat (chat only), and Twitch chat GIFs. Emote combos with the counter pop are on unless the URL has `combos=0`.
 
 ## Deploy on Cloudflare Pages
 

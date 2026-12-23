@@ -51,7 +51,7 @@ export function youtubeChannel(raw) {
 // Every option's default, by its URL name. The setup page (/create/chat) reads
 // these too, so the generator and the overlay can never disagree.
 // Everything else (outline, max messages, event time, animation,
-// 7TV/BTTV/FFZ, subs, shared chat, combos, GIFs, replies…) is fixed.
+// 7TV/BTTV/FFZ, subs, shared chat, GIFs, replies…) is fixed.
 export const DEFAULTS = {
   size: 20, emotescale: 1, fade: 30, twitchicon: false, kickicon: false,
   pronouns: false, hidelinks: false, censor: false, demo: false, youtube: false, youtubeicon: false,
@@ -128,6 +128,7 @@ export const config = {
   fade: int("fade", bool("dock", false) ? 0 : D.fade), // seconds before a message hides, 0 = never
   // Seconds an event stays pinned above the chat (URL only, not on the setup page). 0 = never pin, the default.
   pin: Math.max(0, int("pin", 0)),
+  combos: bool("combos", true), // collapse repeated emote-only messages into a combo row (URL only)
   twitchIcon: bool("twitchicon", bool("icons", D.twitchicon)), // Twitch logo before names
   kickIcon: bool("kickicon", bool("icons", D.kickicon)),     // Kick logo before names
   youtubeIcon: bool("youtubeicon", bool("icons", D.youtubeicon)), // YouTube logo before names
