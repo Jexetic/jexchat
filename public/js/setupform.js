@@ -1,4 +1,4 @@
-// Shared by the setup pages (/ for the overlay, /create/emotewall for the wall): reads the
+// Shared by the setup pages (/create/chat, /create/alerts, /create/emotewall and /dock): reads the
 // form into a URL, drives the live preview, and handles Load, Copy and Open.
 const $ = (id) => document.getElementById(id);
 

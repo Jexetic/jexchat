@@ -65,7 +65,7 @@ The code is `alerts.html`, `js/alerts.js` (queue and row building, through the `
 
 ## Use it
 
-1. Open the site's homepage (the overlay builder; old `/create` links redirect there).
+1. Open the site's homepage and pick **Chat Overlay** (`/create/chat`). The homepage has a card for each generator; `/create` redirects to it.
 2. Enter your Twitch and/or Kick channel and pick your options. The preview updates as you go.
 3. Copy the URL, then in OBS add **Sources → + → Browser** and paste it. 450 × 800 is a good start.
 
@@ -114,7 +114,8 @@ Everything else is fixed, and old URLs that still set removed options keep worki
 
 ```
 public/
-  index.html        homepage = setup page (URL builder + live preview, copy button for Jexetic's overlay URL)
+  index.html        homepage: a card linking to each generator
+  create/chat.html  chat overlay setup page (URL builder + live preview, js/setup.js)
   overlay.html      the overlay OBS loads
   alerts.html       the alerts overlay (js/alerts.js, css/alerts.css; setup page create/alerts.html)
   js/config.js      reads URL options

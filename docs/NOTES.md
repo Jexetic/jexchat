@@ -102,4 +102,5 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 - They have no `#chat`/`#pins`, so render.js's chat-only code is guarded by `if (chat)` / `if (pins)`.
 
 ## Generator pages (Dec 19)
-- The generator pages (`index.html`, `create/*.html`, `dock.html`) share `public/css/setup.css`, styled after jexetic.com (repo `Jexetic/jexetic.com`, `public/index.html`): `#0e0e13` page, drifting blue glow, glass cards, Lato, Press Start 2P title, frosted light-blue pill buttons. Overlay CSS/JS never loads it. Bump its `?v=` in all four pages when it changes.
+- The generator pages (`index.html`, `create/*.html`, `dock.html`) share `public/css/setup.css`, styled after jexetic.com (repo `Jexetic/jexetic.com`, `public/index.html`): `#0e0e13` page, drifting blue glow, glass cards, Lato, Press Start 2P title, frosted light-blue pill buttons. Overlay CSS/JS never loads it. Bump its `?v=` in all five pages when it changes.
+- `index.html` is a card per generator (chat is `/create/chat`, since Dec 23). A new generator needs a card there; scenario 14b fails if a page in `create/` has none.
