@@ -1139,6 +1139,33 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   r.back = await E(pg, async () => { const box = document.getElementById('chatbox'); T.msg(1, 'Viewer', 'back down'); await T.wait(200); return box.scrollHeight - box.scrollTop - box.clientHeight < 2; });
   ok('Dock mode: wheel up holds, wheel back down follows again', r.held && r.back, JSON.stringify(r));
   await pg.close();
+  // A poll card or a shorter window shrinks the chat box, not the chat: the newest row must stay in view.
+  pg = await open('demo=0&dock=1');
+  r = await E(pg, async () => {
+    const box = document.getElementById('chatbox');
+    const gap = () => Math.round(box.scrollHeight - box.scrollTop - box.clientHeight);
+    for (let i = 0; i < 60; i++) T.msg(1, 'Viewer', 'line ' + i);
+    await T.wait(200);
+    const h = box.clientHeight;
+    T.msg(2, 'Moddy', '!poll 60 Best map? | Dust | Mirage', { tags: ';badges=moderator/1' });
+    await T.wait(300);
+    return { shrunk: h - box.clientHeight, poll: gap() };
+  });
+  await pg.setViewportSize({ width: 520, height: 400 });
+  await pg.waitForTimeout(200);
+  r.shorter = await E(pg, () => { const box = document.getElementById('chatbox'); return Math.round(box.scrollHeight - box.scrollTop - box.clientHeight); });
+  // Scrolled up, a new poll must leave the view alone.
+  r.held = await E(pg, async () => {
+    const box = document.getElementById('chatbox');
+    box.dispatchEvent(new WheelEvent('wheel', { deltaY: -100 })); box.scrollTop -= 300; box.dispatchEvent(new Event('scroll'));
+    await T.wait(100);
+    const top = box.scrollTop;
+    T.msg(2, 'Moddy', '!poll 60 Longer one? | A | B | C | D', { tags: ';badges=moderator/1' });
+    await T.wait(300);
+    return box.scrollTop === top;
+  });
+  ok('Dock mode: newest message stays in view when a poll starts or the window gets shorter', r.shrunk > 50 && r.poll < 2 && r.shorter < 2 && r.held, JSON.stringify(r));
+  await pg.close();
   // Dock mode: links in chat are clickable and open in a new tab; the overlay keeps plain text.
   for (const q of ['demo=0&dock=1', 'demo=0']) {
     pg = await open(q);

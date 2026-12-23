@@ -212,6 +212,7 @@ const FAKE_WS = () => {
         const msg = (name, ...a) => { names[T.msg(...a)] = name; };
         msg('plain', 1, 'plain', 'hello there');
         msg('reply', 2, 'reply', 'yes', { tags: ';reply-parent-display-name=Someone;reply-parent-msg-body=an\\searlier\\smessage;reply-parent-msg-id=p1;reply-parent-user-login=someone' });
+        msg('reply to emoji', 6, 'replye', 'yes', { tags: ';reply-parent-display-name=Someone;reply-parent-msg-body=nice\\s😀;reply-parent-msg-id=p2;reply-parent-user-login=someone' });
         msg('first', 3, 'first', 'hi all', { tags: ';first-msg=1' });
         msg('emote', 4, 'emote', 'look Kappa here', { emotes: '25:5-9' });
         msg('emoji', 5, 'emoji', 'nice 😀 one');
@@ -236,7 +237,7 @@ const FAKE_WS = () => {
         for (let i = 0; i < 60 && ([...document.images].some((im) => !im.complete) || !document.querySelector('.gif')); i++) await T.wait(50);
         await T.wait(200);
         // The special parts must really be there, or the heights below prove nothing.
-        const has = { redeem: '.hl-redeem', gif: '.gif', bits: '.cheer-img', pronouns: '.pronouns:not(:empty)', 'very wide emote': '.line .emote.capped', 'very wide combo': '.combo .emote.capped', 'w! emote': '.emote.fx-wide', 'zero-width': '.emote-stack > .emote + .zw', 'zero-width on emoji': '.emoji-stack > .emoji + .zw', emoji: '.text > .emoji', poll: '.poll' };
+        const has = { redeem: '.hl-redeem', gif: '.gif', bits: '.cheer-img', pronouns: '.pronouns:not(:empty)', 'very wide emote': '.line .emote.capped', 'very wide combo': '.combo .emote.capped', 'w! emote': '.emote.fx-wide', 'zero-width': '.emote-stack > .emote + .zw', 'zero-width on emoji': '.emoji-stack > .emoji + .zw', emoji: '.text > .emoji', 'reply to emoji': '.reply .emoji', poll: '.poll' };
         const gone = Object.keys(has).filter((k) => !document.querySelector(has[k]));
         const measure = (tag) => [...document.querySelectorAll('#chat > .msg, #pins > .msg, #pins > .poll')]
           .map((row) => [(names[row.dataset.id] || row.className.replace(/\b(msg|enter)\b/g, '').trim()) + tag, row.getBoundingClientRect().height]);

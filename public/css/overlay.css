@@ -72,6 +72,8 @@ body.dock .msg a.link { color: inherit; text-decoration: underline; }
 /* highlights */
 .note, .reply { font-size: .72em; opacity: .9; line-height: round(1.2em, 1px); margin: 3px 0 -1px; } /* sits snug above the message it belongs to */
 .reply { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* exactly as tall as the small line, so it can't push the row to a fraction of a pixel */
+.reply .emoji { height: round(1.2em, 1px); vertical-align: top; }
 .reply-user { font-weight: 600; }
 
 /* system messages */
