@@ -1,6 +1,7 @@
 // Entry point for alerts.html: the events the chat overlay pins (subs, gifts, raids, bits,
 // announcements, watch streaks…), drawn the same way, but shown one at a time across
-// the full width, each for a set time, with the rest waiting in a queue. Plain chat is skipped.
+// the full width, each for a set time, with the rest waiting in a queue. Plain chat is skipped, and so is
+// every type of alert the URL doesn't turn on.
 import { config, alerts } from "./config.js";
 import { hooks, el, renderFragments, applyCosmetics, setNameColor, nameLine, platIcon, ICONS } from "./render.js";
 import { stv, onUserChange } from "./seventv.js";
@@ -31,8 +32,8 @@ function textSpan(row, fragments, platform) {
 const MESSAGE_ICONS = { bits: ICONS.kicks, announcement: ICONS.announcement };
 const iconBlock = (icon) => emojiSpan("alert-icon", icon || "★");
 
-// The type each event counts as for its image (the img… options). Other events get no image.
-const IMAGE_TYPES = {
+// The type each event counts as, for its on/off option and its image (img…). Other events never show.
+const ALERT_TYPES = {
   sub: "sub", resub: "sub", giftpaidupgrade: "sub", anongiftpaidupgrade: "sub", primepaidupgrade: "sub", member: "sub",
   subgift: "gift", anonsubgift: "gift", submysterygift: "gift", communitypayforward: "gift", standardpayforward: "gift",
   raid: "raid", bits: "bits", bitsbadgetier: "bits", kicks: "bits", superchat: "bits",
@@ -42,14 +43,14 @@ const IMAGE_TYPES = {
 // plays once only plays again from a new address, so each alert gets its own blob: URL. Hosts
 // that don't allow fetching (no CORS) get the plain link, where such a GIF stays on its last frame.
 const blobs = new Map(); // link -> Blob
-for (const src of new Set(Object.values(IMAGE_TYPES).map(alerts.image))) {
+for (const src of new Set(Object.values(ALERT_TYPES).filter(alerts.on).map(alerts.image))) {
   if (!src) continue;
   fetch(src).then(async (r) => { if (r.ok) blobs.set(src, await r.blob()); }).catch(() => { new Image().src = src; });
 }
 
 // The image for an alert, or null. A link that doesn't load leaves just the box.
 function alertImage(row) {
-  const src = alerts.image(IMAGE_TYPES[row.dataset.kind]);
+  const src = alerts.image(ALERT_TYPES[row.dataset.kind]);
   if (!src) return null;
   const img = el("img", "alert-image enter");
   img.alt = "";
@@ -57,6 +58,24 @@ function alertImage(row) {
   img.onload = () => URL.revokeObjectURL(img.src); // does nothing for a plain link
   img.src = blobs.has(src) ? URL.createObjectURL(blobs.get(src)) : src;
   return img;
+}
+
+// Sounds are fetched ahead the same way, and play from a blob: URL or the plain link. The setup
+// page's preview is silent (its Play buttons play them).
+const soundUrls = new Map(); // link -> blob: URL
+if (!config.demo) for (const src of new Set(Object.values(ALERT_TYPES).filter(alerts.on).map(alerts.sound))) {
+  if (!src) continue;
+  fetch(src).then(async (r) => { if (r.ok) soundUrls.set(src, URL.createObjectURL(await r.blob())); }).catch(() => {});
+}
+let sound = null; // the one playing; it can outlast its alert, but not run into the next one
+function playSound(row) {
+  sound?.pause();
+  const type = ALERT_TYPES[row.dataset.kind];
+  const src = alerts.sound(type);
+  sound = src && !config.demo ? new Audio(soundUrls.get(src) || src) : null;
+  if (!sound) return;
+  sound.volume = alerts.volume(type);
+  sound.play().catch((e) => console.warn("[alerts] couldn't play", src, e));
 }
 
 // Bits and announcements.
@@ -122,6 +141,7 @@ function next() {
   stage.classList.toggle("with-image", !!image);
   if (image) stage.append(image);
   stage.append(row);
+  playSound(row);
   timer = setTimeout(() => {
     for (const e of stage.children) e.classList.add("out", "expire"); // the 600ms fade in overlay.css
     timer = setTimeout(() => { stage.replaceChildren(); next(); }, 650);
@@ -137,6 +157,7 @@ function drop(test) {
   for (let i = queue.length - 1; i >= 0; i--) if (test(queue[i])) queue.splice(i, 1);
   if (showing && test(showing)) {
     clearTimeout(timer);
+    sound?.pause();
     stage.replaceChildren();
     next();
   }
@@ -152,15 +173,16 @@ function firstSighting(id) {
 }
 
 hooks.message = (m) => {
-  // Only what the chat overlay pins: first-time chatters and redeems stay in chat.
+  // Only what the chat overlay pins (first-time chatters and redeems stay in chat), of the types turned on.
   if (!m.highlight || ["first", "redeem", "highlighted"].includes(m.highlight)) return;
+  if (!alerts.on(ALERT_TYPES[m.highlight])) return;
   if (m.highlight === "bits" && m.bits < alerts.minBits) return;
   if (config.ignore.has((m.login || m.user || "").toLowerCase())) return;
   if (!firstSighting(m.id)) return;
   enqueue(messageRow(m));
 };
 hooks.system = (n) => {
-  if (n.noPin || !firstSighting(n.id)) return;
+  if (n.noPin || !alerts.on(ALERT_TYPES[n.kind]) || !firstSighting(n.id)) return;
   if (n.kind === "kicks" && n.kicks < alerts.minKicks) return;
   enqueue(systemRow(n));
 };
