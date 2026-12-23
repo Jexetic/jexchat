@@ -1,7 +1,7 @@
 // YouTube live chat through Streamer.bot: Streamer.bot (running on the streaming PC)
 // reads YouTube chat itself, and the overlay subscribes to its YouTube events over
 // Streamer.bot's local WebSocket server (Servers/Clients → WebSocket Server).
-import { addMessage, addSystem, notice, removeById, removeByUser, setStatus } from "./render.js";
+import { addMessage, addSystem, nameReward, notice, removeById, removeByUser, setStatus } from "./render.js";
 
 // The Streamer.bot events the overlay shows.
 const EVENTS = ["Message", "MessageDeleted", "UserBanned", "UserTimedout", "SuperChat", "SuperSticker",
@@ -124,12 +124,30 @@ function handleCustom(d) {
   notice("streamerbot", String(d.text)); // styled like connection notices (Tyler, Dec 18)
 }
 
+// Twitch channel point redeems. One with typed text is also a chat message, so only its reward's
+// name is used; one without text never reaches chat and gets its own line. Redeems are never
+// pinned (Tyler, Dec 23). `channel` is the overlay's: Streamer.bot may be signed in to another one.
+function handleRedeem(d, channel) {
+  const owner = d?.broadcaster?.login;
+  if (!d || (owner && owner.toLowerCase() !== channel)) return;
+  const title = d.reward?.title;
+  nameReward(d.reward?.id, title);
+  if (String(d.userInput || "").trim()) return;
+  const user = d.user?.name || d.user?.login || "Someone";
+  addSystem({
+    platform: "twitch", id: d.redemptionId, kind: "redeem", noPin: true, user,
+    userKey: d.user?.id ? "twitch:" + d.user.id : "", text: `${user} redeemed ${title || "a reward"}`,
+  });
+}
+
 // Streamer.bot's WebSocket server: "host:port" from the URL, default 127.0.0.1:8080.
-// `youtube` subscribes to YouTube chat, `system` to system messages (chat overlay only).
-export function connectYouTube(addr, { youtube = true, system = false } = {}) {
+// `youtube` subscribes to YouTube chat, `system` to system messages and `twitch` (a channel)
+// to its channel point redeems (both chat overlay only).
+export function connectYouTube(addr, { youtube = true, system = false, twitch = "" } = {}) {
   const events = {};
   if (youtube) events.YouTube = EVENTS;
   if (system) events.General = ["Custom"];
+  if (twitch) events.Twitch = ["RewardRedemption"];
   const url = "ws://" + addr + "/";
   let attempt = 0;
   let refused = false; // the server wants a password: retrying won't help
@@ -166,6 +184,8 @@ export function connectYouTube(addr, { youtube = true, system = false } = {}) {
           if (youtube) handleEvent(d.event.type, d.data);
         } else if (system && d.event?.source === "General" && d.event.type === "Custom") {
           handleCustom(d.data);
+        } else if (twitch && d.event?.source === "Twitch" && d.event.type === "RewardRedemption") {
+          handleRedeem(d.data, twitch);
         }
       } catch (e) {
         console.warn("[youtube] bad event", d, e);

@@ -40,6 +40,7 @@ if (config.demo) {
   if (config.twitch) connectTwitch(config.twitch);
   if (config.kick || config.kickChatroom) connectKick();
   if (config.ytLegacy) connectYouTubeLegacy(config.ytLegacy);
-  // Streamer.bot: YouTube chat (unless ytlegacy has it) and system messages from its actions.
-  if (config.streamerbot) connectYouTube(config.streamerbot, { youtube: !!config.youtube && !config.ytLegacy, system: true });
+  // Streamer.bot: YouTube chat (unless ytlegacy has it) system messages from its
+  // actions, and Twitch channel point redeems.
+  if (config.streamerbot) connectYouTube(config.streamerbot, { youtube: !!config.youtube && !config.ytLegacy, system: true, twitch: config.twitch });
 }
