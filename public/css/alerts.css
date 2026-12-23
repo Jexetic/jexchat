@@ -22,9 +22,7 @@
   font-size: 1.5em; line-height: 1;
   background: rgb(var(--accent)); color: #fff;
 }
-/* Emoji get the same black outline as the text, so fire still reads on orange. */
-.alert-icon .emoji { height: 1em; width: 1em; margin: 0; filter: drop-shadow(var(--o) 0 0 #000) drop-shadow(calc(-1 * var(--o)) 0 0 #000)
-  drop-shadow(0 var(--o) 0 #000) drop-shadow(0 calc(-1 * var(--o)) 0 #000); }
+.alert-icon .emoji { height: 1em; width: 1em; margin: 0; }
 /* What happened reads first; the message sits under it. */
 #alerts .sys-text, #alerts .note { font-size: 1.15em; font-weight: 700; line-height: var(--line-px); margin: 0; opacity: 1; }
 #alerts .name-line { margin-top: 0; }

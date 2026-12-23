@@ -51,17 +51,16 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Twitch message renders instantly', r.texts[0]?.includes('alice: hello world') && r.dt < 50, `${r.dt.toFixed(1)}ms`);
   ok('Kick message renders with native emote', r.texts[1]?.includes('bob:') && r.kickEmote);
 
-  // 1b. Text and logo outline: 1px at size 20, scaling with size; badges and emotes have none
-  for (const [size, text, logo] of [[20, '1px', '1px'], [30, '1.5px', '1.5px']]) {
+  // 1b. One small drop shadow on text, logos, badges, emotes and emoji: 1px at size 20, scaling with size; no outline
+  for (const [size, shadow] of [[20, 'rgba(0, 0, 0, 0.9) 1px 1px 2px'], [30, 'rgba(0, 0, 0, 0.9) 1.5px 1.5px 3px']]) {
     const p = await open(`size=${size}&twitchicon=1`);
     r = await E(p, () => {
-      T.msg(1, 'Out', 'hello Kappa', { emotes: '25:6-10', tags: ';badges=moderator/1' });
+      T.msg(1, 'Out', 'hello Kappa 😀', { emotes: '25:6-10', tags: ';badges=moderator/1' });
       const row = T.rows()[0];
-      const f = (sel) => getComputedStyle(row.querySelector(sel)).filter;
-      return { shadow: getComputedStyle(row.querySelector('.text') || row).textShadow, plat: f('.plat'), badge: f('.badge'), emote: f('.emote-stack') };
+      return { text: getComputedStyle(row).textShadow, ...Object.fromEntries(['.plat', '.badge', '.emote-stack', '.emoji'].map((sel) => [sel, getComputedStyle(row.querySelector(sel)).filter])) };
     });
-    ok(`Text outline is ${text} at size ${size}, logo outline ${logo}`, r.shadow.includes(`${text} 0px 0px`) && r.shadow.includes(`0px -${text} 0px`) && r.plat.includes(`${logo} ${logo} 0px`), JSON.stringify(r));
-    ok(`Badges and emotes have no outline or shadow at size ${size}`, r.badge === 'none' && r.emote === 'none', JSON.stringify(r));
+    const { text, ...images } = r;
+    ok(`Text, logos, badges, emotes and emoji share one drop shadow at size ${size}`, text === shadow && Object.values(images).every((f) => f === `drop-shadow(${shadow})`), JSON.stringify(r));
     await p.close();
   }
 

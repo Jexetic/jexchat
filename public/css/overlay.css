@@ -14,11 +14,9 @@
   --text: #f4f4f6;
   --twitch: #9146ff;
   --kick: #53fc18;
-  /* Black outline, 1px at font size 20 and scaling with it: text-shadows in a ring around the glyphs. */
+  /* One small dark drop shadow for everything, 1px down and right at font size 20 and scaling with it. */
   --o: calc(var(--font-size) / 20);
-  --o71: calc(var(--o) * .71);
-  --text-outline: var(--o) 0 0 #000, var(--o71) var(--o71) 0 #000, 0 var(--o) 0 #000, calc(-1 * var(--o71)) var(--o71) 0 #000,
-    calc(-1 * var(--o)) 0 0 #000, calc(-1 * var(--o71)) calc(-1 * var(--o71)) 0 #000, 0 calc(-1 * var(--o)) 0 #000, var(--o71) calc(-1 * var(--o71)) 0 #000;
+  --shadow: var(--o) var(--o) calc(2 * var(--o)) rgba(0, 0, 0, .9);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
@@ -56,7 +54,7 @@ body.dock .msg a.link { color: inherit; text-decoration: underline; }
   padding: 0 4px;
   line-height: var(--line-px);
   overflow-wrap: anywhere;
-  text-shadow: var(--text-outline);
+  text-shadow: var(--shadow);
   font-weight: 500;
 }
 /* New messages fade in over 250ms. */
@@ -83,16 +81,16 @@ body.dock .msg a.link { color: inherit; text-decoration: underline; }
 
 /* name line */
 .plat {
-  /* the stacked outline shadows add 2 outline widths on each side; take that off so the outlined logo is badge-sized */
-  height: calc(1em - 4 * var(--o)); width: auto; vertical-align: calc(-0.13em + 2 * var(--o)); margin-right: 6px;
-  filter: drop-shadow(var(--o) var(--o) 0 #000) drop-shadow(calc(-1 * var(--o)) calc(-1 * var(--o)) 0 #000)
-    drop-shadow(var(--o) calc(-1 * var(--o)) 0 #000) drop-shadow(calc(-1 * var(--o)) var(--o) 0 #000);
+  height: 1em; width: auto; vertical-align: -0.13em; margin-right: 6px;
 }
 
 .badges:empty { display: none; }
 /* FFZ tinted badges: the 1px padding sits inside the 1em box, so they match Twitch/7TV badge size */
 .badge.tinted { border-radius: 3px; padding: 1px; box-sizing: border-box; }
-/* badges and emotes have no outline or shadow; only text does */
+/* Images and pills get the text's shadow as a filter. It sits on the whole emote stack, so zero-width
+   emotes share one. The emote wall has no .msg or .poll, so its emotes stay without. */
+.plat, .badge, .pronouns, :is(.msg, .poll) :is(.emoji, .emote-stack) { filter: drop-shadow(var(--shadow)); }
+.emoji-stack > .emoji { filter: none; }
 .badge { height: 1em; vertical-align: -0.13em; margin-right: 4px; }
 .badge.pill {
   display: inline-block; height: auto; padding: 0 5px; border-radius: 4px; vertical-align: .24em;
@@ -241,7 +239,7 @@ body.hide-twitch-icon .plat.twitch, body.hide-kick-icon .plat.kick, body.hide-yo
   border-left: 3px solid rgba(var(--accent), .95);
   border-radius: 6px;
   line-height: var(--line-px);
-  text-shadow: var(--text-outline);
+  text-shadow: var(--shadow);
   font-weight: 500;
   overflow-wrap: anywhere;
 }

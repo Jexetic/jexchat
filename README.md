@@ -92,7 +92,7 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 
 Everything else is fixed, and old URLs that still set removed options keep working (those options are ignored):
 
-- Text has a black outline, 1px at the default size 20 (scales with size). Badges and emotes have none.
+- Text, badges, emotes, emoji and platform logos have a small dark drop shadow, 1px at the default size 20 (scales with size). 7TV-painted names keep only their own shadows.
 - Up to 40 messages are kept. New messages fade in over 250ms. Deleted, banned and cleared messages vanish at once; messages hidden by `fade` fade out over 600ms.
 - Subs, gifts, bits, raids, watch streaks and highlighted messages are always shown, and stay on screen for at least 10 seconds (set with `pin`): if chat would push one off the top sooner, it's pinned above the chat until the time is up (at most 3 at once).
 - Chat polls (always on): a mod or the broadcaster on any connected platform types `!poll [seconds] Question | Option 1 | Option 2 …` (`//` works in place of `|`; 2 to 9 options, 10 to 600 seconds, default 60). Viewers vote by sending just the option's number; each person gets one vote and a new number changes it, and votes from Twitch, Kick and YouTube count together. The results card sits at the top, above pinned events, while the poll runs and for 15 seconds after it ends, with the winner outlined. `!endpoll` ends it early, and a new `!poll` replaces the running one. The `!poll`/`!endpoll` messages are hidden; votes still show in chat. A `!poll` with fewer than two options is left as a normal message.
