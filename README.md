@@ -50,12 +50,12 @@ It reads `twitch`, `kick` (and the manual Kick ids), `youtube`, `size`, `emotesc
 | --- | --- | --- |
 | `time` | 6 | Seconds each alert stays on screen (1 to 300), then a 600ms fade |
 | `position` | top | `top`, `middle` (centered) or `bottom` of the Browser Source |
-| `sub`, `gift`, `raid`, `bits`, `streak`, `announcement` | 0 | Set to 1 to show that type of alert. None show by default. `sub` covers resubs and YouTube memberships, `gift` gifted subs and memberships, `raid` Kick hosts, `bits` Kicks and Super Chats |
+| `sub`, `gift`, `raid`, `bits`, `streak`, `announcement`, `charity` | 0 | Set to 1 to show that type of alert. None show by default. `sub` covers resubs and YouTube memberships, `gift` gifted subs and memberships, `raid` Kick hosts, `bits` Kicks and Super Chats. `charity` is donations to a Twitch charity campaign |
 | `minbits` | 0 | Cheers under this many bits get no alert (0 = all) |
 | `minkicks` | 0 | Kick gifts under this many Kicks get no alert (0 = all) |
-| `imgsub`, `imggift`, `imgraid`, `imgbits`, `imgstreak`, `imgannouncement` | none | Link to an image or GIF shown above that type of alert, 8 times the font size tall. `imgbits` also covers Kicks and Super Chats. A link that doesn't load leaves just the box. `/img/…` links to files in `public/img` work too |
-| `sndsub`, `sndgift`, `sndraid`, `sndbits`, `sndstreak`, `sndannouncement` | none | Link to a sound (mp3, ogg, wav…) played when that type of alert appears. It can play on after its alert, but stops when the next one starts or its alert is deleted. Silent with `demo=1` |
-| `volsub`, `volgift`, `volraid`, `volbits`, `volstreak`, `volannouncement` | 50 | Volume of that sound, 0 to 100 |
+| `imgsub`, `imggift`, `imgraid`, `imgbits`, `imgstreak`, `imgannouncement`, `imgcharity` | none | Link to an image or GIF shown above that type of alert, 8 times the font size tall. `imgbits` also covers Kicks and Super Chats. A link that doesn't load leaves just the box. `/img/…` links to files in `public/img` work too |
+| `sndsub`, `sndgift`, `sndraid`, `sndbits`, `sndstreak`, `sndannouncement`, `sndcharity` | none | Link to a sound (mp3, ogg, wav…) played when that type of alert appears. It can play on after its alert, but stops when the next one starts or its alert is deleted. Silent with `demo=1` |
+| `volsub`, `volgift`, `volraid`, `volbits`, `volstreak`, `volannouncement`, `volcharity` | 50 | Volume of that sound, 0 to 100 |
 
 The code is `alerts.html`, `js/alerts.js` (queue and row building, through the `hooks` in render.js, so the chat overlay's code paths are untouched), `css/alerts.css`, `create/alerts.html` and `js/alertsetup.js`.
 

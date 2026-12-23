@@ -30,6 +30,7 @@ function textSpan(row, fragments, platform) {
 
 // The event's icon, in the coloured block at the left of the box.
 const MESSAGE_ICONS = { bits: ICONS.kicks, announcement: ICONS.announcement };
+const SYSTEM_ICONS = { ...ICONS, charitydonation: "♥" };
 const iconBlock = (icon) => emojiSpan("alert-icon", icon || "★");
 
 // The type each event counts as, for its on/off option and its image (img…). Other events never show.
@@ -37,7 +38,7 @@ const ALERT_TYPES = {
   sub: "sub", resub: "sub", giftpaidupgrade: "sub", anongiftpaidupgrade: "sub", primepaidupgrade: "sub", member: "sub",
   subgift: "gift", anonsubgift: "gift", submysterygift: "gift", communitypayforward: "gift", standardpayforward: "gift",
   raid: "raid", bits: "bits", bitsbadgetier: "bits", kicks: "bits", superchat: "bits",
-  viewermilestone: "streak", announcement: "announcement",
+  viewermilestone: "streak", announcement: "announcement", charitydonation: "charity",
 };
 // Fetch the images now, so the first alert of each type doesn't wait for its own. A GIF that
 // plays once only plays again from a new address, so each alert gets its own blob: URL. Hosts
@@ -111,7 +112,7 @@ function systemRow(n) {
   setNameColor(row, n.color, n.user || n.text);
   if (n.tint) row.style.setProperty("--accent", n.tint);
   row.dataset.kind = n.kind || "";
-  row.append(iconBlock(ICONS[n.kind]));
+  row.append(iconBlock(SYSTEM_ICONS[n.kind]));
   const top = el("div", "sys-text");
   top.append(platIcon(n.platform));
   appendText(top, cleanText(n.text));
