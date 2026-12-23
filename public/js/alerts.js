@@ -1,4 +1,4 @@
-// Entry point for alerts.html: the events the chat overlay pins (subs, gifts, raids, bits,
+// Entry point for alerts.html: the events the chat overlay can pin (subs, gifts, raids, bits,
 // announcements, watch streaks…), drawn the same way, but shown one at a time across
 // the full width, each for a set time, with the rest waiting in a queue. Plain chat is skipped.
 import { config, alerts } from "./config.js";
@@ -152,7 +152,7 @@ function firstSighting(id) {
 }
 
 hooks.message = (m) => {
-  // Only what the chat overlay pins: first-time chatters and redeems stay in chat.
+  // Only what the chat overlay can pin: first-time chatters and redeems stay in chat.
   if (!m.highlight || ["first", "redeem", "highlighted"].includes(m.highlight)) return;
   if (m.highlight === "bits" && m.bits < alerts.minBits) return;
   if (config.ignore.has((m.login || m.user || "").toLowerCase())) return;

@@ -254,7 +254,7 @@ const FAKE_WS = () => {
   ok('Every kind of row is a whole number of pixels tall (badges stay put as chat scrolls)', bad.length === 0, bad.join(', '));
 
   // 6. Event bursts: 200-sub gift bomb with every recipient line, plus 100 raids.
-  pg = await open('twitch=x');
+  pg = await open('twitch=x&pin=10');
   r = await E(pg, async () => {
     const t0 = performance.now();
     T.feed('@msg-id=submysterygift;msg-param-mass-gift-count=200;msg-param-community-gift-id=G1;system-msg=Big\\sgifted\\s200;id=g0;user-id=9;room-id=1 :tmi.twitch.tv USERNOTICE #c');
@@ -288,7 +288,7 @@ const FAKE_WS = () => {
 
   // 8. Twitch connection: drops, RECONNECT, half-open socket, flapping.
   let stvChannelLoads = 0;
-  pg = await open('twitch=chan', { fakeWs: true, clock: true, setup: (p) => p.route(/7tv\.io\/v3\/users\/twitch\//, (route) => { stvChannelLoads++; route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: { id: 'u1' }, emote_set: { id: 's1', emotes: [] } }) }); }) });
+  pg = await open('twitch=chan&pin=10', { fakeWs: true, clock: true, setup: (p) => p.route(/7tv\.io\/v3\/users\/twitch\//, (route) => { stvChannelLoads++; route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: { id: 'u1' }, emote_set: { id: 's1', emotes: [] } }) }); }) });
   r = await E(pg, async () => {
     const tw = () => window.__ws.filter((w) => w.url.includes('twitch'));
     const live = () => tw().filter((w) => w.readyState === 1);
