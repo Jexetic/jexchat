@@ -125,8 +125,8 @@ function handleCustom(d) {
 }
 
 // Twitch channel point redeems. One with typed text is also a chat message, so only its reward's
-// name is used; one without text never reaches chat and gets its own line, not pinned (there can
-// be dozens a minute). `channel` is the overlay's: Streamer.bot may be signed in to another one.
+// name is used; one without text never reaches chat and gets its own line. Redeems are never
+// pinned (Tyler, Dec 23). `channel` is the overlay's: Streamer.bot may be signed in to another one.
 function handleRedeem(d, channel) {
   const owner = d?.broadcaster?.login;
   if (!d || (owner && owner.toLowerCase() !== channel)) return;

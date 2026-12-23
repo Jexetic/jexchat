@@ -152,9 +152,9 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     const norm = T.rows().pop();
     T.msg(45, 'newbie', 'hi all', { tags: ';first-msg=1' });
     const first = T.rows().pop();
-    return { first: first.className + '|' + first.querySelector('.note')?.textContent + '|' + (first.dataset.pinUntil || ''), red: red.className + '|' + red.querySelector('.note')?.textContent, hi: hi.className + '|' + hi.querySelector('.note')?.textContent, norm: norm.className };
+    return { first: first.className + '|' + first.querySelector('.note')?.textContent + '|' + (first.dataset.pinUntil || ''), red: red.className + '|' + red.querySelector('.note')?.textContent, redPin: red.dataset.pinUntil, hiPin: hi.dataset.pinUntil, hi: hi.className + '|' + hi.querySelector('.note')?.textContent, norm: norm.className };
   });
-  ok('Channel point redeem with text is highlighted, no label', r.red.includes('hl-redeem') && r.red.endsWith('|undefined'), r.red);
+  ok('Channel point redeem with text is highlighted, no label, not pinned', !r.redPin && r.hiPin && r.red.includes('hl-redeem') && r.red.endsWith('|undefined'), r.red);
   ok('Highlighted message is labelled', r.hi.includes('hl-highlighted') && r.hi.includes('Highlighted message'), r.hi);
   ok('Normal message is not highlighted', !r.norm.includes('hl'), r.norm);
   ok('First-time chatter is highlighted and labelled but not pinned', r.first.includes('hl-first') && r.first.includes('|First time chatter|') && r.first.endsWith('|'), r.first);
@@ -937,7 +937,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Overlay reads the dock page URL', r.dock === true && r.fade === 30 && r.size === 24, JSON.stringify(r));
   await op2.close(); await pg.close();
 
-  // Kick channel point redeems: real event name has no App\\Events\\ prefix; all show, only ones with typed text are pinned.
+  // Kick channel point redeems: real event name has no App\\Events\\ prefix; all show, none are pinned.
   pg = await open('demo=0');
   r = await E(pg, () => {
     T.kick('RewardRedeemedEvent', { reward_title: 'Hydrate', username: 'quiet', user_input: '' });
@@ -945,7 +945,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     T.kick('App\\Events\\RewardRedeemedEvent', { reward_title: 'Song', username: 'old', user_input: 'play it' });
     return [...document.querySelectorAll('#chat .sys, #pins .sys')].map((n) => n.textContent.replace(/\s+/g, ' ').trim() + (n.dataset.pinUntil ? '|pin' : ''));
   });
-  ok('Kick redeems show, only those with text are pinned', r.length === 3 && r[0].endsWith('quiet redeemed Hydrate') && r[1].endsWith('loud redeemed TTS: hello there|pin') && r[2].endsWith('old redeemed Song: play it|pin'), JSON.stringify(r));
+  ok('Kick redeems show with and without text, never pinned', r.length === 3 && r[0].endsWith('quiet redeemed Hydrate') && r[1].endsWith('loud redeemed TTS: hello there') && r[2].endsWith('old redeemed Song: play it'), JSON.stringify(r));
   r = await E(pg, () => {
     T.kick('RewardRedeemedEvent', { reward_title: 'TTS', username: 'emo', user_input: 'hey [emote:37226:KEKW]' });
     T.kick('KicksGifted', { sender: { username: 'emo' }, gift: { amount: 5, name: 'Hype' }, message: '[emote:37226:KEKW] gg' });
@@ -1218,6 +1218,8 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
       const priv = (id, login, text, tags = '') => tw.feedTwitchLine(`@badges=;color=#ff0000;display-name=${login};emotes=;id=${id};room-id=1;user-id=7${tags} :${login.toLowerCase()}!x@x PRIVMSG #chan :${text}`);
       const shown = () => [...document.querySelectorAll('#alerts .msg:not(.out)')];
       priv('a1', 'Plain', 'just chatting');
+      priv('a0', 'Redeemer', 'do a flip', ';custom-reward-id=abc-123');
+      for (const user_input of ['', 'typed']) (await import('/js/kick.js')).feedKickEvent('RewardRedeemedEvent', { username: 'Kicker', reward_title: 'TTS', user_input });
       priv('a2', 'Newbie', 'first!', ';first-msg=1');
       tw.feedTwitchLine('@badges=;color=;display-name=Sub1;emotes=;id=a3;login=sub1;msg-id=sub;msg-param-sub-plan=1000;room-id=1;user-id=901 :tmi.twitch.tv USERNOTICE #chan');
       priv('a4', 'Cheerer', 'Cheer100 hi', ';bits=100');

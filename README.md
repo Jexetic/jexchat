@@ -42,7 +42,7 @@ It reads `twitch`, `kick` (and the manual Kick ids), `youtube`, `ignore` and `de
 
 ## Alerts
 
-`/alerts` is a separate overlay for the events the chat overlay pins: subs, resubs, gifts, raids, watch streaks, bits, redeems, highlighted messages, announcements, Kick gifts and YouTube Super Chats. First-time chatters, 7TV emote changes and plain chat are left out. Each alert looks the same as in chat, fills the full width of the Browser Source, and stays on screen for a set time; alerts that arrive while one is showing wait in a queue and play in order. Deleted messages, timeouts, bans and clears take their alerts out of the queue (or off screen), as in chat. Build its URL on `/create/alerts`.
+`/alerts` is a separate overlay for the events the chat overlay pins: subs, resubs, gifts, raids, watch streaks, bits, highlighted messages, announcements, Kick gifts and YouTube Super Chats. First-time chatters, channel point redeems, 7TV emote changes and plain chat are left out. Each alert looks the same as in chat, fills the full width of the Browser Source, and stays on screen for a set time; alerts that arrive while one is showing wait in a queue and play in order. Deleted messages, timeouts, bans and clears take their alerts out of the queue (or off screen), as in chat. Build its URL on `/create/alerts`.
 
 It reads `twitch`, `kick` (and the manual Kick ids), `youtube`, `size`, `emotescale`, `ignore` and `demo` from the options below. Its own options:
 
@@ -94,7 +94,7 @@ Everything else is fixed, and old URLs that still set removed options keep worki
 
 - Text has a black outline, 1px at the default size 20 (scales with size). Badges and emotes have none.
 - Up to 40 messages are kept. New messages fade in over 250ms. Deleted, banned and cleared messages vanish at once; messages hidden by `fade` fade out over 600ms.
-- Subs, gifts, bits, raids, watch streaks, highlighted messages and channel point redeems with text are always shown, and stay on screen for at least 10 seconds (set with `pin`): if chat would push one off the top sooner, it's pinned above the chat until the time is up (at most 3 at once).
+- Subs, gifts, bits, raids, watch streaks and highlighted messages are always shown, and stay on screen for at least 10 seconds (set with `pin`): if chat would push one off the top sooner, it's pinned above the chat until the time is up (at most 3 at once).
 - Chat polls (always on): a mod or the broadcaster on any connected platform types `!poll [seconds] Question | Option 1 | Option 2 …` (`//` works in place of `|`; 2 to 9 options, 10 to 600 seconds, default 60). Viewers vote by sending just the option's number; each person gets one vote and a new number changes it, and votes from Twitch, Kick and YouTube count together. The results card sits at the top, above pinned events, while the poll runs and for 15 seconds after it ends, with the winner outlined. `!endpoll` ends it early, and a new `!poll` replaces the running one. The `!poll`/`!endpoll` messages are hidden; votes still show in chat. A `!poll` with fewer than two options is left as a normal message.
 - Always on: reply context, Twemoji, 7TV (emotes, zero-width, personal emotes, paints, badges), BTTV and FFZ (emotes, modifiers, badges), Twitch shared chat (chat only), Twitch chat GIFs, and emote combos with the counter pop.
 
@@ -154,7 +154,7 @@ Twitch chat doesn't say which reward a message was redeemed with, and leaves out
 text. When the chat overlay or dock is connected to Streamer.bot (`youtube=1`, or `streamerbot=1`
 without YouTube chat) and Streamer.bot is signed in to the same Twitch channel, redeems get the
 reward's name and the ones without text show too. Otherwise redeems with text are only highlighted.
-Kick redeems always show both. Redeems without text scroll away like chat and don't appear in the alerts overlay.
+Kick redeems always show both. Redeems are never pinned and don't appear in the alerts overlay.
 
 ## System messages from Streamer.bot
 

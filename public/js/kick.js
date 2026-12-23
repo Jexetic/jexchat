@@ -186,11 +186,8 @@ function handleEventData(event, d) {
       break;
     }
     case "RewardRedeemedEvent": {
-      // Only redeems the viewer typed a message with are pinned (big channels get dozens of plain ones a minute).
       const typed = String(d.user_input || "").trim();
-      const what = `${d.username || "Someone"} redeemed ${d.reward_title || "a reward"}`;
-      if (typed) sys("redeem", what + ": ", { topFragments: typedText(typed) });
-      else sys("redeem", what, { noPin: true });
+      sys("redeem", `${d.username || "Someone"} redeemed ${d.reward_title || "a reward"}` + (typed ? ": " : ""), { noPin: true, topFragments: typed ? typedText(typed) : null });
       break;
     }
     case "KicksGifted": {

@@ -46,7 +46,7 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 ## Channel point redeems (Dec 23)
 - Twitch chat only carries redeems with typed text, as a message with `custom-reward-id` and no reward name. With `twitch=` set and Streamer.bot connected, the chat overlay also subscribes to `Twitch: ["RewardRedemption"]` (docs.streamer.bot schema, not yet seen live): `redemptionId`, `userInput`, `user` and `broadcaster` `{id, login, name}`, `reward` `{id, title, …}`; all nullable.
 - A redeem with text comes both ways, in either order. The chat message makes the row at once; Streamer.bot's event only supplies the name (`nameReward` in render.js, keyed by reward id, which should equal `custom-reward-id`), so nothing shows twice.
-- Redeems without text (Twitch via Streamer.bot, Kick from its own feed) are `noPin`: a busy channel gets dozens a minute, which would push subs out of the 3 pin slots. `noPin` also keeps them out of the alerts overlay.
+- No redeem is pinned or shown in the alerts overlay (Tyler, Dec 23): the event lines are `noPin`, and `highlight: "redeem"` is skipped in `insertRow` (render.js) and `hooks.message` (alerts.js).
 - Without Streamer.bot, Twitch redeems with text are highlighted without a name and plain ones don't show.
 
 ## Legacy YouTube relay (`workers/youtube/`, `ytlegacy=`)
@@ -97,7 +97,7 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 
 ## Other overlays (emote wall, alerts)
 - They reuse the Twitch, Kick and YouTube connections through `hooks` in `render.js`. When a hook is set, render.js hands over the raw message and skips its own duplicate-id check, ignore list and early-delete tracking, so the page must do those itself (see `js/alerts.js`).
-- "Pinned" in chat means: system events without `noPin`, and highlighted messages except `highlight: "first"`. `js/alerts.js` uses the same rule; keep them in step if pinning changes.
+- "Pinned" in chat means: system events without `noPin`, and highlighted messages except `highlight: "first"` and `"redeem"`. `js/alerts.js` uses the same rule; keep them in step if pinning changes.
 - Amounts for the alerts' minimums: Twitch cheers carry `bits` on the addMessage data, Kick gifts carry `kicks` on the addSystem data (chat ignores both).
 - They have no `#chat`/`#pins`, so render.js's chat-only code is guarded by `if (chat)` / `if (pins)`.
 
