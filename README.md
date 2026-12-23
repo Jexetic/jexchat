@@ -75,7 +75,7 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `kick` | | Kick channel name |
 | `kickchatroom`, `kickchannel`, `kickuser` | | Manual Kick ids, only if the channel lookup is blocked |
 | `youtube` | 0 | YouTube chat from Streamer.bot (`youtube=1`, the "YouTube chat" box on the setup page; old `youtube=@handle` URLs still work, the value is ignored) |
-| `streamerbot` | 127.0.0.1:8080 | Streamer.bot WebSocket server `host:port`, if not the default. On its own (`streamerbot=1` for the default address) it connects the chat overlay to Streamer.bot for [system messages](#system-messages-from-streamerbot) without YouTube chat. URL-only |
+| `streamerbot` | 127.0.0.1:8080 | Streamer.bot WebSocket server `host:port`, if not the default. On its own (`streamerbot=1` for the default address) it connects the chat overlay to Streamer.bot for [system messages](#system-messages-from-streamerbot) and [Twitch redeems](#twitch-channel-point-redeems-streamerbot) without YouTube chat. URL-only |
 | `ytlegacy` | | Legacy YouTube source: our relay Worker reads the chat for this `@handle` (or channel ID, or a video ID for one stream), so it works on any PC. Waits for the channel to go live. Only channels in `YOUTUBE_CHANNELS` work. Used instead of `youtube` when both are set. URL-only |
 | `size` | 20 | Font size in px. Emotes, badges and GIFs (up to 7× the font size tall) scale with it |
 | `emotescale` | 1 | Emote size relative to the text (2 = twice as big). Lines with bigger emotes grow to fit them |
@@ -147,6 +147,14 @@ YouTube itself. Set it up once on the streaming PC:
 Because it talks to Streamer.bot on `127.0.0.1`, YouTube chat only shows in overlays and docks
 open on the PC running Streamer.bot. If Streamer.bot isn't running, the overlay retries every
 30 seconds; Twitch and Kick are unaffected.
+
+## Twitch channel point redeems (Streamer.bot)
+
+Twitch chat doesn't say which reward a message was redeemed with, and leaves out redeems without
+text. When the chat overlay or dock is connected to Streamer.bot (`youtube=1`, or `streamerbot=1`
+without YouTube chat) and Streamer.bot is signed in to the same Twitch channel, redeems get the
+reward's name and the ones without text show too. Otherwise redeems with text are only highlighted.
+Kick redeems always show both. Redeems without text scroll away like chat and don't appear in the alerts overlay.
 
 ## System messages from Streamer.bot
 

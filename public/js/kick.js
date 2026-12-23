@@ -185,11 +185,14 @@ function handleEventData(event, d) {
         (d.optional_message ? ` "${d.optional_message}"` : ""));
       break;
     }
-    case "RewardRedeemedEvent":
-      // Like Twitch: only redeems the viewer typed a message with (big channels get dozens of plain ones a minute).
-      if (String(d.user_input || "").trim())
-        sys("redeem", `${d.username || "Someone"} redeemed ${d.reward_title || "a reward"}: `, { topFragments: typedText(String(d.user_input).trim()) });
+    case "RewardRedeemedEvent": {
+      // Only redeems the viewer typed a message with are pinned (big channels get dozens of plain ones a minute).
+      const typed = String(d.user_input || "").trim();
+      const what = `${d.username || "Someone"} redeemed ${d.reward_title || "a reward"}`;
+      if (typed) sys("redeem", what + ": ", { topFragments: typedText(typed) });
+      else sys("redeem", what, { noPin: true });
       break;
+    }
     case "KicksGifted": {
       const who = d.sender?.username || "Someone";
       const n = +d.gift?.amount || 0;
