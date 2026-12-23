@@ -31,9 +31,38 @@ function textSpan(row, fragments, platform) {
 const MESSAGE_ICONS = { bits: ICONS.kicks, announcement: ICONS.announcement };
 const iconBlock = (icon) => emojiSpan("alert-icon", icon || "★");
 
+// The type each event counts as for its image (the img… options). Other events get no image.
+const IMAGE_TYPES = {
+  sub: "sub", resub: "sub", giftpaidupgrade: "sub", anongiftpaidupgrade: "sub", primepaidupgrade: "sub", member: "sub",
+  subgift: "gift", anonsubgift: "gift", submysterygift: "gift", communitypayforward: "gift", standardpayforward: "gift",
+  raid: "raid", bits: "bits", bitsbadgetier: "bits", kicks: "bits", superchat: "bits",
+  viewermilestone: "streak", announcement: "announcement", highlighted: "highlight",
+};
+// Fetch the images now, so the first alert of each type doesn't wait for its own. A GIF that
+// plays once only plays again from a new address, so each alert gets its own blob: URL. Hosts
+// that don't allow fetching (no CORS) get the plain link, where such a GIF stays on its last frame.
+const blobs = new Map(); // link -> Blob
+for (const src of new Set(Object.values(IMAGE_TYPES).map(alerts.image))) {
+  if (!src) continue;
+  fetch(src).then(async (r) => { if (r.ok) blobs.set(src, await r.blob()); }).catch(() => { new Image().src = src; });
+}
+
+// The image for an alert, or null. A link that doesn't load leaves just the box.
+function alertImage(row) {
+  const src = alerts.image(IMAGE_TYPES[row.dataset.kind]);
+  if (!src) return null;
+  const img = el("img", "alert-image enter");
+  img.alt = "";
+  img.onerror = () => img.remove();
+  img.onload = () => URL.revokeObjectURL(img.src); // does nothing for a plain link
+  img.src = blobs.has(src) ? URL.createObjectURL(blobs.get(src)) : src;
+  return img;
+}
+
 // Bits, announcements and highlighted messages.
 function messageRow(m) {
   const row = el("div", `msg ${m.platform} hl hl-${m.highlight}`);
+  row.dataset.kind = m.highlight;
   row.append(iconBlock(MESSAGE_ICONS[m.highlight]));
   if (m.action) row.classList.add("action");
   if (m.accent) row.classList.add("accent-" + m.accent);
@@ -62,6 +91,7 @@ function systemRow(n) {
   row.dataset.user = n.userKey || "";
   setNameColor(row, n.color, n.user || n.text);
   if (n.tint) row.style.setProperty("--accent", n.tint);
+  row.dataset.kind = n.kind || "";
   row.append(iconBlock(ICONS[n.kind]));
   const top = el("div", "sys-text");
   top.append(platIcon(n.platform));
@@ -88,10 +118,13 @@ function next() {
   if (!showing) return;
   const row = showing;
   row.classList.add("enter");
+  const image = alertImage(row);
+  stage.classList.toggle("with-image", !!image);
+  if (image) stage.append(image);
   stage.append(row);
   timer = setTimeout(() => {
-    row.classList.add("out", "expire"); // the 600ms fade in overlay.css
-    timer = setTimeout(() => { row.remove(); next(); }, 650);
+    for (const e of stage.children) e.classList.add("out", "expire"); // the 600ms fade in overlay.css
+    timer = setTimeout(() => { stage.replaceChildren(); next(); }, 650);
   }, alerts.time * 1000);
 }
 function enqueue(row) {
@@ -104,7 +137,7 @@ function drop(test) {
   for (let i = queue.length - 1; i >= 0; i--) if (test(queue[i])) queue.splice(i, 1);
   if (showing && test(showing)) {
     clearTimeout(timer);
-    showing.remove();
+    stage.replaceChildren();
     next();
   }
 }

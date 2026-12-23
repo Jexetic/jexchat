@@ -28,6 +28,11 @@
 /* What happened reads first; the message sits under it. */
 #alerts .sys-text, #alerts .note { font-size: 1.15em; font-weight: 700; line-height: var(--line-px); margin: 0; opacity: 1; }
 #alerts .name-line { margin-top: 0; }
-#alerts .msg.enter:not(.out) { animation: alert-in 350ms cubic-bezier(.2, .9, .3, 1) both; }
+/* An image above the box. In a short browser source it shrinks, so the box always fits. */
+#alerts.with-image { display: flex; flex-direction: column; box-sizing: border-box; max-height: 100vh; }
+.with-image .msg { flex: none; }
+.alert-image { flex: 0 1 calc(var(--font-size) * 8); min-height: 0; width: 100%; margin-bottom: 6px; object-fit: contain; }
+.alert-image.expire { animation: out-fade 600ms ease-in both; }
+#alerts .msg.enter:not(.out), .alert-image.enter:not(.out) { animation: alert-in 350ms cubic-bezier(.2, .9, .3, 1) both; }
 @keyframes alert-in { from { opacity: 0; transform: translateY(var(--from, -.8em)); } }
 .alerts-bottom #alerts { --from: .8em; }

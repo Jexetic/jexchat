@@ -52,6 +52,7 @@ It reads `twitch`, `kick` (and the manual Kick ids), `youtube`, `size`, `emotesc
 | `position` | top | `top`, `middle` (centered) or `bottom` of the Browser Source |
 | `minbits` | 0 | Cheers under this many bits get no alert (0 = all) |
 | `minkicks` | 0 | Kick gifts under this many Kicks get no alert (0 = all) |
+| `imgsub`, `imggift`, `imgraid`, `imgbits`, `imgstreak`, `imgannouncement`, `imghighlight` | none | Link to an image or GIF shown above that type of alert, 8 times the font size tall. `imgbits` also covers Kicks and Super Chats. A link that doesn't load leaves just the box. `/img/…` links to files in `public/img` work too |
 
 The code is `alerts.html`, `js/alerts.js` (queue and row building, through the `hooks` in render.js, so the chat overlay's code paths are untouched), `css/alerts.css`, `create/alerts.html` and `js/alertsetup.js`.
 

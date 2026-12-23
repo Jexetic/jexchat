@@ -25,6 +25,7 @@ export function setupForm({ defaults, url, preview, fixed = {} }) {
       if (!e) continue;
       const v = e.type === "checkbox" ? e.checked
         : e.tagName === "SELECT" ? e.value
+        : e.type === "text" ? e.value.trim()
         : Math.round(parseFloat(e.value) * 100) / 100;
       if (typeof v === "number" && !Number.isFinite(v)) continue;
       if (v !== def) p.set(k, typeof v === "boolean" ? (v ? "1" : "0") : String(v));

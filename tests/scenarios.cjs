@@ -1301,7 +1301,50 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     ok('Alerts: the box fades out when its time is up', a.fade === 'out-fade', JSON.stringify(a));
     await ap.close();
   }
+  // Custom images: above the box, shrinking to fit, and a dead link leaves just the box.
+  for (const [height, position] of [[500, 'top'], [500, 'bottom'], [180, 'bottom']]) {
+    const ap = await browser.newPage({ viewport: { width: 500, height } });
+    ap.on('pageerror', (e) => errors.push('alert images: ' + e.message));
+    await ap.route('https://img.test/**', (rt) => rt.request().url().includes('dead') ? rt.fulfill({ status: 404 })
+      : rt.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': height === 500 ? '*' : 'https://other.test' }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><rect width="50" height="50"/></svg>' }));
+    await ap.goto(`${BASE}/alerts.html?demo=0&time=1&position=${position}&imgsub=${encodeURIComponent('https://img.test/a.svg?x=1&y=2')}&imgbits=https://img.test/dead.png`);
+    await ap.waitForTimeout(300);
+    const a = await E(ap, async () => {
+      const tw = await import('/js/twitch.js');
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+      const sub = (id) => tw.feedTwitchLine(`@display-name=Sub;id=${id};login=sub;msg-id=resub;room-id=1;system-msg=Sub\\ssubscribed!;user-id=9 :tmi.twitch.tv USERNOTICE #chan :hi`);
+      const look = () => {
+        const row = document.querySelector('#alerts .msg').getBoundingClientRect(), img = document.querySelector('.alert-image');
+        const i = img?.getBoundingClientRect();
+        return { id: document.querySelector('#alerts .msg').dataset.id, src: img?.src, h: i?.height, above: i && i.bottom <= row.top, fits: (i || row).top >= 0 && row.bottom <= innerHeight };
+      };
+      sub('im1');
+      tw.feedTwitchLine('@badges=;color=#ff0000;display-name=C;emotes=;id=im2;bits=100;room-id=1;user-id=7 :c!x@x PRIVMSG #chan :Cheer100 hi');
+      tw.feedTwitchLine('@display-name=R;id=im3;login=r;msg-id=raid;room-id=1;system-msg=raiders!;user-id=8 :tmi.twitch.tv USERNOTICE #chan');
+      sub('im4');
+      await wait(500); const image = look();
+      await wait(1650); const dead = look();
+      await wait(1650); const none = look();
+      await wait(1650); const again = look();
+      tw.feedTwitchLine('@room-id=1;target-msg-id=im4 :tmi.twitch.tv CLEARMSG #chan :hi');
+      return { image, dead, none, again, left: document.querySelector('#alerts').children.length };
+    });
+    const full = height === 500;
+    ok(`Alerts: a custom image sits above the box and fits (${position}, ${height}px tall)`,
+      [a.image, a.again].every((x) => (full ? x.src.startsWith('blob:') : x.src === 'https://img.test/a.svg?x=1&y=2') && x.above && x.fits && (full ? x.h === 160 : x.h > 20 && x.h < 160)) && a.image.id === 'im1' && a.again.id === 'im4', JSON.stringify(a));
+    if (full) ok(`Alerts: each alert gets its own image address, so a play-once GIF starts over (${position})`, a.image.src !== a.again.src, JSON.stringify(a));
+    ok(`Alerts: no image for a dead link or a type without one, and it goes with its alert (${position}, ${height}px tall)`,
+      a.dead.id === 'im2' && !a.dead.src && a.none.id === 'im3' && !a.none.src && a.left === 0, JSON.stringify(a));
+    await ap.close();
+  }
   ok('Alerts generator builds an /alerts URL with size, time, position and minimum bits', /\/alerts\?twitch=someone&size=30&time=9&position=bottom&minbits=500$/.test(r), r);
+  await pg.fill('#imgsub', ' https://i.example.com/a/b.gif?x=1&y=2 ');
+  const imageUrl = await pg.inputValue('#url');
+  await pg.fill('#imgsub', '');
+  await pg.fill('#load', imageUrl);
+  await pg.click('#loadbtn');
+  r = { param: new URL(imageUrl).searchParams.get('imgsub'), loaded: await pg.inputValue('#imgsub'), same: await pg.inputValue('#url') === imageUrl };
+  ok('Alerts generator keeps a whole image link, and loads it back', r.param === 'https://i.example.com/a/b.gif?x=1&y=2' && r.loaded === r.param && r.same, JSON.stringify(r));
   r = await pg.evaluate(() => {
     const f = document.getElementById('preview').getBoundingClientRect(), c = document.getElementById('preview').parentElement.getBoundingClientRect();
     return { w: f.width, left: f.left - c.left, right: c.right - f.right };
