@@ -55,7 +55,7 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 ## Hosting
 - Cloudflare Pages from main with no build step; the output directory is `public`.
 - Branch previews are at `claude-<branch>.jexchat.pages.dev`.
-- `chat.jexetic.com` serves JS with `max-age=14400`, because the zone's Browser Cache TTL overrides `_headers`. `jexchat.pages.dev` honours `no-cache`, so live-check new code there. For up to 4 hours after a deploy a browser can run new HTML with old JS and CSS: on Dec 23 the new alert image fields showed, but the old `setupform.js` and `config.js` left the links out of the URL. In OBS, use "Refresh cache of current page".
+- The `jexetic.com` zone's Browser Cache TTL (4 hours) overrides `_headers`, so a Cloudflare cache rule for `chat.jexetic.com` (Dec 23) makes browsers follow the site's own `no-cache`: files are checked on every load (304 when unchanged), so a deploy shows up right away. Without the rule, browsers ran new HTML with old JS and CSS (new setup fields that did nothing). Check with `curl -sI https://chat.jexetic.com/js/config.js`: it must say `cache-control: no-cache`. If OBS still shows old code, use "Refresh cache of current page".
 
 ## Overlay options
 - All URL options are read once in `public/js/config.js` into `config`. Options on the setup page also need a default in `DEFAULTS` (the setup page reads it); URL-only options (`dock`, `pin`, `streamerbot`, `ytlegacy`) skip `DEFAULTS` and the setup form.
