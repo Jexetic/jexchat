@@ -375,8 +375,8 @@ const deletedIds = new Set(); // deletions that arrive before their message rend
 
 // Adds a row at the bottom, with the fade-in.
 function insertRow(row) {
-  // First-time chatters, redeems and 7TV emote changes keep their highlight but scroll away like normal chat.
-  if (!config.dock && PIN_TIME > 0 && ((row.classList.contains("sys") && !row.classList.contains("no-pin")) || (row.classList.contains("hl") && !row.matches(".hl-first, .hl-redeem")))) {
+  // First-time chatters, redeems (Highlight My Message included) and 7TV emote changes keep their highlight but scroll away like normal chat.
+  if (!config.dock && PIN_TIME > 0 && ((row.classList.contains("sys") && !row.classList.contains("no-pin")) || (row.classList.contains("hl") && !row.matches(".hl-first, .hl-redeem, .hl-highlighted")))) {
     row.dataset.pinUntil = String(Date.now() + PIN_TIME * 1000);
   }
   row.classList.add("enter");
@@ -402,7 +402,7 @@ function trim() {
 }
 
 // ---------- keeping events on screen ----------
-// Subs, bits, watch streaks and other highlighted rows (not first-time chatters or redeems) can't be pushed off the top
+// Subs, bits, watch streaks and other highlighted rows (not first-time chatters or redeems, Highlight My Message included) can't be pushed off the top
 // until PIN_TIME has passed: once one reaches the top edge it moves into #pins,
 // above the chat, and leaves when its time is up. At most PIN_MAX are pinned at once.
 const PIN_MAX = 3;
