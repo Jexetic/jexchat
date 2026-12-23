@@ -492,6 +492,47 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('youtube option: on/off and Streamer.bot address', JSON.stringify(r) === JSON.stringify(['', '', '', '127.0.0.1:8080', '127.0.0.1:8080', '192.168.1.5:9000', '10.0.0.2:8080']), JSON.stringify(r));
   await pg.close();
 
+  // 14a1a. Twitch reward names from Streamer.bot, in both payload shapes (docs and npm client): they only
+  // label redeems chat already shows, whichever arrives first, and never add a row or touch the viewer's name.
+  {
+    let bot, sub;
+    pg = await browser.newPage({ viewport: { width: 520, height: 700 } });
+    pg.on('pageerror', (e) => errors.push('rewards: ' + e.message));
+    await pg.routeWebSocket(/irc-ws\.chat\.twitch\.tv/, () => {});
+    await pg.routeWebSocket('ws://127.0.0.1:8080/', (ws) => {
+      bot = ws;
+      ws.onMessage((m) => { sub = JSON.parse(m); ws.send(JSON.stringify({ id: sub.id, events: sub.events, status: 'ok' })); });
+    });
+    await pg.goto(`${BASE}/overlay.html?twitch=chan&streamerbot=1&fade=0&censor=1&pin=10`);
+    await pg.waitForTimeout(500);
+    const irc = (id, reward, text) => pg.evaluate(async ([id, reward, text]) => (await import('/js/twitch.js')).feedTwitchLine(
+      `@badges=;color=;display-name=Typer;emotes=;id=${id};room-id=1;user-id=5;custom-reward-id=${reward} :typer!x@x PRIVMSG #chan :${text}`), [id, reward, text]);
+    const redeem = async (data) => {
+      bot.send(JSON.stringify({ event: { source: 'Twitch', type: 'RewardRedemption' }, data }));
+      await pg.waitForTimeout(50);
+    };
+    const flat = (id, title, user_input) => redeem({ id: 'r-' + id, user_id: '5', user_login: 'typer', user_name: 'Typer', user_input, reward: { id, title } });
+    const nested = (id, title, userInput) => redeem({ redemptionId: 'r-' + id, user: { id: '5', login: 'typer', name: 'Typer' }, userInput, reward: { id, title } });
+    const row = (id) => pg.evaluate((id) => { const n = document.querySelector(`.msg[data-id="${id}"]`); return `${n.querySelector('.note')?.textContent}|${n.querySelector('.name').textContent}|${n.dataset.pinUntil || ''}`; }, id);
+    await irc('c1', 'rw1', 'chat first');
+    const before = await row('c1');
+    await flat('rw1', 'Fucking TTS', 'chat first');
+    await nested('rw2', 'Song', 'bot first');
+    await irc('c2', 'rw2', 'bot first');
+    await irc('c3', 'rw1', 'known reward');
+    await flat('rw3', 'Hydrate', '');
+    await nested('rw4', 'Stretch', null);
+    await redeem(null);
+    const got = [before, await row('c1'), await row('c2'), await row('c3')];
+    const n = await pg.evaluate(() => document.querySelectorAll('.msg:not(.notice)').length);
+    const info = JSON.stringify({ sub, got, n });
+    ok('Streamer.bot names Twitch redeems typed in chat, in either order, unpinned', sub?.events?.Twitch?.join() === 'RewardRedemption'
+      && got.join() === 'undefined|Typer|,Redeemed ****ing TTS|Typer|,Redeemed Song|Typer|,Redeemed ****ing TTS|Typer|', info);
+    ok('Streamer.bot redeems without text add nothing to chat', n === 3, info);
+    await pg.screenshot({ path: '/tmp/rewards.png' });
+    await pg.close();
+  }
+
   // 14a1b. System messages from Streamer.bot actions (General.Custom over its WebSocket server)
   for (const [q, addr, wantYt] of [['streamerbot=1&demo=0&fade=0', '127.0.0.1:8080', false], ['youtube=1&streamerbot=10.0.0.2:9000&demo=0&fade=0', '10.0.0.2:9000', true]]) {
     const sub = [];

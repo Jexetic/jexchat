@@ -79,7 +79,7 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `kick` | | Kick channel name |
 | `kickchatroom`, `kickchannel`, `kickuser` | | Manual Kick ids, only if the channel lookup is blocked |
 | `youtube` | 0 | YouTube chat from Streamer.bot (`youtube=1`, the "YouTube chat" box on the setup page; old `youtube=@handle` URLs still work, the value is ignored) |
-| `streamerbot` | 127.0.0.1:8080 | Streamer.bot WebSocket server `host:port`, if not the default. On its own (`streamerbot=1` for the default address) it connects the chat overlay to Streamer.bot for [system messages](#system-messages-from-streamerbot) without YouTube chat. URL-only |
+| `streamerbot` | 127.0.0.1:8080 | Streamer.bot WebSocket server `host:port`, if not the default. On its own (`streamerbot=1` for the default address) it connects the chat overlay to Streamer.bot for [system messages](#system-messages-from-streamerbot) and Twitch reward names without YouTube chat. URL-only |
 | `ytlegacy` | | Legacy YouTube source: our relay Worker reads the chat for this `@handle` (or channel ID, or a video ID for one stream), so it works on any PC. Waits for the channel to go live. Only channels in `YOUTUBE_CHANNELS` work. Used instead of `youtube` when both are set. URL-only |
 | `size` | 20 | Font size in px. Emotes, badges and GIFs (up to 7× the font size tall) scale with it |
 | `emotescale` | 1 | Emote size relative to the text (2 = twice as big). Lines with bigger emotes grow to fit them |
@@ -98,7 +98,7 @@ Everything else is fixed, and old URLs that still set removed options keep worki
 
 - Text has a black outline, 1px at the default size 20 (scales with size). Badges and emotes have none.
 - Up to 40 messages are kept. New messages fade in over 250ms. Deleted, banned and cleared messages vanish at once; messages hidden by `fade` fade out over 600ms.
-- Channel point redeems with text and Highlight My Message are always shown, highlighted, but never pinned.
+- Channel point redeems with text and Highlight My Message are always shown, highlighted, but never pinned. Twitch redeems also show the reward's name when the overlay is connected to Streamer.bot (`youtube=1` or `streamerbot=1`) and Streamer.bot is signed in to that Twitch channel.
 - Subs, gifts, bits, raids, watch streaks and announcements are always shown, and scroll away like normal chat. To keep them on screen longer, add `pin=10` to the URL: if chat would push one off the top within 10 seconds, it's pinned above the chat until the time is up (at most 3 at once).
 - Chat polls (always on): a mod or the broadcaster on any connected platform types `!poll [seconds] Question | Option 1 | Option 2 …` (`//` works in place of `|`; 2 to 9 options, 10 to 600 seconds, default 60). Viewers vote by sending just the option's number; each person gets one vote and a new number changes it, and votes from Twitch, Kick and YouTube count together. The results card sits at the top, above pinned events, while the poll runs and for 15 seconds after it ends, with the winner outlined. `!endpoll` ends it early, and a new `!poll` replaces the running one. The `!poll`/`!endpoll` messages are hidden; votes still show in chat. A `!poll` with fewer than two options is left as a normal message.
 - Always on: reply context, Twemoji, 7TV (emotes, zero-width, personal emotes, paints, badges), BTTV and FFZ (emotes, modifiers, badges), Twitch shared chat (chat only), Twitch chat GIFs, and emote combos with the counter pop.
