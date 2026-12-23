@@ -791,10 +791,24 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Pronoun tags and role pills sit centred on the line', Math.abs(r.pronouns) <= 0.75 && Math.abs(r.pill) <= 0.75, JSON.stringify(r));
   await pg.close();
 
+  // 14b. Homepage: a card for every generator, each opening a page that builds a URL
+  pg = await browser.newPage();
+  await pg.goto(`${BASE}/`);
+  const cards = await pg.$$eval('.card a', (as) => as.map((a) => a.getAttribute('href')));
+  const pages = require('fs').readdirSync(`${__dirname}/../public/create`).map((f) => '/create/' + f.replace('.html', ''));
+  ok('Homepage has a card for every generator', JSON.stringify([...cards].sort()) === JSON.stringify([...pages, '/dock'].sort()), JSON.stringify({ cards, pages }));
+  const dead = [];
+  for (const c of cards) {
+    await pg.goto(`${BASE}${c}.html`); // the test server has no clean URLs
+    if (!(await pg.$('#twitch')) || !(await pg.$('header a[href="/"]'))) dead.push(c);
+  }
+  ok('Every homepage card opens a generator that links back', cards.length > 0 && dead.length === 0, dead.join(', '));
+  await pg.close();
+
   // 15. Generator round trip
   pg = await browser.newPage();
   pg.on('pageerror', (e) => errors.push('setup: ' + e.message));
-  await pg.goto(`${BASE}/`);
+  await pg.goto(`${BASE}/create/chat.html`);
   await pg.evaluate(() => localStorage.clear());
   await pg.reload();
   await pg.fill('#twitch', 'https://twitch.tv/SomeChannel');
@@ -829,7 +843,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   // 16. Every generator default matches the overlay, and every changed option reaches the overlay
   pg = await browser.newPage();
   pg.on('pageerror', (e) => errors.push('setup2: ' + e.message));
-  await pg.goto(`${BASE}/`);
+  await pg.goto(`${BASE}/create/chat.html`);
   await pg.waitForTimeout(300);
   r = await pg.evaluate(async () => {
     const { DEFAULTS } = await import('/js/config.js');

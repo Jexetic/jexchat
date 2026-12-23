@@ -1,4 +1,4 @@
-# The overlay builder is the homepage now; old /create links land there.
+# The homepage lists every generator, so a bare /create goes there.
 /create       /  301
 /create/      /  301
 /create.html  /  301
