@@ -86,8 +86,13 @@ export const ALERT_DEFAULTS = {
   position: "top",  // top, middle or bottom of the browser source
   minbits: 0,       // cheers below this many bits are skipped (0 = all)
   minkicks: 0,      // Kick gifts below this many Kicks are skipped (0 = all)
+  // Which alerts show, one per type: all off until ticked
+  sub: false, gift: false, raid: false, bits: false, streak: false, announcement: false,
   // Image or GIF links shown above the box, one per type of alert ("" = none)
   imgsub: "", imggift: "", imgraid: "", imgbits: "", imgstreak: "", imgannouncement: "",
+  // Sound links played with the alert ("" = none), and how loud (0 to 100)
+  sndsub: "", sndgift: "", sndraid: "", sndbits: "", sndstreak: "", sndannouncement: "",
+  volsub: 50, volgift: 50, volraid: 50, volbits: 50, volstreak: 50, volannouncement: 50,
 };
 const A = ALERT_DEFAULTS;
 export const alerts = {
@@ -95,7 +100,10 @@ export const alerts = {
   position: pick("position", ["top", "middle", "bottom"], A.position),
   minBits: Math.max(0, int("minbits", A.minbits)),
   minKicks: Math.max(0, int("minkicks", A.minkicks)),
+  on: (type) => !!type && bool(type, A[type]),
   image: (type) => (p.get("img" + type) || "").trim(),
+  sound: (type) => (p.get("snd" + type) || "").trim(),
+  volume: (type) => Math.min(100, Math.max(0, int("vol" + type, A["vol" + type]))) / 100,
 };
 
 export const config = {

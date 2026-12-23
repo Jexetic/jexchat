@@ -5,13 +5,13 @@
 <title>JexChat · Alerts</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="/favicon.ico">
-<link rel="stylesheet" href="/css/setup.css?v=3">
+<link rel="stylesheet" href="/css/setup.css?v=4">
 </head>
 <body>
 <main>
   <header>
     <h1>JexChat alerts</h1>
-    <p>A separate overlay for the bigger events: subs, gifts, raids, bits, watch streaks and announcements. They show one at a time, the full width of the Browser Source, and queue up when several arrive together. Fill in your channels, copy the URL, and add it to OBS as a Browser Source.</p>
+    <p>A separate overlay for the bigger events: subs, gifts, raids, bits, watch streaks and announcements. They show one at a time, the full width of the Browser Source, and queue up when several arrive together. Fill in your channels, tick the alerts you want, copy the URL, and add it to OBS as a Browser Source.</p>
     <p class="hint">Looking for the chat overlay? <a href="/">Make a chat overlay</a>.</p>
   </header>
 
@@ -35,7 +35,84 @@
   </section>
 
   <section class="card">
-    <h2>Alerts</h2>
+    <h2>Which alerts to show</h2>
+    <p class="hint">Only the ones you tick show up. Each can have an image or GIF above it (8 times the font size tall, so leave room in the Browser Source) and a sound. Paste direct links to the files themselves, not the page they're on. Discord links stop working after about a day. The preview is silent: use Play to hear a sound at its volume.</p>
+    <div class="alert">
+      <div class="checks"><label><input autocomplete="off" type="checkbox" id="sub"> Subs <small>and resubs</small></label></div>
+      <div class="grid">
+        <label>Image <small>optional</small>
+          <input type="text" id="imgsub" placeholder="https://…" autocomplete="off"></label>
+        <label>Sound <small>optional</small>
+          <input type="text" id="sndsub" placeholder="https://…" autocomplete="off"></label>
+        <label>Volume
+          <input autocomplete="off" type="range" id="volsub" value="50" min="0" max="100"></label>
+        <button type="button" class="secondary" data-play="sub">Play</button>
+      </div>
+    </div>
+    <div class="alert">
+      <div class="checks"><label><input autocomplete="off" type="checkbox" id="gift"> Gift subs</label></div>
+      <div class="grid">
+        <label>Image <small>optional</small>
+          <input type="text" id="imggift" placeholder="https://…" autocomplete="off"></label>
+        <label>Sound <small>optional</small>
+          <input type="text" id="sndgift" placeholder="https://…" autocomplete="off"></label>
+        <label>Volume
+          <input autocomplete="off" type="range" id="volgift" value="50" min="0" max="100"></label>
+        <button type="button" class="secondary" data-play="gift">Play</button>
+      </div>
+    </div>
+    <div class="alert">
+      <div class="checks"><label><input autocomplete="off" type="checkbox" id="raid"> Raids</label></div>
+      <div class="grid">
+        <label>Image <small>optional</small>
+          <input type="text" id="imgraid" placeholder="https://…" autocomplete="off"></label>
+        <label>Sound <small>optional</small>
+          <input type="text" id="sndraid" placeholder="https://…" autocomplete="off"></label>
+        <label>Volume
+          <input autocomplete="off" type="range" id="volraid" value="50" min="0" max="100"></label>
+        <button type="button" class="secondary" data-play="raid">Play</button>
+      </div>
+    </div>
+    <div class="alert">
+      <div class="checks"><label><input autocomplete="off" type="checkbox" id="bits"> Bits <small>Kicks and Super Chats too</small></label></div>
+      <div class="grid">
+        <label>Image <small>optional</small>
+          <input type="text" id="imgbits" placeholder="https://…" autocomplete="off"></label>
+        <label>Sound <small>optional</small>
+          <input type="text" id="sndbits" placeholder="https://…" autocomplete="off"></label>
+        <label>Volume
+          <input autocomplete="off" type="range" id="volbits" value="50" min="0" max="100"></label>
+        <button type="button" class="secondary" data-play="bits">Play</button>
+      </div>
+    </div>
+    <div class="alert">
+      <div class="checks"><label><input autocomplete="off" type="checkbox" id="streak"> Watch streaks</label></div>
+      <div class="grid">
+        <label>Image <small>optional</small>
+          <input type="text" id="imgstreak" placeholder="https://…" autocomplete="off"></label>
+        <label>Sound <small>optional</small>
+          <input type="text" id="sndstreak" placeholder="https://…" autocomplete="off"></label>
+        <label>Volume
+          <input autocomplete="off" type="range" id="volstreak" value="50" min="0" max="100"></label>
+        <button type="button" class="secondary" data-play="streak">Play</button>
+      </div>
+    </div>
+    <div class="alert">
+      <div class="checks"><label><input autocomplete="off" type="checkbox" id="announcement"> Announcements</label></div>
+      <div class="grid">
+        <label>Image <small>optional</small>
+          <input type="text" id="imgannouncement" placeholder="https://…" autocomplete="off"></label>
+        <label>Sound <small>optional</small>
+          <input type="text" id="sndannouncement" placeholder="https://…" autocomplete="off"></label>
+        <label>Volume
+          <input autocomplete="off" type="range" id="volannouncement" value="50" min="0" max="100"></label>
+        <button type="button" class="secondary" data-play="announcement">Play</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Look and timing</h2>
     <div class="grid three">
       <label>Font size (px) <input autocomplete="off" type="number" id="size" value="20" min="10" max="60"><small>emotes and badges scale with it</small></label>
       <label>Emote scale <input autocomplete="off" type="number" id="emotescale" value="1" min="0.5" max="4" step="0.25"><small>1 = normal, 2 = double</small></label>
@@ -49,25 +126,6 @@
       </label>
       <label>Minimum bits <input autocomplete="off" type="number" id="minbits" value="0" min="0" step="1"><small>smaller cheers are skipped, 0 = all</small></label>
       <label>Minimum Kicks <input autocomplete="off" type="number" id="minkicks" value="0" min="0" step="1"><small>smaller Kick gifts are skipped, 0 = all</small></label>
-    </div>
-  </section>
-
-  <section class="card">
-    <h2>Images <small>optional</small></h2>
-    <p class="hint">Paste a link to an image or GIF to show it above that type of alert. Use a direct link to the picture itself, not the page it's on. Discord links stop working after about a day. Leave room in the Browser Source: an image is 8 times the font size tall, and shrinks if it doesn't fit.</p>
-    <div class="grid">
-      <label>Subs <small>and resubs</small>
-        <input type="text" id="imgsub" placeholder="https://…" autocomplete="off"></label>
-      <label>Gift subs
-        <input type="text" id="imggift" placeholder="https://…" autocomplete="off"></label>
-      <label>Raids
-        <input type="text" id="imgraid" placeholder="https://…" autocomplete="off"></label>
-      <label>Bits <small>Kicks and Super Chats too</small>
-        <input type="text" id="imgbits" placeholder="https://…" autocomplete="off"></label>
-      <label>Watch streaks
-        <input type="text" id="imgstreak" placeholder="https://…" autocomplete="off"></label>
-      <label>Announcements
-        <input type="text" id="imgannouncement" placeholder="https://…" autocomplete="off"></label>
     </div>
   </section>
 

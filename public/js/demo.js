@@ -65,15 +65,16 @@ export async function startDemo() {
   setInterval(tick, 2200);
 }
 
-// Sample events for the alerts overlay: one of every type that can have an image, a new one
+// Sample events for the alerts overlay: one of every type that is turned on, a new one
 // as each leaves the screen. Types with an image go first, so the setup preview shows them soon.
 const alertEvents = {
   sub, gift, bits, streak,
   raid: () => feedTwitchLine(`@badges=;color=#1E90FF;display-name=PixelPanda;emotes=;id=demo-raid${n};login=pixelpanda;msg-id=raid;msg-param-viewerCount=42;system-msg=42\\sraiders\\sfrom\\sPixelPanda\\shave\\sjoined!;user-id=9001 :tmi.twitch.tv USERNOTICE #demo`),
   announcement: () => feedTwitchLine(`@badges=moderator/1;color=#00FF7F;display-name=ModSquad;emotes=;id=demo-ann${n};login=modsquad;msg-id=announcement;msg-param-color=PURPLE;system-msg=;user-id=9002 :tmi.twitch.tv USERNOTICE #demo :new video is out tomorrow`),
 };
-export function startAlertDemo({ time, image }) {
-  const types = Object.keys(alertEvents).sort((a, b) => !!image(b) - !!image(a));
+export function startAlertDemo({ time, on, image }) {
+  const types = Object.keys(alertEvents).filter(on).sort((a, b) => !!image(b) - !!image(a));
+  if (!types.length) return;
   const tick = () => { alertEvents[types[n % types.length]](); n++; };
   tick();
   setInterval(tick, time * 1000 + 700); // on screen, then the fade

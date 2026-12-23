@@ -1193,11 +1193,12 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Overlay without dock stays transparent and clipped', r.bg === 'rgba(0, 0, 0, 0)' && r.ov === 'clip', JSON.stringify(r));
   await pg.close();
 
+  const ALL_ALERTS = 'sub=1&gift=1&raid=1&bits=1&streak=1&announcement=1'; // every type is off by default
   // Alerts overlay: only pinned-type events, one at a time, full width, queued, top, middle or bottom.
   for (const position of ['top', 'middle', 'bottom']) {
     pg = await browser.newPage({ viewport: { width: 700, height: 400 } });
     pg.on('pageerror', (e) => errors.push('alerts: ' + e.message));
-    await pg.goto(`${BASE}/alerts.html?demo=0&time=1&position=${position}`);
+    await pg.goto(`${BASE}/alerts.html?${ALL_ALERTS}&demo=0&time=1&position=${position}`);
     await pg.waitForTimeout(300);
     r = await E(pg, async () => {
       const tw = await import('/js/twitch.js');
@@ -1231,7 +1232,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   }
   pg = await browser.newPage({ viewport: { width: 700, height: 400 } });
   pg.on('pageerror', (e) => errors.push('alerts min: ' + e.message));
-  await pg.goto(`${BASE}/alerts.html?demo=0&time=1&minbits=100&minkicks=50`);
+  await pg.goto(`${BASE}/alerts.html?${ALL_ALERTS}&demo=0&time=1&minbits=100&minkicks=50`);
   await pg.waitForTimeout(300);
   r = await E(pg, async () => {
     const tw = await import('/js/twitch.js');
@@ -1251,16 +1252,106 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   pg = await browser.newPage({ viewport: { width: 1000, height: 900 } });
   pg.on('pageerror', (e) => errors.push('alert setup: ' + e.message));
   await pg.goto(`${BASE}/create/alerts.html`);
+  // Every type is off until its option turns it on, and turning one on shows only that one.
+  {
+    const fields = await pg.$$eval('input[id^=img]', (els) => els.map((e) => e.id.slice(3)));
+    const boxes = await pg.$$eval('input[type=checkbox]', (els) => els.map((e) => ({ id: e.id, on: e.checked })));
+    ok('Alerts generator has a checkbox for every type, none ticked', fields.length > 0 && JSON.stringify(boxes) === JSON.stringify(fields.map((id) => ({ id, on: false }))), JSON.stringify({ fields, boxes }));
+    const ap = await browser.newPage();
+    ap.on('pageerror', (e) => errors.push('alert types: ' + e.message));
+    const got = {};
+    for (const type of ['', ...fields]) {
+      await ap.goto(`${BASE}/alerts.html?demo=0&time=300${type && `&${type}=1`}`);
+      await ap.waitForTimeout(300);
+      got[type] = await ap.evaluate(async () => {
+        const tw = await import('/js/twitch.js');
+        const kk = await import('/js/kick.js');
+        const yt = await import('/js/youtube.js');
+        const usernotice = (id) => tw.feedTwitchLine(`@display-name=U;id=${id};login=u;msg-id=${id};room-id=1;system-msg=${id};user-id=9 :tmi.twitch.tv USERNOTICE #chan :hi`);
+        const seen = [];
+        const fire = (name, send) => {
+          send();
+          if (document.querySelector('#alerts .msg')) seen.push(name);
+          tw.feedTwitchLine('@room-id=1 :tmi.twitch.tv CLEARCHAT #chan');
+          document.querySelector('#alerts .msg') && kk.feedKickEvent('ChatroomClearEvent', {});
+        };
+        for (const id of ['resub', 'subgift', 'raid', 'viewermilestone', 'announcement', 'somethingnew']) fire(id, () => usernotice(id));
+        fire('cheer', () => tw.feedTwitchLine('@badges=;color=;display-name=C;emotes=;id=c1;bits=100;room-id=1;user-id=7 :c!x@x PRIVMSG #chan :Cheer100 hi'));
+        fire('kicks', () => kk.feedKickEvent('KicksGifted', { sender: { username: 'kk' }, gift: { amount: 50, name: 'Gift' } }));
+        fire('superchat', () => yt.feedYouTubeEvent('SuperChat', { eventId: 's1', amount: '$5', message: 'hi', user: { id: 'UC1', name: 'Y' } }));
+        return seen;
+      });
+    }
+    ok('Alerts: nothing shows by default, and each option shows only its own type', JSON.stringify(got) === JSON.stringify({
+      '': [], sub: ['resub'], gift: ['subgift'], raid: ['raid'], bits: ['cheer', 'kicks', 'superchat'], streak: ['viewermilestone'], announcement: ['announcement'],
+    }), JSON.stringify(got));
+    await ap.goto(`${BASE}/alerts.html?demo=1&time=1&raid=1`);
+    await ap.waitForSelector('#alerts .msg');
+    const kinds = await ap.evaluate(async () => {
+      const out = new Set();
+      for (let i = 0; i < 25; i++) { const r = document.querySelector('#alerts .msg'); if (r) out.add(r.dataset.kind); await new Promise((res) => setTimeout(res, 100)); }
+      return [...out];
+    });
+    ok('Alerts demo plays only the types turned on', JSON.stringify(kinds) === '["raid"]', JSON.stringify(kinds));
+    await ap.close();
+  }
+  // Sounds: each type's own link and volume, cut off by the next alert or a delete, silent in the demo.
+  {
+    const ap = await browser.newPage();
+    ap.on('pageerror', (e) => errors.push('alert sounds: ' + e.message));
+    await ap.addInitScript(() => {
+      window.played = [];
+      HTMLMediaElement.prototype.play = function () { window.played.push(this); this.going = true; return Promise.resolve(); };
+      HTMLMediaElement.prototype.pause = function () { this.going = false; };
+    });
+    await ap.route('https://snd.test/**', (rt) => rt.fulfill({ contentType: 'audio/mpeg', headers: { 'access-control-allow-origin': rt.request().url().includes('cors') ? '*' : 'https://other.test' }, body: 'x' }));
+    const q = `${ALL_ALERTS}&time=1&sndsub=${encodeURIComponent('https://snd.test/cors.mp3?a=1&b=2')}&volsub=25&sndraid=https://snd.test/plain.mp3`;
+    await ap.goto(`${BASE}/alerts.html?demo=0&${q}`);
+    await ap.waitForTimeout(400);
+    const a = await ap.evaluate(async () => {
+      const tw = await import('/js/twitch.js');
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+      const ev = (id, kind) => tw.feedTwitchLine(`@display-name=U;id=${id};login=u;msg-id=${kind};room-id=1;system-msg=hi;user-id=9 :tmi.twitch.tv USERNOTICE #chan`);
+      const look = () => window.played.map((x) => ({ src: x.src.slice(0, 5) === 'blob:' ? 'blob' : x.src, vol: x.volume, going: x.going }));
+      ev('s1', 'resub'); ev('s2', 'raid'); ev('s3', 'viewermilestone'); ev('s4', 'raid');
+      const first = look();
+      await wait(1900); const second = look();
+      await wait(1700); const third = look();
+      await wait(1700); const fourth = look();
+      tw.feedTwitchLine('@room-id=1;target-msg-id=s4 :tmi.twitch.tv CLEARMSG #chan :hi');
+      return { first, second, third, fourth, deleted: look() };
+    });
+    const sub = (going) => ({ src: 'blob', vol: 0.25, going }), raid = (going) => ({ src: 'https://snd.test/plain.mp3', vol: 0.5, going });
+    ok("Alerts: each type plays its own sound at its volume, stopped by the next alert or a delete", JSON.stringify(a) === JSON.stringify({
+      first: [sub(true)], second: [sub(false), raid(true)], third: [sub(false), raid(false)], fourth: [sub(false), raid(false), raid(true)], deleted: [sub(false), raid(false), raid(false)],
+    }), JSON.stringify(a));
+    await ap.goto(`${BASE}/alerts.html?demo=1&${q}`);
+    await ap.waitForSelector('#alerts .msg');
+    ok('Alerts demo is silent', await ap.evaluate(() => window.played.length) === 0);
+    await ap.goto(`${BASE}/create/alerts.html`);
+    await ap.check('#raid');
+    await ap.fill('#sndraid', 'https://snd.test/plain.mp3');
+    await ap.fill('#volraid', '80');
+    await ap.click('[data-play=raid]');
+    const g = await ap.evaluate(() => ({ played: window.played.map((x) => [x.src, x.volume]), preview: document.querySelector('#sndsub').checkVisibility() }));
+    await ap.fill('#twitch', 'someone');
+    g.url = await ap.inputValue('#url');
+    ok("Alerts generator plays a sound at its volume, puts both in the URL, and hides unticked alerts' fields",
+      JSON.stringify(g.played) === '[["https://snd.test/plain.mp3",0.8]]' && !g.preview && g.url.endsWith('?twitch=someone&raid=1&sndraid=https%3A%2F%2Fsnd.test%2Fplain.mp3&volraid=80'), JSON.stringify(g));
+    await ap.close();
+  }
   await pg.fill('#twitch', 'Someone');
   await pg.fill('#size', '30');
   await pg.fill('#time', '9');
   await pg.selectOption('#position', 'bottom');
   await pg.fill('#minbits', '500');
+  await pg.check('#sub');
+  await pg.check('#raid');
   r = await pg.inputValue('#url');
   // A ban while a sub alert waits or shows: the alert stays, the text goes.
   {
     const ap = await browser.newPage();
-    await ap.goto(`${BASE}/alerts.html?demo=0&time=1`);
+    await ap.goto(`${BASE}/alerts.html?${ALL_ALERTS}&demo=0&time=1`);
     await ap.waitForTimeout(300);
     const a = await E(ap, async () => {
       const tw = await import('/js/twitch.js');
@@ -1279,7 +1370,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   // The box: an icon block down its whole left side, clear of the text, and it still fades out.
   {
     const ap = await browser.newPage({ viewport: { width: 420, height: 400 } });
-    await ap.goto(`${BASE}/alerts.html?demo=0&time=1&size=30`);
+    await ap.goto(`${BASE}/alerts.html?${ALL_ALERTS}&demo=0&time=1&size=30`);
     await ap.waitForTimeout(300);
     const a = await E(ap, async () => {
       const tw = await import('/js/twitch.js');
@@ -1308,7 +1399,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     ap.on('pageerror', (e) => errors.push('alert images: ' + e.message));
     await ap.route('https://img.test/**', (rt) => rt.request().url().includes('dead') ? rt.fulfill({ status: 404 })
       : rt.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': height === 500 ? '*' : 'https://other.test' }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><rect width="50" height="50"/></svg>' }));
-    await ap.goto(`${BASE}/alerts.html?demo=0&time=1&position=${position}&imgsub=${encodeURIComponent('https://img.test/a.svg?x=1&y=2')}&imgbits=https://img.test/dead.png`);
+    await ap.goto(`${BASE}/alerts.html?${ALL_ALERTS}&demo=0&time=1&position=${position}&imgsub=${encodeURIComponent('https://img.test/a.svg?x=1&y=2')}&imgbits=https://img.test/dead.png`);
     await ap.waitForTimeout(300);
     const a = await E(ap, async () => {
       const tw = await import('/js/twitch.js');
@@ -1345,7 +1436,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     ap.on('pageerror', (e) => errors.push('alert demo: ' + e.message));
     await ap.route('https://img.test/**', (rt) => rt.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': 'https://other.test' }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"/>' }));
     const seen = async (keys, ms) => {
-      await ap.goto(`${BASE}/alerts.html?demo=1&time=1&${keys.map((k) => `${k}=https://img.test/${k}`).join('&')}`);
+      await ap.goto(`${BASE}/alerts.html?${ALL_ALERTS}&demo=1&time=1&${keys.map((k) => `${k}=https://img.test/${k}`).join('&')}`);
       await ap.waitForSelector('#alerts .msg');
       return ap.evaluate(async (ms) => {
         const out = [];
@@ -1362,14 +1453,15 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     ok('Alerts demo plays the types with an image first', JSON.stringify(some) === '["imgraid","imgannouncement",""]', JSON.stringify(some));
     await ap.close();
   }
-  ok('Alerts generator builds an /alerts URL with size, time, position and minimum bits', /\/alerts\?twitch=someone&size=30&time=9&position=bottom&minbits=500$/.test(r), r);
+  ok('Alerts generator builds an /alerts URL with size, time, position, minimum bits and the ticked alerts', /\/alerts\?twitch=someone&size=30&time=9&position=bottom&minbits=500&sub=1&raid=1$/.test(r), r);
   await pg.fill('#imgsub', ' https://i.example.com/a/b.gif?x=1&y=2 ');
   const imageUrl = await pg.inputValue('#url');
   await pg.fill('#imgsub', '');
+  await pg.uncheck('#sub');
   await pg.fill('#load', imageUrl);
   await pg.click('#loadbtn');
-  r = { param: new URL(imageUrl).searchParams.get('imgsub'), loaded: await pg.inputValue('#imgsub'), same: await pg.inputValue('#url') === imageUrl };
-  ok('Alerts generator keeps a whole image link, and loads it back', r.param === 'https://i.example.com/a/b.gif?x=1&y=2' && r.loaded === r.param && r.same, JSON.stringify(r));
+  r = { param: new URL(imageUrl).searchParams.get('imgsub'), loaded: await pg.inputValue('#imgsub'), same: await pg.inputValue('#url') === imageUrl, ticked: await pg.isChecked('#sub') };
+  ok('Alerts generator keeps a whole image link and the ticked alerts, and loads them back', r.param === 'https://i.example.com/a/b.gif?x=1&y=2' && r.loaded === r.param && r.same && r.ticked, JSON.stringify(r));
   r = await pg.evaluate(() => {
     const f = document.getElementById('preview').getBoundingClientRect(), c = document.getElementById('preview').parentElement.getBoundingClientRect();
     return { w: f.width, left: f.left - c.left, right: c.right - f.right };
@@ -1445,7 +1537,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
       await pg.close();
     }
     pg = await browser.newPage({ viewport: { width: 520, height: 200 } });
-    await pg.goto(`${BASE}/alerts.html`);
+    await pg.goto(`${BASE}/alerts.html?${ALL_ALERTS}`);
     await pg.waitForTimeout(400);
     await pg.evaluate(async (line) => (await import('/js/twitch.js')).feedTwitchLine(line), resub);
     r = await pg.evaluate(rtl, '#alerts > .msg');
