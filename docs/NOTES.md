@@ -55,7 +55,7 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 ## Hosting
 - Cloudflare Pages from main with no build step; the output directory is `public`.
 - Branch previews are at `claude-<branch>.jexchat.pages.dev`.
-- `chat.jexetic.com` serves JS with `max-age=14400`, because the zone's Browser Cache TTL overrides `_headers`. `jexchat.pages.dev` honours `no-cache`, so live-check new code there. In OBS, use "Refresh cache of current page".
+- `chat.jexetic.com` serves JS with `max-age=14400`, because the zone's Browser Cache TTL overrides `_headers`. `jexchat.pages.dev` honours `no-cache`, so live-check new code there. For up to 4 hours after a deploy a browser can run new HTML with old JS and CSS: on Dec 23 the new alert image fields showed, but the old `setupform.js` and `config.js` left the links out of the URL. In OBS, use "Refresh cache of current page".
 
 ## Overlay options
 - All URL options are read once in `public/js/config.js` into `config`. Options on the setup page also need a default in `DEFAULTS` (the setup page reads it); URL-only options (`dock`, `pin`, `streamerbot`, `ytlegacy`) skip `DEFAULTS` and the setup form.
@@ -95,6 +95,7 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 - "Pinned" in chat means: system events without `noPin`, and highlighted messages except `highlight: "first"`, `"redeem"` and `"highlighted"` (Tyler, Dec 23: no redeems in pins or alerts, and Highlight My Message is a channel point redeem too; Kick's are `noPin`). `js/alerts.js` uses the same rule; keep them in step if pinning changes.
 - The alert box look is `css/alerts.css` only, on top of the event colours (`--accent`) in `overlay.css`; never change `overlay.css` for it. The icon block (`.alert-icon`) is absolutely placed, not a wrapper around the text, because `applyCosmetics` looks for `.line` / `.name-line` as direct children of the row.
 - Alert images (`img…` options, Tyler, Dec 23: pasted links, above the box): `IMAGE_TYPES` in `js/alerts.js` maps event kinds to types; add new kinds there. The image is a sibling of the row, not inside it. Chromium never replays a play-once GIF from the same URL (not even after a gap or with a new `#fragment`), so each alert gets a fresh `blob:` URL, or the plain link when the host sends no CORS header. Discord attachment links expire after about 24 hours, so they don't work for this.
+- The alerts demo (`startAlertDemo` in `js/demo.js`) plays one event of every image type, those with an image first. A new image type needs an event there; the scenario test fails without one.
 - Amounts for the alerts' minimums: Twitch cheers carry `bits` on the addMessage data, Kick gifts carry `kicks` on the addSystem data (chat ignores both).
 - They have no `#chat`/`#pins`, so render.js's chat-only code is guarded by `if (chat)` / `if (pins)`.
 
