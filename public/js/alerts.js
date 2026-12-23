@@ -1,5 +1,5 @@
 // Entry point for alerts.html: the events the chat overlay pins (subs, gifts, raids, bits,
-// announcements, watch streaks…), drawn the same way, but shown one at a time across
+// redeems, announcements, watch streaks…), drawn the same way, but shown one at a time across
 // the full width, each for a set time, with the rest waiting in a queue. Plain chat is skipped.
 import { config, alerts } from "./config.js";
 import { hooks, el, renderFragments, applyCosmetics, setNameColor, nameLine, platIcon, ICONS } from "./render.js";
@@ -28,10 +28,10 @@ function textSpan(row, fragments, platform) {
 }
 
 // The event's icon, in the coloured block at the left of the box.
-const MESSAGE_ICONS = { bits: ICONS.kicks, announcement: ICONS.announcement };
+const MESSAGE_ICONS = { bits: ICONS.kicks, redeem: ICONS.redeem, announcement: ICONS.announcement };
 const iconBlock = (icon) => emojiSpan("alert-icon", icon || "★");
 
-// Bits, announcements and highlighted messages.
+// Bits, redeems, announcements and highlighted messages.
 function messageRow(m) {
   const row = el("div", `msg ${m.platform} hl hl-${m.highlight}`);
   row.append(iconBlock(MESSAGE_ICONS[m.highlight]));
@@ -119,8 +119,8 @@ function firstSighting(id) {
 }
 
 hooks.message = (m) => {
-  // Only what the chat overlay pins: first-time chatters and redeems stay in chat.
-  if (!m.highlight || m.highlight === "first" || m.highlight === "redeem") return;
+  // Only what the chat overlay pins: first-time chatters stay in chat.
+  if (!m.highlight || m.highlight === "first") return;
   if (m.highlight === "bits" && m.bits < alerts.minBits) return;
   if (config.ignore.has((m.login || m.user || "").toLowerCase())) return;
   if (!firstSighting(m.id)) return;

@@ -375,8 +375,8 @@ const deletedIds = new Set(); // deletions that arrive before their message rend
 
 // Adds a row at the bottom, with the fade-in.
 function insertRow(row) {
-  // First-time chatters, redeems and 7TV emote changes keep their highlight but scroll away like normal chat.
-  if (!config.dock && PIN_TIME > 0 && ((row.classList.contains("sys") && !row.classList.contains("no-pin")) || (row.classList.contains("hl") && !row.matches(".hl-first, .hl-redeem")))) {
+  // First-time chatters and 7TV emote changes keep their highlight but scroll away like normal chat.
+  if (!config.dock && PIN_TIME > 0 && ((row.classList.contains("sys") && !row.classList.contains("no-pin")) || (row.classList.contains("hl") && !row.classList.contains("hl-first")))) {
     row.dataset.pinUntil = String(Date.now() + PIN_TIME * 1000);
   }
   row.classList.add("enter");
@@ -402,7 +402,7 @@ function trim() {
 }
 
 // ---------- keeping events on screen ----------
-// Subs, bits, watch streaks and other highlighted rows (not first-time chatters or redeems) can't be pushed off the top
+// Subs, bits, watch streaks and other highlighted rows (not first-time chatters) can't be pushed off the top
 // until PIN_TIME has passed: once one reaches the top edge it moves into #pins,
 // above the chat, and leaves when its time is up. At most PIN_MAX are pinned at once.
 const PIN_MAX = 3;
@@ -467,7 +467,7 @@ export function nameLine(m, cls) {
 
 /**
  * m = { platform, id, userKey, user, color, badges, fragments, action,
- *       highlight, reply: {user, text}, note, rewardId }
+ *       highlight, reply: {user, text}, note }
  */
 // Message ids already shown, so a message delivered twice (e.g. after a reconnect) shows once.
 const seenIds = new Set();
@@ -477,18 +477,6 @@ function firstSighting(id) {
   seenIds.add(id);
   if (seenIds.size > 2000) seenIds.delete(seenIds.values().next().value);
   return true;
-}
-
-// Twitch chat gives only the id of the reward a message was typed for. Its name comes from
-// Streamer.bot (youtube.js), before or after the message, and is remembered for the next one.
-const rewardTitles = new Map(); // reward id -> name
-const rewardNote = (id) => (rewardTitles.has(id) ? `Redeemed ${cleanText(rewardTitles.get(id))}` : null);
-export function nameReward(id, title) {
-  if (!id || !title) return;
-  rewardTitles.set(id, title);
-  for (const row of allRows(`.msg[data-reward="${CSS.escape(id)}"]`)) {
-    if (!row.querySelector(":scope > .note")) row.prepend(el("div", "note", rewardNote(id)));
-  }
 }
 
 // Messages render the moment they arrive. The sender's 7TV data (paint, badge,
@@ -515,9 +503,7 @@ export function addMessage(m) {
   row.dataset.user = m.userKey || "";
   setNameColor(row, m.color, m.user);
 
-  if (m.rewardId) row.dataset.reward = m.rewardId;
-  const note = m.note || rewardNote(m.rewardId);
-  if (note) row.append(el("div", "note", note));
+  if (m.note) row.append(el("div", "note", m.note));
   if (m.reply) {
     const r = el("div", "reply");
     r.append(el("span", "reply-arrow", "↪ "), el("span", "reply-user", "@" + cleanName(m.reply.user)), emojiSpan("", " " + cleanText(m.reply.text || "")));
