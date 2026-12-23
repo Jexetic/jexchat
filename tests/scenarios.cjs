@@ -40,7 +40,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   const E = (pg, fn, arg) => pg.evaluate(fn, arg);
 
   // 1. Basic messages, both platforms, order and instant render
-  let pg = await open();
+  let pg = await open('pin=10');
   let r = await E(pg, () => {
     const t0 = performance.now();
     T.msg(1, 'alice', 'hello world');
@@ -280,8 +280,8 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Swear filter covers reply names, polls and redeem text', !/shit|fuck/i.test(r.reply + r.poll + r.redeem) && r.poll.includes('fine'), JSON.stringify(r));
   await pg.close();
 
-  // 8c. Events stay on screen for 10 seconds (old pintime=2 ignored)
-  pg = await open('pintime=2', { width: 400, height: 300 });
+  // 8c. pin=10: events stay on screen for 10 seconds (old pintime=2 ignored)
+  pg = await open('pin=10&pintime=2', { width: 400, height: 300 });
   r = await E(pg, async () => {
     T.feed('@badges=;color=;display-name=Subby;emotes=;id=pin1;login=subby;room-id=1;user-id=77;msg-id=sub;system-msg=Subby\\ssubscribed! :tmi.twitch.tv USERNOTICE #chan');
     T.msg(78, 'cheery', 'Cheer100 hi', { id: 'pin2', tags: ';bits=100' });
@@ -306,8 +306,8 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Pinned event stays 10s, then leaves', r.stillAt2s && r.gone && r.pinsH === 0, JSON.stringify(r));
   await pg.close();
 
-  // 8d. pin=0 never pins events; pin=3 pins them for 3s
-  pg = await open('pin=0', { width: 400, height: 300 });
+  // 8d. Events are not pinned unless pin= is set; pin=3 pins them for 3s
+  pg = await open('', { width: 400, height: 300 });
   r = await E(pg, async () => {
     T.feed('@badges=;color=;display-name=Subby;emotes=;id=np1;login=subby;room-id=1;user-id=77;msg-id=sub;system-msg=Subby\\ssubscribed! :tmi.twitch.tv USERNOTICE #chan');
     for (let i = 0; i < 25; i++) T.msg(400 + i, 'p' + i, 'filler message ' + i);
@@ -315,7 +315,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     const ev = document.querySelector('[data-id="np1"]');
     return { parent: ev?.parentElement?.id, pinUntil: ev?.dataset.pinUntil || '', top: ev ? Math.round(ev.getBoundingClientRect().bottom) : null, pins: document.querySelectorAll('#pins .msg').length };
   });
-  ok('pin=0: events are not pinned and scroll away', r.parent === 'chat' && !r.pinUntil && r.pins === 0 && r.top < 0, JSON.stringify(r));
+  ok('Default: events are not pinned and scroll away', r.parent === 'chat' && !r.pinUntil && r.pins === 0 && r.top < 0, JSON.stringify(r));
   await pg.close();
   pg = await open('pin=3', { width: 400, height: 300 });
   r = await E(pg, async () => {
@@ -898,7 +898,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   await op2.close(); await pg.close();
 
   // Kick channel point redeems: real event name has no App\\Events\\ prefix; only ones with typed text show, never pinned.
-  pg = await open('demo=0');
+  pg = await open('demo=0&pin=10');
   r = await E(pg, () => {
     T.kick('RewardRedeemedEvent', { reward_title: 'Hydrate', username: 'quiet', user_input: '' });
     T.kick('RewardRedeemedEvent', { reward_title: 'TTS', username: 'loud', user_input: 'hello there' });
@@ -1061,7 +1061,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   await pg.close();
 
   // Dock mode: dark background, scrollable history, follows new messages unless scrolled up.
-  pg = await open('demo=0&dock=1');
+  pg = await open('demo=0&dock=1&pin=10');
   r = await E(pg, async () => {
     const box = document.getElementById('chatbox');
     for (let i = 0; i < 80; i++) T.msg(1, 'Viewer', 'line ' + i);

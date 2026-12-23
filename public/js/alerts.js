@@ -1,4 +1,4 @@
-// Entry point for alerts.html: the events the chat overlay pins (subs, gifts, raids, bits,
+// Entry point for alerts.html: the events the chat overlay can pin (subs, gifts, raids, bits,
 // announcements, watch streaks…), drawn the same way, but shown one at a time across
 // the full width, each for a set time, with the rest waiting in a queue. Plain chat is skipped, and so is
 // every type of alert the URL doesn't turn on.
@@ -173,7 +173,7 @@ function firstSighting(id) {
 }
 
 hooks.message = (m) => {
-  // Only what the chat overlay pins (first-time chatters and redeems stay in chat), of the types turned on.
+  // Only what the chat overlay can pin (first-time chatters and redeems stay in chat), of the types turned on.
   if (!m.highlight || ["first", "redeem", "highlighted"].includes(m.highlight)) return;
   if (!alerts.on(ALERT_TYPES[m.highlight])) return;
   if (m.highlight === "bits" && m.bits < alerts.minBits) return;
