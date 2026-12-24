@@ -433,15 +433,7 @@ if (pins) {
     queuePinCheck();
   }).observe(pins);
 }
-// altfade=1: one timer for the whole chat, restarted by every new message, so nothing fades
-// while chat is active and everything fades together once it goes quiet.
-let altFadeTimer;
-function restartAltFade() {
-  clearTimeout(altFadeTimer);
-  if (config.fade > 0) altFadeTimer = setTimeout(() => allRows(".msg").forEach((r) => removeRow(r, true)), config.fade * 1000);
-}
 function scheduleFade(row) {
-  if (config.altFade) return restartAltFade();
   clearTimeout(row._fade);
   if (config.fade > 0) row._fade = setTimeout(() => removeRow(row, true), config.fade * 1000);
 }
@@ -575,7 +567,6 @@ function joinCombo(sig, m) {
   if (!c || c.key !== sig.key) return false;
   const tail = c.row || c.firstRow;
   if (!tail.isConnected || chat.lastElementChild !== tail || tail.classList.contains("out")) return false;
-  if (config.altFade) restartAltFade(); // joining a combo is a new message too
 
   const who = m.userKey || m.user;
   if ([...c.members.values()].includes(who)) {
@@ -607,7 +598,6 @@ function drawCombo(c) {
   c.count.classList.remove("bump");
   void c.count.offsetWidth; // restart the pop animation
   c.count.classList.add("bump");
-  if (config.altFade) return; // the shared timer covers combos; a deletion redraws them too and must not restart it
   clearTimeout(c.fadeTimer);
   if (config.fade > 0) c.fadeTimer = setTimeout(() => removeRow(c.row, true), config.fade * 1000);
 }
