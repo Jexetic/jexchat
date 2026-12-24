@@ -126,6 +126,7 @@ export const config = {
   // Messages stay unless fade= is also given.
   dock: bool("dock", false),
   fade: int("fade", bool("dock", false) ? 0 : D.fade), // seconds before a message hides, 0 = never
+  altFade: bool("altfade", false), // every new message restarts the fade timer for all messages on screen (URL only)
   // Seconds an event stays pinned above the chat (URL only, not on the setup page). 0 = never pin, the default.
   pin: Math.max(0, int("pin", 0)),
   combos: bool("combos", true), // collapse repeated emote-only messages into a combo row (URL only)
