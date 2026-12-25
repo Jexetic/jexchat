@@ -87,12 +87,12 @@ export const ALERT_DEFAULTS = {
   minbits: 0,       // cheers below this many bits are skipped (0 = all)
   minkicks: 0,      // Kick gifts below this many Kicks are skipped (0 = all)
   // Which alerts show, one per type: all off until ticked
-  sub: false, gift: false, raid: false, bits: false, streak: false, announcement: false,
+  sub: false, gift: false, raid: false, bits: false, streak: false, announcement: false, charity: false,
   // Image or GIF links shown above the box, one per type of alert ("" = none)
-  imgsub: "", imggift: "", imgraid: "", imgbits: "", imgstreak: "", imgannouncement: "",
+  imgsub: "", imggift: "", imgraid: "", imgbits: "", imgstreak: "", imgannouncement: "", imgcharity: "",
   // Sound links played with the alert ("" = none), and how loud (0 to 100)
-  sndsub: "", sndgift: "", sndraid: "", sndbits: "", sndstreak: "", sndannouncement: "",
-  volsub: 50, volgift: 50, volraid: 50, volbits: 50, volstreak: 50, volannouncement: 50,
+  sndsub: "", sndgift: "", sndraid: "", sndbits: "", sndstreak: "", sndannouncement: "", sndcharity: "",
+  volsub: 50, volgift: 50, volraid: 50, volbits: 50, volstreak: 50, volannouncement: 50, volcharity: 50,
 };
 const A = ALERT_DEFAULTS;
 export const alerts = {

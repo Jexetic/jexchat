@@ -1322,7 +1322,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Overlay without dock stays transparent and clipped', r.bg === 'rgba(0, 0, 0, 0)' && r.ov === 'clip', JSON.stringify(r));
   await pg.close();
 
-  const ALL_ALERTS = 'sub=1&gift=1&raid=1&bits=1&streak=1&announcement=1'; // every type is off by default
+  const ALL_ALERTS = 'sub=1&gift=1&raid=1&bits=1&streak=1&announcement=1&charity=1'; // every type is off by default
   // Alerts overlay: only pinned-type events, one at a time, full width, queued, top, middle or bottom.
   for (const position of ['top', 'middle', 'bottom']) {
     pg = await browser.newPage({ viewport: { width: 700, height: 400 } });
@@ -1404,7 +1404,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
           tw.feedTwitchLine('@room-id=1 :tmi.twitch.tv CLEARCHAT #chan');
           document.querySelector('#alerts .msg') && kk.feedKickEvent('ChatroomClearEvent', {});
         };
-        for (const id of ['resub', 'subgift', 'raid', 'viewermilestone', 'announcement', 'somethingnew']) fire(id, () => usernotice(id));
+        for (const id of ['resub', 'subgift', 'raid', 'viewermilestone', 'announcement', 'charitydonation', 'somethingnew']) fire(id, () => usernotice(id));
         fire('cheer', () => tw.feedTwitchLine('@badges=;color=;display-name=C;emotes=;id=c1;bits=100;room-id=1;user-id=7 :c!x@x PRIVMSG #chan :Cheer100 hi'));
         fire('kicks', () => kk.feedKickEvent('KicksGifted', { sender: { username: 'kk' }, gift: { amount: 50, name: 'Gift' } }));
         fire('superchat', () => yt.feedYouTubeEvent('SuperChat', { eventId: 's1', amount: '$5', message: 'hi', user: { id: 'UC1', name: 'Y' } }));
@@ -1412,7 +1412,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
       });
     }
     ok('Alerts: nothing shows by default, and each option shows only its own type', JSON.stringify(got) === JSON.stringify({
-      '': [], sub: ['resub'], gift: ['subgift'], raid: ['raid'], bits: ['cheer', 'kicks', 'superchat'], streak: ['viewermilestone'], announcement: ['announcement'],
+      '': [], sub: ['resub'], gift: ['subgift'], raid: ['raid'], bits: ['cheer', 'kicks', 'superchat'], streak: ['viewermilestone'], announcement: ['announcement'], charity: ['charitydonation'],
     }), JSON.stringify(got));
     await ap.goto(`${BASE}/alerts.html?demo=1&time=1&raid=1`);
     await ap.waitForSelector('#alerts .msg');
