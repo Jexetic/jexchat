@@ -17,6 +17,9 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 ## Kick
 - Channel lookup: `kick.com/api/v2/channels/{slug}` (id, user_id, chatroom.id) works cross-origin from a browser.
 - Chat: Centrifugo at `wss://realtime.us-east-1.platform.kick.com/connection/websocket`, with a guest token from `POST web.kick.com/api/v1/realtime/auth/connection {client_id}`. Both refuse origins other than kick.com, so the site relays them (`functions/api/kick/token.js`, `ws.js`). The old Pusher key was retired in October 2026.
+- The guest token lasts 45 minutes (`ttl` 2699 in the connect reply, seen live Dec 25). `kick.js` connects a second socket a minute before it ends and drops the old one only when the new one's chat subscription is confirmed, so no chat is lost.
+- An `unsubscribe` push for the chat channel would leave the socket open with no chat, so `kick.js` reconnects (from Centrifugo's protocol; never seen from Kick).
+- Text typed with a redeem or Kicks gift goes in `addSystem`'s `typed` with the sender's `userKey`, so it gets 7TV emotes and a ban removes it. `RewardRedeemedEvent` is expected to carry `user_id` (not yet checked live).
 - Event names arrive both with and without the `App\Events\` prefix.
 - Badges: `identity.badges_v2` has image URLs but only global badges (levels, events). Roles, subscriber and sub gifter still come in `identity.badges` without images, so merge both. In v2, `selected: false` means owned but not shown, except `level`, which kick.com always shows. Role art is Kick's own SVGs in `public/img/kick/`.
 - Shared resubs arrive as a `ChatMessageEvent` of type `celebration` (`metadata.celebration.total_months`).
@@ -36,6 +39,7 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 - No member badge images or name colours come from Streamer.bot; members get the green name colour only.
 - Its connection notices use the platform name "Streamer.bot" (`setStatus` in render.js drops "chat" for it): "Connected to Streamer.bot (host:port)". Streamer.bot accepting the subscription doesn't prove it is connected to YouTube (Tyler, Dec 17).
 - `ws://127.0.0.1` from the https site is allowed (loopback isn't mixed content). Only overlays on the PC running Streamer.bot get YouTube chat.
+- OBS 33 (Oct 2026) moved to Chromium 150, which has Local Network Access checks. obs-browser turns them off for WebSockets (`LocalNetworkAccessChecksWebSockets` in its `browser-app.cpp`, checked Dec 25) and calls that temporary, so look there first if Streamer.bot stops connecting in OBS. Normal Chrome (147 and later) may ask for permission instead, for example in the dock.
 
 ## System messages from Streamer.bot (Dec 18)
 - `CPH.WebsocketBroadcastJson(json)` reaches clients subscribed to `General: ["Custom"]` as `{ event: { source: "General", type: "Custom" }, data: <the JSON, parsed> }` (Streamer.bot client docs, custom-events guide; not yet seen live). `handleCustom` in youtube.js also accepts `data` as a JSON string, in case `WebsocketBroadcastString` sends it that way.

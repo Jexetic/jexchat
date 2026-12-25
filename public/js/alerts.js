@@ -117,6 +117,7 @@ function systemRow(n) {
   top.append(platIcon(n.platform));
   appendText(top, cleanText(n.text));
   if (n.topFragments) top.append(renderFragments(n.topFragments));
+  if (n.typed) top.append(textSpan(row, n.typed, n.platform));
   row.append(top);
   if (n.fragments?.some((f) => f.type === "emote" || f.text.trim())) {
     const line = el("div", "name-line");
@@ -192,7 +193,7 @@ hooks.removeById = (id) => drop((r) => r.dataset.id === id);
 hooks.removeByUser = (key) => {
   drop((r) => r.dataset.user === key && !r.classList.contains("sys"));
   // Their sub or other event stays, without the message they typed with it.
-  for (const r of [showing, ...queue]) if (r?.dataset.user === key) r.querySelector(".name-line")?.remove();
+  for (const r of [showing, ...queue]) if (r?.dataset.user === key) r.querySelector(".name-line, .sys-text > .text")?.remove();
 };
 hooks.clearPlatform = (p) => drop((r) => r.classList.contains(p));
 

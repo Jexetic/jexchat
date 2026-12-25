@@ -1,11 +1,10 @@
 // Draws emoji as Twemoji images (jdecked/twemoji, CC-BY 4.0) so they look the same
 // on every PC instead of depending on the system emoji font.
 
-const BASE = "https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/";
+const BASE = "https://cdn.jsdelivr.net/gh/jdecked/twemoji@17.0.3/assets/svg/";
 
 // One emoji: a flag pair, a keycap, or a pictograph with optional variation selector,
 // skin tone, tag sequence (England/Scotland/Wales flags) and ZWJ joins.
-// Kept to features old OBS builds (CEF 103) understand: no /v flag.
 const PART = "\\p{Extended_Pictographic}(?:\\uFE0F|\\p{Emoji_Modifier})?[\\u{E0020}-\\u{E007F}]*";
 const EMOJI_RE = new RegExp(
   `\\p{Regional_Indicator}{2}|[#*0-9]\\uFE0F?\\u20E3|${PART}(?:\\u200D${PART})*`,

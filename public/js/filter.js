@@ -59,7 +59,7 @@ export function cleanText(text) {
   return text;
 }
 
-// Usernames only get the swear filter (a name can't hold a link).
+// Only the swear filter: for usernames (a name can't hold a link) and Streamer.bot system messages.
 export function cleanName(name) {
   if (!name || !config.censor) return name;
   return name.replace(SWEAR, mask);

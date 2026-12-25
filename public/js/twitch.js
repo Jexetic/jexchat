@@ -161,9 +161,11 @@ function handlePrivmsg(m) {
   if (reply) {
     // Twitch puts "@name " at the start of replies; the reply line already shows it.
     // Stripped after the emotes are placed, because their positions count it.
-    const prefix = ("@" + (t["reply-parent-user-login"] || t["reply-parent-display-name"]) + " ").toLowerCase();
+    // The name is the display name, which for Japanese and similar names isn't the login.
     const first = native[0];
-    if (first && first.type === "text" && first.text.toLowerCase().startsWith(prefix)) {
+    const prefix = [t["reply-parent-display-name"], t["reply-parent-user-login"]].map((name) => `@${name} `.toLowerCase())
+      .find((s) => first?.type === "text" && first.text.toLowerCase().startsWith(s));
+    if (prefix) {
       first.text = first.text.slice(prefix.length);
       if (!first.text) native.shift();
     }
@@ -235,7 +237,7 @@ export function connectTwitch(channel) {
       closed = true;
       clearTimeout(openTimer);
       clearInterval(pingTimer);
-      clearTimeout(joinTimer);
+      clearInterval(joinTimer);
       ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
       try { ws.close(); } catch { /* already closed */ }
       const wait = Math.min(30000, 1000 * 2 ** attempt++);
@@ -247,8 +249,12 @@ export function connectTwitch(channel) {
     const openTimer = setTimeout(() => ws.readyState !== 1 && reconnect(), 15000);
     ws.onopen = () => {
       clearTimeout(openTimer);
-      // Twitch says nothing when a channel doesn't exist, so warn if the join isn't confirmed.
-      joinTimer = setTimeout(() => setStatus("Twitch", `#${channel} didn't respond. Check the channel name.`, true), 15000);
+      // Twitch says nothing when a channel doesn't exist, so warn if the join isn't confirmed,
+      // and keep asking in case it was only a hiccup.
+      joinTimer = setInterval(() => {
+        setStatus("Twitch", `#${channel} didn't respond. Check the channel name.`, true);
+        ws.send("JOIN #" + channel);
+      }, 15000);
       ws.send("CAP REQ :twitch.tv/tags twitch.tv/commands");
       ws.send("PASS SCHMOOPIIE");
       ws.send("NICK justinfan" + Math.floor(10000 + Math.random() * 80000));
@@ -273,7 +279,7 @@ export function connectTwitch(channel) {
         case "PING": ws.send("PONG :" + (m.params[0] || "tmi.twitch.tv")); break;
         case "RECONNECT": attempt = 0; reconnect(); break;
         case "ROOMSTATE":
-          clearTimeout(joinTimer);
+          clearInterval(joinTimer);
           if (m.tags["room-id"] && m.tags["room-id"] !== roomId) {
             roomId = m.tags["room-id"];
             stv.loadChannel("twitch", roomId);

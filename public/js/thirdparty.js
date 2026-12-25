@@ -90,13 +90,18 @@ export async function loadThirdPartyGlobal() {
   console.log(`[bttv/ffz] ${bttv.global.size} BTTV + ${ffz.global.size} FFZ global emotes, ${bttvBadges.size + ffzUserBadges.size} badge holders`);
 }
 
+let bttvLoading = null; // one load (with its retries) at a time
+function loadBttvChannel(twitchId) {
+  return (bttvLoading ||= retry("bttv channel", async () => {
+    const d = await getJSON(`${BTTV_API}/users/twitch/${twitchId}`);
+    fill(bttv.channel, [...(d.channelEmotes || []), ...(d.sharedEmotes || [])], bttvEmote);
+  }).finally(() => { bttvLoading = null; }));
+}
+
 export async function loadThirdPartyChannel(twitchId) {
   bttvLive(twitchId);
   await Promise.all([
-    retry("bttv channel", async () => {
-      const d = await getJSON(`${BTTV_API}/users/twitch/${twitchId}`);
-      fill(bttv.channel, [...(d.channelEmotes || []), ...(d.sharedEmotes || [])], bttvEmote);
-    }),
+    loadBttvChannel(twitchId),
     retry("ffz channel", async () => {
       const d = await getJSON(`${FFZ_API}/room/id/${twitchId}`);
       fill(ffz.channel, Object.values(d.sets || {}).flatMap((s) => s.emoticons || []), ffzEmote);
@@ -112,6 +117,7 @@ export async function loadThirdPartyChannel(twitchId) {
 let bttvSocket = null;
 function bttvLive(twitchId) {
   let attempt = 0;
+  let opened = false; // connected before: the next time is a reconnect
   const open = () => {
     const ws = (bttvSocket = new WebSocket("wss://sockets.betterttv.net/ws"));
     let lastData = Date.now();
@@ -132,6 +138,8 @@ function bttvLive(twitchId) {
       attempt = 0;
       lastData = Date.now();
       ws.send(JSON.stringify({ name: "join_channel", data: { name: `twitch:${twitchId}` } }));
+      if (opened) loadBttvChannel(twitchId); // changes made while it was down are lost
+      opened = true;
     };
     ws.onmessage = (ev) => {
       lastData = Date.now();

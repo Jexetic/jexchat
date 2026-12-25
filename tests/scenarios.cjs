@@ -1674,6 +1674,69 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     await pg.close();
   }
 
+  // 20. Dec 25 review fixes
+  pg = await open('censor=1&fade=0');
+  r = await E(pg, async () => {
+    const { stv } = await import('/js/seventv.js');
+    await stv.demoUser('kick:77', null, null, [{ id: 'x1', name: 'PersEmote' }]);
+    T.kick('RewardRedeemedEvent', { username: 'bad', user_id: 77, reward_title: 'TTS', user_input: 'PersEmote fucking redeem [emote:1:KEKW]' });
+    T.kick('KicksGifted', { sender: { id: 77, username: 'bad' }, gift: { amount: 5, name: 'Hype' }, message: 'gift text' });
+    T.kick('KicksGifted', { sender: { id: 78, username: 'plain' }, gift: { amount: 5, name: 'Hype' } });
+    const before = T.texts();
+    const emotes = T.rows()[0].querySelectorAll('img.emote').length;
+    T.kick('UserBannedEvent', { user: { id: 77 } });
+    return { before, emotes, after: T.texts() };
+  });
+  ok('Kick redeem text gets 7TV emotes and the swear filter', r.emotes === 2 && r.before[0].includes('bad redeemed TTS: ') && r.before[0].includes('****ing redeem') && r.before[1].endsWith('(Hype): gift text') && r.before[2].endsWith('(Hype)'), JSON.stringify(r));
+  ok('A Kick ban removes text typed with a redeem or gift, not the event', r.after.length === 3 && r.after[0].endsWith('bad redeemed TTS') && r.after[1].endsWith('bad sent 5 Kicks (Hype)'), JSON.stringify(r));
+  r = await E(pg, () => {
+    const reply = (parent, login, text) => { T.msg(80, 'Rep', text, { tags: `;reply-parent-display-name=${parent};reply-parent-user-login=${login};reply-parent-msg-body=yo` }); return T.rows().pop().querySelector('.text').textContent; };
+    return [reply('日本語', 'nihongo', '@日本語 hello'), reply('Alice', 'alice', '@Alice hello'), reply('日本語', 'nihongo', '@nihongo hello')];
+  });
+  ok('Replies drop the "@name" for display names that differ from the login', r.join() === 'hello,hello,hello', JSON.stringify(r));
+  r = await E(pg, () => {
+    T.msg(81, 'Mod', '!poll Best Kappa ? | Kappa | LUL', { emotes: '25:11-15,21-25/425618:29-31', tags: ';badges=moderator/1' });
+    T.msg(82, 'Voter', '1 Kappa', { emotes: '25:2-6' }); // not just a number: no vote
+    return { q: document.querySelector('.poll-q')?.textContent, o: [...document.querySelectorAll('.poll-label')].map((e) => e.textContent), pct: document.querySelector('.poll-pct')?.textContent };
+  });
+  ok('Poll: Twitch emotes in the question and options show as their names', r.q === 'Best Kappa ?' && r.o.join() === 'Kappa,LUL' && r.pct === '0% (0)', JSON.stringify(r));
+  r = await E(pg, () => {
+    const kappa = (uid) => T.msg(uid, 'c' + uid, 'Kappa', { emotes: '25:0-4' });
+    kappa(83); const second = kappa(84);
+    const row = T.rows().pop();
+    const seen = [row.textContent];
+    T.feed(`@target-msg-id=${second} :tmi.twitch.tv CLEARMSG #chan :Kappa`);
+    seen.push(row.textContent, row.querySelectorAll('img.emote').length);
+    kappa(85);
+    seen.push(row.textContent);
+    return seen;
+  });
+  ok('A combo cut back to one message shows just the emote', r.join() === '×2combo,,1,×2combo', JSON.stringify(r));
+  r = await E(pg, async () => {
+    const yt = await import('/js/youtube.js');
+    yt.feedStreamerbotCustom({ jexchat: 'system', text: 'shithead followed, see jexetic.com' });
+    return [...document.querySelectorAll('.notice')].pop().textContent;
+  });
+  ok('Streamer.bot system messages go through the swear filter', r === '******** followed, see jexetic.com', r);
+  await pg.close();
+  pg = await open('twitch=chan&streamerbot=localhost:99999');
+  r = await E(pg, () => [...document.querySelectorAll('.notice.error')].map((n) => n.textContent).join('|'));
+  ok('An invalid streamerbot= address shows a notice', r.includes('"localhost:99999" isn\'t a valid address'), r);
+  await pg.close();
+  pg = await browser.newPage({ viewport: { width: 520, height: 200 } });
+  await pg.goto(`${BASE}/alerts.html?bits=1&demo=0&time=300`);
+  await pg.waitForTimeout(400);
+  r = await pg.evaluate(async () => {
+    const { feedKickEvent } = await import('/js/kick.js');
+    const text = () => document.querySelector('#alerts .sys-text').textContent;
+    feedKickEvent('KicksGifted', { sender: { id: 77, username: 'bad' }, gift: { amount: 5, name: 'Hype' }, message: 'gift text' });
+    const before = text();
+    feedKickEvent('UserBannedEvent', { user: { id: 77 } });
+    return [before, text()];
+  });
+  ok('Alerts: a Kick ban removes the text typed with a gift', r[0] === 'bad sent 5 Kicks (Hype): gift text' && r[1] === 'bad sent 5 Kicks (Hype)', JSON.stringify(r));
+  await pg.close();
+
   ok('No page errors', errors.length === 0, errors.join(' || '));
   await browser.close();
   for (const t of results) console.log(`${t.pass ? 'PASS' : 'FAIL'}  ${t.name}${t.info && !t.pass ? '  -- ' + t.info : ''}`);

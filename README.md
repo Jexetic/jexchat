@@ -225,7 +225,7 @@ Kick are unaffected. `node tests/youtube-relay.mjs` tests the relay with a fake 
 
 ## Tests
 
-`tests/scenarios.cjs` runs ~120 chat scenarios (deletions, timeouts, bans, clears, system messages, combos, options, animations, overflow, the generators, the emote wall, emote combos, dock and alerts) against the overlay in a headless browser, by feeding fake Twitch and Kick events through the real handlers. Serve `public/` locally, then run `node tests/scenarios.cjs` with Playwright installed.
+`tests/scenarios.cjs` runs ~200 chat scenarios (deletions, timeouts, bans, clears, system messages, combos, options, animations, overflow, the generators, the emote wall, emote combos, dock and alerts) against the overlay in a headless browser, by feeding fake Twitch and Kick events through the real handlers. Serve `public/` locally, then run `node tests/scenarios.cjs` with Playwright installed.
 
 `tests/stress.cjs` tries to break it: message floods, delete and ban storms, malformed Twitch and Kick data, HTML in names, layout-wrecking messages, gift bombs, out-of-range URL values, dropped, flapping and silently dead sockets (Twitch, Kick, 7TV), and a 40,000-message run that checks memory stays flat, and loads that fail at startup recovering later. Run it the same way.
 
