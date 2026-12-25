@@ -1455,8 +1455,25 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
       await ap.waitForTimeout(7000);
       seen.push(...await ap.evaluate(() => window.seen));
     }
-    const names = [...(want?.Twitch ? ['Ann', 'Ann', 'Bea'] : []), ...(want?.Kick ? ['Cat'] : [])].map((n) => `${n} just followed!`);
+    const names = [...(want?.Twitch ? ['Ann', 'Ann', 'Bea'] : []), ...(want?.Kick ? ['Cat'] : [])].map((n) => `${n} is now following!`);
     ok(`Alerts: follows from Streamer.bot (${q})`, JSON.stringify(events) === JSON.stringify(want) && JSON.stringify(seen) === JSON.stringify(names), JSON.stringify({ events, seen }));
+    await ap.close();
+  }
+  // The follow and charity hearts are white symbols like the sub star, not red emoji images.
+  {
+    const ap = await browser.newPage();
+    ap.on('pageerror', (e) => errors.push('follow icon: ' + e.message));
+    await ap.route('https://cdn.jsdelivr.net/**', (rt) => rt.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36"><rect width="36" height="36" fill="red"/></svg>' }));
+    const icon = async (type, send) => {
+      await ap.goto(`${BASE}/alerts.html?demo=0&time=300&${type}=1`);
+      await ap.waitForTimeout(300);
+      await ap.evaluate(send);
+      return ap.evaluate(() => { const i = document.querySelector('.alert-icon'), c = getComputedStyle(i); return { text: i.textContent, img: !!i.querySelector('img'), look: [c.color, c.fontSize, c.textShadow, c.filter].join() }; });
+    };
+    const star = await icon('sub', async () => (await import('/js/twitch.js')).feedTwitchLine('@display-name=U;id=i1;login=u;msg-id=sub;room-id=1;system-msg=hi;user-id=9 :tmi.twitch.tv USERNOTICE #chan'));
+    const heart = await icon('follow', async () => (await import('/js/youtube.js')).feedStreamerbotFollow('Twitch', { targetUser: { id: '1', name: 'F' } }));
+    const charity = await icon('charity', async () => (await import('/js/twitch.js')).feedTwitchLine('@display-name=U;id=i2;login=u;msg-id=charitydonation;room-id=1;system-msg=hi;user-id=9 :tmi.twitch.tv USERNOTICE #chan'));
+    ok('Alerts: the follow and charity hearts are plain symbols styled like the sub star', !star.img && [heart, charity].every((h) => !h.img && h.text.startsWith('♥') && h.look === star.look), JSON.stringify({ star, heart, charity }));
     await ap.close();
   }
   // Sounds: each type's own link and volume, cut off by the next alert or a delete, silent in the demo.

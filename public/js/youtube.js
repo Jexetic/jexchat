@@ -135,7 +135,7 @@ function handleFollow(source, d) {
   const name = u.name || u.login;
   if (!name) return console.warn("[streamer.bot] follow without a name", d);
   const platform = source.toLowerCase();
-  addSystem({ platform, kind: "follow", id: d.isTest ? "" : `follow-${platform}-${u.id || name}`, user: name, text: `${name} just followed!` });
+  addSystem({ platform, kind: "follow", id: d.isTest ? "" : `follow-${platform}-${u.id || name}`, user: name, text: `${name} is now following!` });
 }
 
 // Streamer.bot's WebSocket server: "host:port" from the URL, default 127.0.0.1:8080.
