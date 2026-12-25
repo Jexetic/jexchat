@@ -1459,6 +1459,22 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     ok(`Alerts: follows from Streamer.bot (${q})`, JSON.stringify(events) === JSON.stringify(want) && JSON.stringify(seen) === JSON.stringify(names), JSON.stringify({ events, seen }));
     await ap.close();
   }
+  // The follow heart is a white symbol like the sub star, not a red emoji image.
+  {
+    const ap = await browser.newPage();
+    ap.on('pageerror', (e) => errors.push('follow icon: ' + e.message));
+    await ap.route('https://cdn.jsdelivr.net/**', (rt) => rt.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36"><rect width="36" height="36" fill="red"/></svg>' }));
+    const icon = async (type, send) => {
+      await ap.goto(`${BASE}/alerts.html?demo=0&time=300&${type}=1`);
+      await ap.waitForTimeout(300);
+      await ap.evaluate(send);
+      return ap.evaluate(() => { const i = document.querySelector('.alert-icon'), c = getComputedStyle(i); return { text: i.textContent, img: !!i.querySelector('img'), look: [c.color, c.fontSize, c.textShadow, c.filter].join() }; });
+    };
+    const star = await icon('sub', async () => (await import('/js/twitch.js')).feedTwitchLine('@display-name=U;id=i1;login=u;msg-id=sub;room-id=1;system-msg=hi;user-id=9 :tmi.twitch.tv USERNOTICE #chan'));
+    const heart = await icon('follow', async () => (await import('/js/youtube.js')).feedStreamerbotFollow('Twitch', { targetUser: { id: '1', name: 'F' } }));
+    ok('Alerts: the follow heart is a plain symbol styled like the sub star', !star.img && !heart.img && heart.text.startsWith('♥') && heart.look === star.look, JSON.stringify({ star, heart }));
+    await ap.close();
+  }
   // Sounds: each type's own link and volume, cut off by the next alert or a delete, silent in the demo.
   {
     const ap = await browser.newPage();
