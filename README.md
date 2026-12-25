@@ -55,20 +55,22 @@ It reads `twitch`, `kick` (and the manual Kick ids), `youtube`, `size`, `emotesc
 
 ## Alerts
 
-`/alerts` is a separate overlay for the bigger events: subs, resubs, gifts, raids, watch streaks, bits, announcements, Kick gifts and YouTube Super Chats. First-time chatters, channel point redeems (Highlight My Message included), 7TV emote changes and plain chat are left out. Each type is off until the URL turns it on (a checkbox each in the generator). Each alert is a standalone box in chat's colours: a solid block with the event's icon at the left, then what happened in larger bold text with the message under it. It fills the full width of the Browser Source and stays on screen for a set time; alerts that arrive while one is showing wait in a queue and play in order. Deleted messages, timeouts, bans and clears take their alerts out of the queue (or off screen), as in chat. Build its URL on `/create/alerts`.
+`/alerts` is a separate overlay for the bigger events: subs, resubs, gifts, raids, watch streaks, bits, announcements, follows, Kick gifts and YouTube Super Chats. First-time chatters, channel point redeems (Highlight My Message included), 7TV emote changes and plain chat are left out. Each type is off until the URL turns it on (a checkbox each in the generator). Each alert is a standalone box in chat's colours: a solid block with the event's icon at the left, then what happened in larger bold text with the message under it. It fills the full width of the Browser Source and stays on screen for a set time; alerts that arrive while one is showing wait in a queue and play in order. Deleted messages, timeouts, bans and clears take their alerts out of the queue (or off screen), as in chat. Build its URL on `/create/alerts`.
 
-It reads `twitch`, `kick` (and the manual Kick ids), `youtube`, `size`, `emotescale`, `ignore` and `demo` from the options below. Its own options:
+It reads `twitch`, `kick` (and the manual Kick ids), `youtube`, `streamerbot`, `size`, `emotescale`, `ignore` and `demo` from the options below. Its own options:
 
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `time` | 6 | Seconds each alert stays on screen (1 to 300), then a 600ms fade |
 | `position` | top | `top`, `middle` (centered) or `bottom` of the Browser Source |
-| `sub`, `gift`, `raid`, `bits`, `streak`, `announcement`, `charity` | 0 | Set to 1 to show that type of alert. None show by default. `sub` covers resubs and YouTube memberships, `gift` gifted subs and memberships, `raid` Kick hosts, `bits` Kicks and Super Chats. `charity` is donations to a Twitch charity campaign |
+| `sub`, `gift`, `raid`, `bits`, `streak`, `announcement`, `charity`, `follow` | 0 | Set to 1 to show that type of alert. None show by default. `sub` covers resubs and YouTube memberships, `gift` gifted subs and memberships, `raid` Kick hosts, `bits` Kicks and Super Chats. `charity` is donations to a Twitch charity campaign, `follow` new Twitch and Kick followers (see below) |
 | `minbits` | 0 | Cheers under this many bits get no alert (0 = all) |
 | `minkicks` | 0 | Kick gifts under this many Kicks get no alert (0 = all) |
-| `imgsub`, `imggift`, `imgraid`, `imgbits`, `imgstreak`, `imgannouncement`, `imgcharity` | none | Link to an image or GIF shown above that type of alert, 8 times the font size tall. `imgbits` also covers Kicks and Super Chats. A link that doesn't load leaves just the box. `/img/…` links to files in `public/img` work too |
-| `sndsub`, `sndgift`, `sndraid`, `sndbits`, `sndstreak`, `sndannouncement`, `sndcharity` | none | Link to a sound (mp3, ogg, wav…) played when that type of alert appears. It can play on after its alert, but stops when the next one starts or its alert is deleted. Silent with `demo=1` |
-| `volsub`, `volgift`, `volraid`, `volbits`, `volstreak`, `volannouncement`, `volcharity` | 50 | Volume of that sound, 0 to 100 |
+| `imgsub`, `imggift`, `imgraid`, `imgbits`, `imgstreak`, `imgannouncement`, `imgcharity`, `imgfollow` | none | Link to an image or GIF shown above that type of alert, 8 times the font size tall. `imgbits` also covers Kicks and Super Chats. A link that doesn't load leaves just the box. `/img/…` links to files in `public/img` work too |
+| `sndsub`, `sndgift`, `sndraid`, `sndbits`, `sndstreak`, `sndannouncement`, `sndcharity`, `sndfollow` | none | Link to a sound (mp3, ogg, wav…) played when that type of alert appears. It can play on after its alert, but stops when the next one starts or its alert is deleted. Silent with `demo=1` |
+| `volsub`, `volgift`, `volraid`, `volbits`, `volstreak`, `volannouncement`, `volcharity`, `volfollow` | 50 | Volume of that sound, 0 to 100 |
+
+Follows aren't in chat, so `follow=1` gets them from [Streamer.bot](https://streamer.bot), and they only show on the PC running it. In Streamer.bot, connect the account of each channel in the URL (**Platforms → Twitch** or **Kick**) and start its WebSocket server (**Servers/Clients → WebSocket Server**) with authentication off. Add `streamerbot=host:port` by hand if it isn't on `127.0.0.1:8080`. Someone who follows again gets no second alert until the overlay reloads.
 
 The code is `alerts.html`, `js/alerts.js` (queue and row building, through the `hooks` in render.js, so the chat overlay's code paths are untouched), `css/alerts.css`, `create/alerts.html` and `js/alertsetup.js`.
 

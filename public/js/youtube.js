@@ -126,14 +126,28 @@ function handleCustom(d) {
   notice("streamerbot", cleanName(String(d.text)));
 }
 
+// A new follower, from Streamer.bot's Twitch or Kick connection (chat doesn't carry follows).
+// Twitch names them in `targetUser`, Kick in `user`; the npm client's types say flat user_… fields.
+// Without a name there's no alert. The id is per person, so following again isn't a second alert,
+// except for Streamer.bot's Twitch test events.
+function handleFollow(source, d) {
+  const u = d?.targetUser || d?.user || { id: d?.user_id, name: d?.user_name, login: d?.user_login };
+  const name = u.name || u.login;
+  if (!name) return console.warn("[streamer.bot] follow without a name", d);
+  const platform = source.toLowerCase();
+  addSystem({ platform, kind: "follow", id: d.isTest ? "" : `follow-${platform}-${u.id || name}`, user: name, text: `${name} just followed!` });
+}
+
 // Streamer.bot's WebSocket server: "host:port" from the URL, default 127.0.0.1:8080.
 // `youtube` subscribes to YouTube chat, `system` to system messages and `rewards`
 // to the names of Twitch channel point rewards (both chat overlay only).
-export function connectYouTube(addr, { youtube = true, system = false, rewards = false } = {}) {
+// `follows` lists the platforms ("Twitch", "Kick") to get new followers from (alerts overlay only).
+export function connectYouTube(addr, { youtube = true, system = false, rewards = false, follows = [] } = {}) {
   const events = {};
   if (youtube) events.YouTube = EVENTS;
   if (system) events.General = ["Custom"];
   if (rewards) events.Twitch = ["RewardRedemption"];
+  for (const source of follows) (events[source] ||= []).push("Follow");
   const url = "ws://" + addr + "/";
   let attempt = 0;
   let refused = false; // the server wants a password: retrying won't help
@@ -177,6 +191,8 @@ export function connectYouTube(addr, { youtube = true, system = false, rewards =
         } else if (rewards && d.event?.source === "Twitch" && d.event.type === "RewardRedemption") {
           // Only names the redeems Twitch chat already shows; who redeemed always comes from chat.
           nameReward(d.data?.reward?.id, d.data?.reward?.title);
+        } else if (d.event?.type === "Follow" && follows.includes(d.event.source)) {
+          handleFollow(d.event.source, d.data);
         }
       } catch (e) {
         console.warn("[youtube] bad event", d, e);
@@ -190,4 +206,5 @@ export function connectYouTube(addr, { youtube = true, system = false, rewards =
 
 // Lets the tests and the demo feed Streamer.bot events through the real handler.
 export const feedYouTubeEvent = (type, data) => handleEvent(type, data);
+export const feedStreamerbotFollow = (source, data) => handleFollow(source, data);
 export const feedStreamerbotCustom = (data) => handleCustom(data);

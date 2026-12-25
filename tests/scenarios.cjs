@@ -1322,7 +1322,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Overlay without dock stays transparent and clipped', r.bg === 'rgba(0, 0, 0, 0)' && r.ov === 'clip', JSON.stringify(r));
   await pg.close();
 
-  const ALL_ALERTS = 'sub=1&gift=1&raid=1&bits=1&streak=1&announcement=1&charity=1'; // every type is off by default
+  const ALL_ALERTS = 'sub=1&gift=1&raid=1&bits=1&streak=1&announcement=1&charity=1&follow=1'; // every type is off by default
   // Alerts overlay: only pinned-type events, one at a time, full width, queued, top, middle or bottom.
   for (const position of ['top', 'middle', 'bottom']) {
     pg = await browser.newPage({ viewport: { width: 700, height: 400 } });
@@ -1407,12 +1407,13 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
         for (const id of ['resub', 'subgift', 'raid', 'viewermilestone', 'announcement', 'charitydonation', 'somethingnew']) fire(id, () => usernotice(id));
         fire('cheer', () => tw.feedTwitchLine('@badges=;color=;display-name=C;emotes=;id=c1;bits=100;room-id=1;user-id=7 :c!x@x PRIVMSG #chan :Cheer100 hi'));
         fire('kicks', () => kk.feedKickEvent('KicksGifted', { sender: { username: 'kk' }, gift: { amount: 50, name: 'Gift' } }));
+        fire('follow', () => yt.feedStreamerbotFollow('Twitch', { targetUser: { id: '1', name: 'F' } }));
         fire('superchat', () => yt.feedYouTubeEvent('SuperChat', { eventId: 's1', amount: '$5', message: 'hi', user: { id: 'UC1', name: 'Y' } }));
         return seen;
       });
     }
     ok('Alerts: nothing shows by default, and each option shows only its own type', JSON.stringify(got) === JSON.stringify({
-      '': [], sub: ['resub'], gift: ['subgift'], raid: ['raid'], bits: ['cheer', 'kicks', 'superchat'], streak: ['viewermilestone'], announcement: ['announcement'], charity: ['charitydonation'],
+      '': [], sub: ['resub'], gift: ['subgift'], raid: ['raid'], bits: ['cheer', 'kicks', 'superchat'], streak: ['viewermilestone'], announcement: ['announcement'], charity: ['charitydonation'], follow: ['follow'],
     }), JSON.stringify(got));
     await ap.goto(`${BASE}/alerts.html?demo=1&time=1&raid=1`);
     await ap.waitForSelector('#alerts .msg');
@@ -1422,6 +1423,40 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
       return [...out];
     });
     ok('Alerts demo plays only the types turned on', JSON.stringify(kinds) === '["raid"]', JSON.stringify(kinds));
+    await ap.close();
+  }
+  // Follows come over Streamer.bot's WebSocket, only for the channels in the URL, and always name the follower.
+  for (const [q, want] of [['twitch=chan&follow=1', { Twitch: ['Follow'] }], ['kickchatroom=1&follow=1', { Kick: ['Follow'] }],
+    ['twitch=chan&kickchatroom=1&follow=1', { Twitch: ['Follow'], Kick: ['Follow'] }], ['twitch=chan&sub=1', null]]) {
+    const ap = await browser.newPage();
+    ap.on('pageerror', (e) => errors.push('follows: ' + e.message));
+    let bot, events = null;
+    await ap.routeWebSocket(/^wss:/, () => {});
+    await ap.routeWebSocket('ws://127.0.0.1:8080/', (ws) => {
+      bot = ws;
+      ws.onMessage((m) => { const d = JSON.parse(m); events = d.events; ws.send(JSON.stringify({ id: d.id, events, status: 'ok' })); });
+    });
+    await ap.goto(`${BASE}/alerts.html?demo=0&time=1&${q}`);
+    await ap.waitForTimeout(400);
+    const seen = [];
+    if (bot) {
+      await ap.evaluate(() => {
+        window.seen = [];
+        new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach((n) => window.seen.push(n.querySelector('.sys-text').textContent)))).observe(document.getElementById('alerts'), { childList: true });
+      });
+      const send = (source, data) => bot.send(JSON.stringify({ event: { source, type: 'Follow' }, data }));
+      const ann = { id: '1', login: 'ann', name: 'Ann' };
+      send('Twitch', { targetUser: ann, followedAt: 'x', isTest: false });
+      send('Twitch', { targetUser: ann, followedAt: 'y', isTest: false }); // unfollowed and followed again
+      send('Twitch', { targetUser: ann, followedAt: 'z', isTest: true }); // Streamer.bot's test always shows
+      send('Twitch', { targetUser: null });
+      send('Twitch', { user_id: '2', user_login: 'bea', user_name: 'Bea' });
+      send('Kick', { user: { id: '1', login: 'cat', name: 'Cat' }, timestamp: 'x' });
+      await ap.waitForTimeout(7000);
+      seen.push(...await ap.evaluate(() => window.seen));
+    }
+    const names = [...(want?.Twitch ? ['Ann', 'Ann', 'Bea'] : []), ...(want?.Kick ? ['Cat'] : [])].map((n) => `${n} just followed!`);
+    ok(`Alerts: follows from Streamer.bot (${q})`, JSON.stringify(events) === JSON.stringify(want) && JSON.stringify(seen) === JSON.stringify(names), JSON.stringify({ events, seen }));
     await ap.close();
   }
   // Sounds: each type's own link and volume, cut off by the next alert or a delete, silent in the demo.
