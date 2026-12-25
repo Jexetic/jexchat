@@ -3,7 +3,7 @@
 import { config, wall } from "./config.js";
 import { hooks, renderFragments } from "./render.js";
 import { stv } from "./seventv.js";
-import { tokenize } from "./tokenize.js";
+import { tokenize, emoteGroups } from "./tokenize.js";
 import { connectTwitch } from "./twitch.js";
 import { connectKick } from "./kick.js";
 import { connectYouTube } from "./youtube.js";
@@ -14,22 +14,6 @@ import { loadThirdPartyGlobal } from "./thirdparty.js";
 const box = document.getElementById("wall");
 box.style.setProperty("--emote-h", wall.emoteSize + "px");
 document.body.classList.toggle("nosway", !wall.sway);
-
-// Emotes in a message, each with any zero-width emotes stacked on it.
-function emoteGroups(fragments, platform, userKey) {
-  const groups = [];
-  let last = null;
-  for (const f of tokenize(fragments, platform, userKey)) {
-    if (f.type === "emote") {
-      if (f.zw && last) { last.push(f); continue; }
-      last = [f]; // a zero-width emote with nothing under it floats on its own
-      groups.push(last);
-    } else if (f.type !== "text" || f.text.trim()) {
-      last = null;
-    }
-  }
-  return groups;
-}
 
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -97,7 +81,7 @@ function show(fragments, platform, userKey, id, login) {
     if (seen.size > 2000) seen.delete(seen.values().next().value);
   }
   if (config.ignore.has((login || "").toLowerCase())) return;
-  const groups = emoteGroups(fragments, platform, userKey).slice(0, wall.perMsg);
+  const groups = emoteGroups(tokenize(fragments, platform, userKey)).slice(0, wall.perMsg);
   groups.forEach((g, i) => launch(g, id, userKey, i * 180));
 }
 

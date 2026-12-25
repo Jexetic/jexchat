@@ -1,0 +1,4 @@
+/* Emote combos overlay: one combo row at a time, at the bottom.
+   overlay.css supplies the row's look, the same as a combo in chat. */
+#combos { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 4px; }
+#combos .msg { flex: none; }

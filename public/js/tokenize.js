@@ -106,3 +106,19 @@ export function tokenize(fragments, platform, userKey) {
   if (filtersOn()) for (const f of merged) if (f.type === "text") f.text = cleanText(f.text);
   return merged;
 }
+
+// The emotes in a tokenized message, each with any zero-width emotes stacked on it.
+export function emoteGroups(tokens) {
+  const groups = [];
+  let last = null;
+  for (const f of tokens) {
+    if (f.type === "emote") {
+      if (f.zw && last) { last.push(f); continue; }
+      last = [f]; // a zero-width emote with nothing under it stands on its own
+      groups.push(last);
+    } else if (f.type !== "text" || f.text.trim()) {
+      last = null;
+    }
+  }
+  return groups;
+}
