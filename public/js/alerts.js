@@ -30,7 +30,7 @@ function textSpan(row, fragments, platform) {
 
 // The event's icon, in the coloured block at the left of the box.
 const MESSAGE_ICONS = { bits: ICONS.kicks, announcement: ICONS.announcement };
-const SYSTEM_ICONS = { ...ICONS, charitydonation: "♥", follow: "♥\uFE0E" };
+const SYSTEM_ICONS = { ...ICONS, charitydonation: "♥\uFE0E", follow: "♥\uFE0E" };
 // One ending in U+FE0E stays a plain white symbol, like the sub star, instead of a colour emoji image.
 const iconBlock = (icon) => (icon?.endsWith("\uFE0E") ? el("span", "alert-icon", icon) : emojiSpan("alert-icon", icon || "★"));
 
