@@ -1,6 +1,7 @@
 // YouTube live chat through Streamer.bot: Streamer.bot (running on the streaming PC)
 // reads YouTube chat itself, and the overlay subscribes to its YouTube events over
 // Streamer.bot's local WebSocket server (Servers/Clients → WebSocket Server).
+import { cleanName } from "./filter.js";
 import { addMessage, addSystem, nameReward, notice, removeById, removeByUser, setStatus } from "./render.js";
 
 // The Streamer.bot events the overlay shows.
@@ -121,7 +122,8 @@ function handleEvent(type, d) {
 function handleCustom(d) {
   if (typeof d === "string") { try { d = JSON.parse(d); } catch { return; } }
   if (d?.jexchat !== "system" || d.text == null || !String(d.text).trim()) return;
-  notice("streamerbot", String(d.text)); // styled like connection notices (Tyler, Dec 18)
+  // Styled like connection notices (Tyler, Dec 18). Only the swear filter: hidelinks is for viewers' links.
+  notice("streamerbot", cleanName(String(d.text)));
 }
 
 // Streamer.bot's WebSocket server: "host:port" from the URL, default 127.0.0.1:8080.
@@ -137,7 +139,11 @@ export function connectYouTube(addr, { youtube = true, system = false, rewards =
   let refused = false; // the server wants a password: retrying won't help
 
   const open = () => {
-    const ws = new WebSocket(url);
+    let ws;
+    try { ws = new WebSocket(url); } catch {
+      setStatus("Streamer.bot", `"${addr}" isn't a valid address. Check streamerbot= in the URL.`, true);
+      return;
+    }
     let closed = false;
     const finish = () => {
       if (closed) return;

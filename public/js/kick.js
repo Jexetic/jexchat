@@ -3,7 +3,6 @@ import { config } from "./config.js";
 import { addMessage, addSystem, removeById, removeByUser, clearPlatform, setStatus } from "./render.js";
 import { stv } from "./seventv.js";
 import { getJSON, retry } from "./net.js";
-import { cleanText } from "./filter.js";
 
 // Kick moved chat to a Centrifugo socket in Oct 2026. It only accepts kick.com,
 // so the overlay connects through this site's relay (functions/api/kick/).
@@ -147,9 +146,8 @@ function handleChat(d) {
   addMessage({ ...sender(d), user: s.username || "?", fragments: native, reply });
 }
 
-// Text typed with a redeem or gift, shown on the event's own line with its Kick emotes.
-const typedText = (text) =>
-  kickFragments(text).map((f) => (f.type === "text" ? { ...f, text: cleanText(f.text) } : f));
+// Text typed with a redeem or gift: shown on the event's own line, and removed if its sender is banned.
+const typed = (userId, text) => ({ userKey: userId ? "kick:" + userId : "", typed: [{ type: "text", text: ": " }, ...kickFragments(text)] });
 
 function sys(kind, text, extra = {}) {
   addSystem({ platform: "kick", kind, text, ...extra });
@@ -188,13 +186,13 @@ function handleEventData(event, d) {
     case "RewardRedeemedEvent":
       // Like Twitch: only redeems the viewer typed a message with (big channels get dozens of plain ones a minute).
       if (String(d.user_input || "").trim())
-        sys("redeem", `${d.username || "Someone"} redeemed ${d.reward_title || "a reward"}: `, { noPin: true, topFragments: typedText(String(d.user_input).trim()) });
+        sys("redeem", `${d.username || "Someone"} redeemed ${d.reward_title || "a reward"}`, { noPin: true, ...typed(d.user_id, String(d.user_input).trim()) });
       break;
     case "KicksGifted": {
       const who = d.sender?.username || "Someone";
       const n = +d.gift?.amount || 0;
       const amt = n ? `${n} Kick${n === 1 ? "" : "s"}` : "Kicks";
-      sys("kicks", `${who} sent ${amt}${d.gift?.name ? " (" + d.gift.name + ")" : ""}` + (d.message ? ": " : ""), { kicks: n, topFragments: d.message ? typedText(d.message) : null });
+      sys("kicks", `${who} sent ${amt}${d.gift?.name ? " (" + d.gift.name + ")" : ""}`, { kicks: n, ...(d.message && typed(d.sender?.id, d.message)) });
       break;
     }
     default:
@@ -235,14 +233,18 @@ export async function connectKick() {
   }
 
   let attempt = 0;
+  let live = null;     // drops the socket chat is coming from
+  let opening = false; // a new connection is being made, or waits to be tried again
   const reconnectLater = () => {
     const wait = Math.min(30000, 1000 * 2 ** attempt++);
-    setStatus("Kick", `disconnected, retrying in ${Math.round(wait / 1000)}s`);
+    if (!live) setStatus("Kick", `disconnected, retrying in ${Math.round(wait / 1000)}s`);
+    opening = true;
     setTimeout(open, wait);
   };
 
   const open = async () => {
-    setStatus("Kick", "connecting…");
+    opening = true;
+    if (!live) setStatus("Kick", "connecting…");
     let token;
     try { token = await guestToken(); }
     catch (e) { console.warn("[kick] token failed", e.message); reconnectLater(); return; }
@@ -256,15 +258,21 @@ export async function connectKick() {
     let closed = false;
     // Kick pings every ~25s. A socket silent for 75s (or never opening) is dead: start a new one.
     const watchdog = setInterval(() => { if (Date.now() - lastData > 75000) finish(); }, 15000);
-    // One way out, however the socket ends.
-    const finish = () => {
-      if (closed) return;
+    const drop = () => {
       closed = true;
       clearTimeout(refreshTimer);
       clearInterval(watchdog);
       ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
       try { ws.close(); } catch { /* already closed */ }
-      reconnectLater();
+    };
+    // However the socket ends by itself: start a new one, unless its replacement is already on the way.
+    const finish = () => {
+      if (closed) return;
+      drop();
+      const wasLive = live === drop;
+      if (wasLive) live = null;
+      if (wasLive && opening) setStatus("Kick", "disconnected, already reconnecting");
+      else reconnectLater();
     };
 
     ws.onopen = () => {
@@ -292,16 +300,22 @@ export async function connectKick() {
           continue;
         }
         if (msg.id === 1 && msg.connect) {
-          // Tokens expire; reconnect with a fresh one shortly before.
+          // Tokens expire (45 minutes, Dec 25). Shortly before, connect again with a fresh one;
+          // this socket keeps bringing chat until the new one takes over.
           const ttl = msg.connect.ttl;
-          if (ttl) refreshTimer = setTimeout(() => { attempt = 0; finish(); }, Math.max(30, ttl - 60) * 1000);
+          if (ttl) refreshTimer = setTimeout(() => { attempt = 0; open(); }, Math.max(30, ttl - 60) * 1000);
           continue;
         }
         if (msg.id === firstSubId && msg.subscribe) {
           attempt = 0;
+          live?.();
+          live = drop;
+          opening = false;
           setStatus("Kick", "connected to " + (config.kick || info.chatroomId));
           continue;
         }
+        // Kick ended the chat subscription but left the socket open: no more chat would come.
+        if (msg.push?.unsubscribe && msg.push.channel === channels[0]) { finish(); return; }
         const pub = msg.push?.pub?.data;
         if (pub?.event) {
           let d = pub.data;

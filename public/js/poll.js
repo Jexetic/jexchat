@@ -15,19 +15,20 @@ const AFTER = 15; // seconds the final results stay up
 
 let poll = null; // { question, options, votes: Map(userKey -> option index), ends, box, timer }
 
-const plainText = (m) => (m.fragments || []).map((f) => (f.type === "text" ? f.text : "\u0000")).join("").trim();
+// Emotes count as their names in a !poll line, but a vote with an emote in it isn't just a number.
+const plainText = (m, emoteText) => (m.fragments || []).map((f) => (f.type === "text" ? f.text : emoteText ?? f.name)).join("").trim();
 const canRun = (m) => !!(m.roles?.mod || m.roles?.owner);
 
 // Handles poll commands and votes. Returns true when the message is a poll command,
 // which isn't shown in chat. Votes are counted and still shown.
 export function pollMessage(m) {
-  const text = plainText(m);
+  const text = plainText(m, "\u0000");
   if (canRun(m)) {
     if (/^!endpoll$/i.test(text)) {
       if (poll && !poll.done) finish();
       return true;
     }
-    const start = text.match(/^!poll\s+([\s\S]+)$/i);
+    const start = plainText(m).match(/^!poll\s+([\s\S]+)$/i);
     if (start && startPoll(start[1])) return true;
   }
   if (poll && !poll.done && /^\d+$/.test(text)) {

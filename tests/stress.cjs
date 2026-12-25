@@ -407,6 +407,103 @@ const FAKE_WS = () => {
   ok('Kick: a refused chat subscription shows a notice and is retried', r.sockets === 2 && r.open === 1 && r.refused.includes('subscription refused') && r.after.includes('Connected to Kick chat'), JSON.stringify(r));
   await pg.close();
 
+  // 9 (cont). The token runs out: the old socket keeps bringing chat until the new one is subscribed.
+  tokenOk = true;
+  pg = await open('kick=chan&kickchatroom=1&fade=0', { fakeWs: true, clock: true, setup: (p) => p.route(/\/api\/kick\/token/, (route) => tokenOk
+    ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ token: 't' }) })
+    : route.fulfill({ status: 502, body: 'bad gateway' })) });
+  await pg.clock.runFor(1000);
+  await E(pg, () => {
+    window.K = {
+      all: () => window.__ws.filter((w) => w.url.includes('/api/kick/ws')),
+      join: (w, ttl) => w.recv(JSON.stringify({ id: 1, connect: { ttl } }) + '\n' + JSON.stringify({ id: 2, subscribe: {} })),
+      say: (w, id) => w.recv(JSON.stringify({ push: { pub: { data: { event: 'ChatMessageEvent', data: JSON.stringify({ id, content: id, sender: { id: 5, username: 'kx' } }) } } } })),
+      open: () => K.all().filter((w) => w.readyState <= 1).length,
+      notices: () => [...document.querySelectorAll('.notice')].map((n) => n.textContent).join(' | '),
+    };
+    K.join(K.all()[0], 120);
+  });
+  await pg.clock.runFor(59000);
+  const before = await E(pg, () => K.all().length);
+  // The first refresh fails: nothing is lost or shown while it is tried again.
+  tokenOk = false;
+  await pg.clock.runFor(1500);
+  await pg.waitForTimeout(100);
+  tokenOk = true;
+  await pg.clock.runFor(1500);
+  await pg.waitForTimeout(100);
+  await pg.clock.runFor(100);
+  r = await E(pg, () => {
+    const [a, b] = K.all();
+    K.say(a, 'during');
+    const both = K.open();
+    K.join(b, 3600);
+    K.say(b, 'after');
+    return { sockets: K.all().length, both, open: K.open(), aOpen: a.readyState <= 1, texts: T.texts().join(' / ') };
+  });
+  await pg.clock.runFor(8000);
+  r.notices = await E(pg, () => K.notices());
+  ok('Kick: a token refresh loses no chat and shows no notice', before === 1 && r.sockets === 2 && r.both === 2 && r.open === 1 && !r.aOpen && r.texts.includes('during') && r.texts.includes('after') && r.notices === 'Connected to Kick chat (chan)', JSON.stringify(r));
+  // Kick ends the chat subscription on an open socket; other channels' don't matter.
+  await E(pg, () => K.all()[1].recv(JSON.stringify({ push: { channel: 'chatroom_1', unsubscribe: { code: 2500 } } })));
+  await pg.clock.runFor(2000);
+  const other = await E(pg, () => K.all().length);
+  await E(pg, () => K.all()[1].recv(JSON.stringify({ push: { channel: 'chatrooms.1.v2', unsubscribe: { code: 2500 } } })));
+  await pg.clock.runFor(1500);
+  await pg.waitForTimeout(100);
+  await pg.clock.runFor(100);
+  r = await E(pg, () => ({ sockets: K.all().length, open: K.open() }));
+  ok('Kick: an ended chat subscription reconnects', other === 2 && r.sockets === 3 && r.open === 1, `${other} -> ${JSON.stringify(r)}`);
+  // The live socket dies while its replacement is on the way: still only one new socket.
+  await E(pg, () => K.join(K.all()[2], 90));
+  await pg.clock.runFor(30000);
+  await pg.waitForTimeout(100);
+  await pg.clock.runFor(100);
+  await E(pg, () => K.all()[2].die());
+  await pg.clock.runFor(3000);
+  r = await E(pg, () => { const n = K.all().length, open = K.open(); K.join(K.all().at(-1), 3600); return { n, open }; });
+  ok('Kick: a socket that dies during its refresh is replaced once', r.n === 4 && r.open === 1, JSON.stringify(r));
+  await pg.close();
+
+  // 9 (cont). Twitch doesn't confirm the join: asked again until it does, with one notice.
+  let bttvLoads = 0;
+  pg = await open('twitch=chan&fade=0', { fakeWs: true, clock: true, setup: (p) => p.route(/betterttv\.net\/3\/cached\/users\/twitch\//, (route) => {
+    bttvLoads++;
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ channelEmotes: bttvLoads > 1 ? [{ id: 'b1', code: 'AddedInGap' }] : [], sharedEmotes: [] }) });
+  }) });
+  await pg.clock.runFor(31000);
+  r = await E(pg, async () => {
+    const tw = window.__ws.filter((w) => w.url.includes('twitch'));
+    const joins = () => tw[0].sent.filter((s) => s === 'JOIN #chan').length;
+    const asked = joins();
+    tw[0].recv('@room-id=1 :tmi.twitch.tv ROOMSTATE #chan\r\n');
+    return { sockets: tw.length, asked, errors: document.querySelectorAll('.notice.error').length };
+  });
+  await pg.clock.runFor(20000);
+  r.later = await E(pg, () => window.__ws.find((w) => w.url.includes('twitch')).sent.filter((s) => s === 'JOIN #chan').length);
+  ok('Twitch: an unconfirmed join is tried again until it works', r.sockets === 1 && r.asked === 3 && r.later === 3 && r.errors === 1, JSON.stringify(r));
+
+  // BTTV emotes added while its live socket was down show up once it reconnects.
+  const loadsBefore = bttvLoads;
+  await E(pg, () => window.__ws.find((w) => w.url.includes('betterttv')).die());
+  await pg.clock.runFor(2000);
+  await pg.waitForTimeout(200);
+  r = await E(pg, () => { T.msg(5, 'user', 'AddedInGap'); return !!T.rows().pop().querySelector('img.emote'); });
+  ok('BTTV: a reconnect reloads the channel emotes', loadsBefore === 1 && bttvLoads === 2 && r, `${loadsBefore} -> ${bttvLoads} loads, emote ${r}`);
+  await pg.close();
+
+  // Rows pushed off the top are let go right away, however long fade= is.
+  pg = await open('fade=3600');
+  r = await E(pg, async () => {
+    const row = () => { T.msg(1, 'a', 'first'); return new WeakRef(T.rows().pop()); };
+    const ref = row();
+    for (let i = 0; i < 60; i++) T.msg(2, 'b', 'more ' + i);
+    for (let i = 0; i < 5; i++) { await new Promise((res) => setTimeout(res, 50)); window.gc(); }
+    return { gone: !ref.deref(), rows: T.rows().length };
+  });
+  ok('Trimmed rows leave memory with a long fade', r.gone && r.rows === 40, JSON.stringify(r));
+  await pg.close();
+
   // 9a. Streamer.bot socket (YouTube): subscribes, survives junk, reconnects one socket at a time.
   pg = await open('youtube=1&fade=0', { fakeWs: true, clock: true });
   await pg.clock.runFor(1000);

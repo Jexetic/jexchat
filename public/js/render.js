@@ -395,6 +395,7 @@ function trim() {
   for (const row of [...chat.children]) {
     if (extra <= 0) break;
     if (pinned(row) && !row.classList.contains("out") && spared < PIN_MAX) { spared++; continue; }
+    clearTimeout(row._fade); // or a long fade= would keep every past row in memory
     row.remove();
     extra--;
   }
@@ -584,7 +585,8 @@ function joinCombo(sig, m) {
     const em = el("span", "combo-emote");
     em.append(renderFragments(c.stack));
     c.count = el("span", "combo-count");
-    c.row.append(em, c.count, el("span", "combo-label", "combo"));
+    c.label = el("span", "combo-label");
+    c.row.append(em, c.count, c.label);
     c.firstRow.replaceWith(c.row);
     for (const old of combos) if (!old.row.isConnected) combos.delete(old); // faded or scrolled away
     combos.add(c);
@@ -594,12 +596,13 @@ function joinCombo(sig, m) {
 }
 
 function drawCombo(c) {
-  c.count.textContent = "×" + c.members.size;
+  const n = c.members.size; // 1 = the others were deleted: just the emote
+  c.count.textContent = n > 1 ? "×" + n : "";
+  c.label.textContent = n > 1 ? "combo" : "";
   c.count.classList.remove("bump");
   void c.count.offsetWidth; // restart the pop animation
   c.count.classList.add("bump");
-  clearTimeout(c.fadeTimer);
-  if (config.fade > 0) c.fadeTimer = setTimeout(() => removeRow(c.row, true), config.fade * 1000);
+  scheduleFade(c.row);
 }
 
 // Drops members (deleted messages, timeouts, bans) from combos on screen.
@@ -616,7 +619,8 @@ function pruneCombos(test) {
 
 /**
  * n = { platform, kind, text, fragments?, user?, userKey?, color?, badges? }
- * A system notice, optionally followed by the user's own message.
+ * A system notice, optionally followed by the user's own message. `typed` is text the user
+ * typed that belongs on the notice's own line (Kick redeems and gifts).
  */
 export function addSystem(n) {
   stv.ensureUser(n.userKey);
@@ -641,6 +645,11 @@ export function addSystem(n) {
   }
   appendText(top, cleanText(n.text));
   if (n.topFragments) top.append(renderFragments(n.topFragments));
+  if (n.typed) {
+    const text = el("span", "text");
+    setText(row, text, n.typed, n.platform);
+    top.append(text);
+  }
   row.append(top);
 
   if (n.fragments && n.fragments.length && n.fragments.some((f) => f.type === "emote" || f.text.trim())) {
@@ -690,7 +699,7 @@ export function removeByUser(key) {
   const q = CSS.escape(key);
   allRows(`.msg[data-user="${q}"]:not(.sys)`).forEach((r) => removeRow(r));
   // Their sub or other event stays, without the message they typed with it.
-  allRows(`.msg.sys[data-user="${q}"] > .name-line`).forEach((line) => line.remove());
+  allRows(`.msg.sys[data-user="${q}"] > .name-line, .msg.sys[data-user="${q}"] > .sys-text > .text`).forEach((line) => line.remove());
   pruneCombos((_, who) => who === key);
 }
 export function clearPlatform(p) {
