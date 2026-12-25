@@ -121,6 +121,19 @@
         <button type="button" class="secondary" data-play="charity">Play</button>
       </div>
     </div>
+    <div class="alert">
+      <div class="checks"><label><input autocomplete="off" type="checkbox" id="follow"> Follows <small>Twitch and Kick, needs Streamer.bot</small></label></div>
+      <p class="hint">Follows come from <a href="https://streamer.bot" target="_blank" rel="noopener">Streamer.bot</a>, so they only show on the PC it runs on. Connect your Twitch or Kick account in it, and turn on its WebSocket server on the default address (127.0.0.1, port 8080) with no password.</p>
+      <div class="grid">
+        <label>Image <small>optional</small>
+          <input type="text" id="imgfollow" placeholder="https://…" autocomplete="off"></label>
+        <label>Sound <small>optional</small>
+          <input type="text" id="sndfollow" placeholder="https://…" autocomplete="off"></label>
+        <label>Volume
+          <input autocomplete="off" type="range" id="volfollow" value="50" min="0" max="100"></label>
+        <button type="button" class="secondary" data-play="follow">Play</button>
+      </div>
+    </div>
   </section>
 
   <section class="card">

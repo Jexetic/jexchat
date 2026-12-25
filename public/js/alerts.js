@@ -30,7 +30,7 @@ function textSpan(row, fragments, platform) {
 
 // The event's icon, in the coloured block at the left of the box.
 const MESSAGE_ICONS = { bits: ICONS.kicks, announcement: ICONS.announcement };
-const SYSTEM_ICONS = { ...ICONS, charitydonation: "♥" };
+const SYSTEM_ICONS = { ...ICONS, charitydonation: "♥", follow: "♥" };
 const iconBlock = (icon) => emojiSpan("alert-icon", icon || "★");
 
 // The type each event counts as, for its on/off option and its image (img…). Other events never show.
@@ -39,6 +39,7 @@ const ALERT_TYPES = {
   subgift: "gift", anonsubgift: "gift", submysterygift: "gift", communitypayforward: "gift", standardpayforward: "gift",
   raid: "raid", bits: "bits", bitsbadgetier: "bits", kicks: "bits", superchat: "bits",
   viewermilestone: "streak", announcement: "announcement", charitydonation: "charity",
+  follow: "follow",
 };
 // Fetch the images now, so the first alert of each type doesn't wait for its own. A GIF that
 // plays once only plays again from a new address, so each alert gets its own blob: URL. Hosts
@@ -222,5 +223,8 @@ if (config.demo) {
   if (config.twitch) connectTwitch(config.twitch);
   if (config.kick || config.kickChatroom) connectKick();
   if (config.ytLegacy) connectYouTubeLegacy(config.ytLegacy);
-  else if (config.youtube) connectYouTube(config.youtube);
+  // Streamer.bot: YouTube events (unless ytlegacy has them), and new followers of the channels in the URL.
+  const youtube = !!config.youtube && !config.ytLegacy;
+  const follows = !alerts.on("follow") ? [] : [config.twitch && "Twitch", (config.kick || config.kickChatroom) && "Kick"].filter(Boolean);
+  if (youtube || follows.length) connectYouTube(config.streamerbot || "127.0.0.1:8080", { youtube, follows });
 }

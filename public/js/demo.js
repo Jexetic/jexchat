@@ -3,7 +3,7 @@
 import { stv } from "./seventv.js";
 import { feedTwitchLine } from "./twitch.js";
 import { feedKickEvent } from "./kick.js";
-import { feedYouTubeEvent } from "./youtube.js";
+import { feedYouTubeEvent, feedStreamerbotFollow } from "./youtube.js";
 
 const FEELSDANK = "01GCVYQFF00002V2TK95VWTGZJ"; // FeelsDankMan
 const STEER = "01FHPDFPMG000DWASEV07BSCYM";     // SteerR (zero-width)
@@ -72,6 +72,7 @@ const alertEvents = {
   raid: () => feedTwitchLine(`@badges=;color=#1E90FF;display-name=PixelPanda;emotes=;id=demo-raid${n};login=pixelpanda;msg-id=raid;msg-param-viewerCount=42;system-msg=42\\sraiders\\sfrom\\sPixelPanda\\shave\\sjoined!;user-id=9001 :tmi.twitch.tv USERNOTICE #demo`),
   announcement: () => feedTwitchLine(`@badges=moderator/1;color=#00FF7F;display-name=ModSquad;emotes=;id=demo-ann${n};login=modsquad;msg-id=announcement;msg-param-color=PURPLE;system-msg=;user-id=9002 :tmi.twitch.tv USERNOTICE #demo :new video is out tomorrow`),
   charity: () => feedTwitchLine(`@badges=;color=#FFD700;display-name=Cheerleader;emotes=;id=demo-charity${n};login=cheerleader;msg-id=charitydonation;system-msg=Cheerleader:\\sDonated\\s$25\\sto\\ssupport\\sa\\sgood\\scause;user-id=9005 :tmi.twitch.tv USERNOTICE #demo`),
+  follow: () => feedStreamerbotFollow("Twitch", { targetUser: { id: "demo" + n, login: "newfriend", name: "NewFriend" } }),
 };
 export function startAlertDemo({ time, on, image }) {
   const types = Object.keys(alertEvents).filter(on).sort((a, b) => !!image(b) - !!image(a));
