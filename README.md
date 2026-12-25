@@ -84,7 +84,6 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `size` | 20 | Font size in px. Emotes, badges and GIFs (up to 7× the font size tall) scale with it |
 | `emotescale` | 1 | Emote size relative to the text (2 = twice as big). Lines with bigger emotes grow to fit them |
 | `fade` | 30 | Seconds before a message fades out (0 = never) |
-| `altfade` | 0 | `altfade=1` makes every new message restart the `fade` timer for all messages on screen, so nothing fades while chat is active and everything fades together once no message has arrived for `fade` seconds. URL-only |
 | `twitchicon`, `kickicon`, `youtubeicon` | 0 | Twitch / Kick / YouTube logo before names |
 | `pronouns` | 0 | Show Twitch users' pronouns from [pronouns.alejo.io](https://pr.alejo.io/) |
 | `hidelinks` | 0 | Replace links in messages with `[link]` |

@@ -407,29 +407,6 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   });
   ok('Hide-after fade is always 600ms, whatever animspeed is', r.dur === '0.6s' && r.gone, JSON.stringify(r));
   await pg2.close();
-  // 12b. altfade=1: every new message restarts the fade timer for all messages on screen
-  const altSteps = async () => {
-    const k = (uid) => T.msg(uid, 'k' + uid, 'Kappa', { emotes: '25:0-4' });
-    T.msg(1, 'first', 'one');
-    await T.wait(1000); k(2); k(3); // a combo
-    await T.wait(1000); k(4);       // joins the combo: no new row, still a new message
-    await T.wait(1000);
-    const active = T.rows().length; // 3s after the first message, 1s after the last
-    T.r.removeByUser('twitch:4');   // a deletion redraws the combo but isn't a new message
-    const count = document.querySelector('.combo-count')?.textContent;
-    await T.wait(1200);
-    return { active, count, fading: document.querySelectorAll('#chat > .msg.expire:not(.notice)').length };
-  };
-  for (const [q, want] of [['altfade=1', { active: 2, count: '×2', fading: 2 }], ['altfade=0', { active: 1 }], ['', { active: 1 }]]) {
-    pg2 = await open(`demo=0&fade=2&${q}`);
-    r = await E(pg2, altSteps);
-    ok(`Fade timer with "${q || 'no altfade'}"`, Object.entries(want).every(([k, v]) => r[k] === v), JSON.stringify(r));
-    await pg2.close();
-  }
-  pg2 = await open('demo=0&fade=0&altfade=1');
-  r = await E(pg2, async () => { T.msg(1, 'stay', 'hi'); await T.wait(900); return T.rows().length; });
-  ok('altfade=1 with fade=0 never fades', r === 1, `rows=${r}`);
-  await pg2.close();
   await pg.close();
   pg = await open();
   r = await E(pg, async () => {
