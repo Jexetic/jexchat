@@ -31,6 +31,12 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 ## BTTV and FFZ
 - FFZ `modifier_flags` bits: 1 hidden, 2 flipX, 4 flipY, 8 growX, 16 slide, 32 arrive, 64 leave, 128 spin, 2048 rainbow, 4096 hyperRed, 8192 hyperShake, 16384 cursed, 32768 jam, 65536 bounce. Effect emotes live in non-default global sets.
 
+## Chatterino Homies (Dec 30)
+- `homies=1` loads the three lists the Homies app itself loads (its `src/providers/homies/HomiesBadges.cpp`), all `{ badges: [{ tooltip, image1, image2, image3, … }] }` with 18/36/72px images and CORS open:
+  - `chatterinohomies.com/api/badges/list`: custom badges, one `userId` each (9,955 entries, 4.3 MB of JSON, so it's only fetched when the option is on).
+  - `itzalex.github.io/badges` (supporters, founders, developers) and `itzalex.github.io/badges2` (mods, bot): a `users` array of Twitch ids per badge.
+- Checked live Dec 30: all custom badge images (`cdn.chatterinohomies.com`) answer 403 `AllAccessDisabled`, a shut-off storage bucket on their side, so custom badges are dropped by `badgeEl`'s `onerror`. The `itzalex.github.io` images load. Custom badges should appear by themselves if Homies fixes it.
+
 ## YouTube via Streamer.bot (`public/js/youtube.js`, Dec 17)
 - The overlay connects to Streamer.bot's WebSocket server (default `ws://127.0.0.1:8080/`) and sends `{"request":"Subscribe","id":"jexchat","events":{"YouTube":[…]}}`. The reply carries the same `id` and `status: "ok"`. Events arrive as `{ timeStamp, event: { source: "YouTube", type }, data }`.
 - On connect the server sends `{"request":"Hello", info, authentication?}`. `authentication` (salt, challenge) means a password is required; the overlay doesn't support one and tells the user to turn it off.
@@ -67,7 +73,7 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 - The `jexetic.com` zone's Browser Cache TTL (4 hours) overrides `_headers`, so a Cloudflare cache rule for `chat.jexetic.com` (Dec 23) makes browsers follow the site's own `no-cache`: files are checked on every load (304 when unchanged), so a deploy shows up right away. Without the rule, browsers ran new HTML with old JS and CSS (new setup fields that did nothing). Check with `curl -sI https://chat.jexetic.com/js/config.js`: it must say `cache-control: no-cache`. If OBS still shows old code, use "Refresh cache of current page".
 
 ## Overlay options
-- All URL options are read once in `public/js/config.js` into `config`. Options on the setup page also need a default in `DEFAULTS` (the setup page reads it); URL-only options (`dock`, `pin`, `combos`, `streamerbot`, `ytlegacy`) skip `DEFAULTS` and the setup form.
+- All URL options are read once in `public/js/config.js` into `config`. Options on the setup page also need a default in `DEFAULTS` (the setup page reads it); URL-only options (`dock`, `pin`, `combos`, `homies`, `streamerbot`, `ytlegacy`) skip `DEFAULTS` and the setup form.
 - `youtube` is on the setup page as a checkbox (`DEFAULTS.youtube = false`, writes `youtube=1`), but `config.youtube` is the Streamer.bot address string, not a boolean (scenario 16 compares it with `!!`).
 - Document every option in the README options table, and mark URL-only ones.
 - Dock auto-scroll (`render.js` top, Dec 16): only user input (wheel up, Up/PageUp/Home keys, a scroll while the pointer or a finger is down) stops following; reaching within 40px of the bottom resumes it. Don't infer a scroll up from `scrollTop` alone: the combo count's pop (`transform: scale(1.6)`) sticks out past the bottom and shrinks back, which clamps `scrollTop` up, and with new rows already added that read as the user scrolling away. Tests that scroll up must send a wheel event first. The `ResizeObserver` watches `#chatbox` as well as `#chat`, because a poll card or a shorter window shrinks only the box (Dec 23).

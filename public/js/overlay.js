@@ -7,7 +7,7 @@ import { connectKick } from "./kick.js";
 import { connectYouTube } from "./youtube.js";
 import { connectYouTubeLegacy } from "./youtube-legacy.js";
 import { loadTwitchBadges } from "./twitch-badges.js";
-import { loadThirdPartyGlobal } from "./thirdparty.js";
+import { loadThirdPartyGlobal, loadHomiesBadges } from "./thirdparty.js";
 
 onUserChange(refreshUser);
 
@@ -27,6 +27,7 @@ onChannelEmoteChange(({ kind, platform, emote, oldName, actor }) => {
 
 stv.loadGlobal();
 loadThirdPartyGlobal();
+if (config.homies) loadHomiesBadges();
 
 if (config.demo) {
   // Badge images for the sample chat, but don't hold the preview up for long.

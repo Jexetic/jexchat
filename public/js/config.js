@@ -140,6 +140,7 @@ export const config = {
   // Seconds an event stays pinned above the chat (URL only, not on the setup page). 0 = never pin, the default.
   pin: Math.max(0, int("pin", 0)),
   combos: bool("combos", true), // collapse repeated emote-only messages into a combo row (URL only)
+  homies: bool("homies", false), // Chatterino Homies badges on Twitch users (URL only)
   twitchIcon: bool("twitchicon", bool("icons", D.twitchicon)), // Twitch logo before names
   kickIcon: bool("kickicon", bool("icons", D.kickicon)),     // Kick logo before names
   youtubeIcon: bool("youtubeicon", bool("icons", D.youtubeicon)), // YouTube logo before names

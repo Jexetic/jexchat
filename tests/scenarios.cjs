@@ -1766,6 +1766,37 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Alerts: a Kick ban removes the text typed with a gift', r[0] === 'bad sent 5 Kicks (Hype): gift text' && r[1] === 'bad sent 5 Kicks (Hype)', JSON.stringify(r));
   await pg.close();
 
+  // Chatterino Homies badges: homies=1 only, on Twitch users only, one badge per list; the lists aren't fetched without it
+  for (const q of ['twitch=chan', 'twitch=chan&homies=1']) {
+    const asked = [];
+    pg = await browser.newPage({ viewport: { width: 520, height: 200 } });
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18"/>';
+    const img = (name) => ({ image1: `https://homies.test/${name}1`, image2: `https://homies.test/${name}2`, image3: `https://homies.test/${name}3` });
+    const list = (re, badges) => pg.route(re, (rt) => { asked.push(rt.request().url()); return rt.fulfill({ headers: { 'access-control-allow-origin': '*' }, contentType: 'application/octet-stream', body: JSON.stringify({ badges }) }); });
+    await list(/chatterinohomies\.com\/api\/badges\/list$/, [{ userId: '5', tooltip: 'Custom', ...img('c') }, { userId: '7', tooltip: 'Dead', ...img('dead') }]);
+    await list(/itzalex\.github\.io\/badges$/, [{ tooltip: 'Homies Supporter', users: ['5', '6'], ...img('s') }]);
+    await list(/itzalex\.github\.io\/badges2$/, [{ tooltip: 'Homies Mod', users: ['6'], ...img('m') }]);
+    await pg.route('https://homies.test/**', (rt) => rt.request().url().includes('dead') ? rt.fulfill({ status: 403 }) : rt.fulfill({ contentType: 'image/svg+xml', body: svg }));
+    await pg.goto(`${BASE}/overlay.html?${q}&fade=0`);
+    await pg.waitForTimeout(600);
+    r = await pg.evaluate(async () => {
+      const { feedTwitchLine } = await import('/js/twitch.js');
+      const { feedKickEvent } = await import('/js/kick.js');
+      for (const uid of [5, 6, 7, 8]) feedTwitchLine(`@badges=;display-name=u${uid};id=h${uid};user-id=${uid} :u${uid}!x@x PRIVMSG #chan :hi`);
+      feedKickEvent('ChatMessageEvent', { id: 'hk', content: 'hi', type: 'message', sender: { id: 5, username: 'k5', slug: 'k5', identity: { badges: [] } } });
+      await new Promise((res) => setTimeout(res, 300));
+      const rows = [...document.querySelectorAll('#chat > .msg:not(.notice)')];
+      return { titles: rows.map((row) => [...row.querySelectorAll('.badge')].map((b) => b.title).join('+')).join('|'), srcset: rows[0].querySelector('.badge')?.srcset };
+    });
+    if (q.includes('homies')) {
+      ok('homies=1: Homies badges show on Twitch users only, and a dead image is dropped', r.titles === 'Custom+Homies Supporter|Homies Supporter+Homies Mod|||', JSON.stringify(r));
+      ok('homies=1: badges have 1x, 2x and 4x images', r.srcset === 'https://homies.test/c1 1x, https://homies.test/c2 2x, https://homies.test/c3 4x', r.srcset);
+    } else {
+      ok('Homies badges are off by default and their lists are not loaded', r.titles === '||||' && asked.length === 0, JSON.stringify([r, asked]));
+    }
+    await pg.close();
+  }
+
   ok('No page errors', errors.length === 0, errors.join(' || '));
   await browser.close();
   for (const t of results) console.log(`${t.pass ? 'PASS' : 'FAIL'}  ${t.name}${t.info && !t.pass ? '  -- ' + t.info : ''}`);

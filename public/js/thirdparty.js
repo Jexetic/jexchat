@@ -1,4 +1,4 @@
-// BetterTTV and FrankerFaceZ: emotes, modifier emotes and badges.
+// BetterTTV and FrankerFaceZ: emotes, modifier emotes and badges. Chatterino Homies: badges.
 // Both are Twitch-only services; their global emotes also work in Kick messages.
 import { getJSON, retry } from "./net.js";
 
@@ -30,6 +30,9 @@ const bttv = { global: new Map(), channel: new Map() };
 const ffz = { global: new Map(), channel: new Map() };
 const bttvBadges = new Map(); // twitch user id -> badge
 const ffzUserBadges = new Map(); // twitch user id -> [badge]
+// Chatterino Homies badges, one map (twitch user id -> badge) per list: a user can have one from each.
+const HOMIES_LISTS = ["https://chatterinohomies.com/api/badges/list", "https://itzalex.github.io/badges", "https://itzalex.github.io/badges2"];
+const homiesBadges = HOMIES_LISTS.map(() => new Map());
 export const ffzRoom = { mod: null, vip: null }; // channel's custom mod / VIP badge images
 
 function bttvEmote(e) {
@@ -88,6 +91,18 @@ export async function loadThirdPartyGlobal() {
     }),
   ]);
   console.log(`[bttv/ffz] ${bttv.global.size} BTTV + ${ffz.global.size} FFZ global emotes, ${bttvBadges.size + ffzUserBadges.size} badge holders`);
+}
+
+// Only with homies=1. The first list holds custom badges (one `userId` each), the other
+// two hold supporter and staff badges (`users`).
+export async function loadHomiesBadges() {
+  await Promise.all(HOMIES_LISTS.map((url, i) => retry("homies badges", async () => {
+    for (const b of (await getJSON(url)).badges) {
+      const badge = { src: b.image1, srcset: srcsetOf({ 1: b.image1, 2: b.image2, 4: b.image3 }), title: b.tooltip };
+      for (const uid of b.users || [b.userId]) homiesBadges[i].set(String(uid), badge);
+    }
+  })));
+  console.log(`[homies] ${homiesBadges.reduce((n, m) => n + m.size, 0)} badge holders`);
 }
 
 let bttvLoading = null; // one load (with its retries) at a time
@@ -175,6 +190,10 @@ export const third = {
     const b = bttvBadges.get(String(twitchUserId));
     if (b) out.push(b);
     for (const f of ffzUserBadges.get(String(twitchUserId)) || []) out.push(f);
+    for (const list of homiesBadges) {
+      const h = list.get(String(twitchUserId));
+      if (h) out.push(h);
+    }
     return out;
   },
 };
