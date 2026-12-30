@@ -30,14 +30,6 @@ export function youtubeFragments(parts, message) {
   return out;
 }
 
-function badgesFor(u) {
-  const b = [];
-  if (u.isOwner) b.push({ src: "/img/youtube/owner.svg", title: "Owner" });
-  if (u.isModerator) b.push({ src: "/img/youtube/moderator.svg", title: "Moderator" });
-  if (u.isVerified) b.push({ src: "/img/youtube/verified.svg", title: "Verified" });
-  return b;
-}
-
 // YouTube has no name colours: owner, mods and members get youtube.com's role colours,
 // everyone else the overlay's usual stable colour per name.
 function colorFor(u) {
@@ -57,7 +49,6 @@ function author(d) {
     user: name || "?",
     login: name,
     color: colorFor(u),
-    badges: badgesFor(u),
     roles: { sub: !!u.isSponsor, vip: false, mod: !!u.isModerator, owner: !!u.isOwner },
   };
 }

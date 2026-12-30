@@ -483,11 +483,11 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     r1.live = live?.textContent; r1.liveBadge = live?.querySelector('img.badge')?.getAttribute('src');
     return r1;
   });
-  ok('YouTube message with channel emoji, emoji, 7TV part as text, mod badge, logo', r.emote === 'https://yt3.ggpht.com/e1' && r.emotes === 1 && r.kekw && r.emoji && r.badges.includes('/img/youtube/moderator.svg') && r.icon === '/img/youtube.svg' && r.name === 'Alice', JSON.stringify(r));
+  ok('YouTube message with channel emoji, emoji, 7TV part as text, logo, no mod badge', r.emote === 'https://yt3.ggpht.com/e1' && r.emotes === 1 && r.kekw && r.emoji && r.badges.length === 0 && r.icon === '/img/youtube.svg' && r.name === 'Alice', JSON.stringify(r));
   ok('YouTube deletion, ban and timeout', r.del && r.ban && r.timeout, JSON.stringify(r));
   ok('YouTube Super Chat with its tier colour', r.sc?.includes('$20.00') && r.sc?.includes('great stream') && r.accent === '255, 202, 40', `${r.sc} / ${r.accent}`);
   ok('YouTube memberships and gifts', r.member?.includes('Newbie became a member (Gold)') && r.vet?.includes('Member for 12 months') && r.vet?.includes('a year!') && r.gift?.includes('Giver gifted 5 memberships'), `${r.member} | ${r.vet} | ${r.gift}`);
-  ok('YouTube message in the shape Streamer.bot 1.0.7 sends (owner badge)', r.live?.includes('Jexetic') && r.live?.includes('live shape') && r.liveBadge === '/img/youtube/owner.svg', `${r.live} ${r.liveBadge}`);
+  ok('YouTube message in the shape Streamer.bot 1.0.7 sends (no owner badge)', r.live?.includes('Jexetic') && r.live?.includes('live shape') && r.liveBadge === undefined, `${r.live} ${r.liveBadge}`);
   ok('YouTube Super Sticker shows the sticker', r.sticker?.startsWith('data:image/gif') && r.stickText?.includes('$5.00 Super Sticker'), `${r.sticker} ${r.stickText}`);
   await pg.close();
 
@@ -629,7 +629,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     r1.notice = [...document.querySelectorAll('.msg.notice')].map((n) => n.textContent).join('|');
     return r1;
   });
-  ok('YouTube legacy message with custom emoji, emoji, mod and member badges, logo', r.emote === 'https://yt3.ggpht.com/e1' && r.emoji && r.badges.includes('/img/youtube/moderator.svg') && r.badges.includes('https://yt3.ggpht.com/m1') && r.icon === '/img/youtube.svg' && r.name === 'Alice', JSON.stringify(r));
+  ok('YouTube legacy message with custom emoji, emoji, logo, no mod or member badges', r.emote === 'https://yt3.ggpht.com/e1' && r.emoji && r.badges.length === 0 && r.icon === '/img/youtube.svg' && r.name === 'Alice', JSON.stringify(r));
   ok('YouTube legacy deletion and ban', r.del && r.ban);
   ok('YouTube legacy Super Chat with its own colour', r.sc?.includes('$20.00') && r.sc?.includes('great stream') && r.accent === '255, 202, 40', `${r.sc} / ${r.accent}`);
   ok('YouTube legacy memberships and gifts', r.member?.includes('Newbie became a member') && r.vet?.includes('Member for 12 months') && r.vet?.includes('a year!') && r.gift?.includes('Gifted 5 Chan memberships'), `${r.member} | ${r.vet} | ${r.gift}`);

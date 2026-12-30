@@ -31,26 +31,16 @@ export function youtubeFragments(runs) {
 }
 
 function roles(badges) {
-  const out = { owner: false, moderator: false, verified: false, member: null };
+  const out = { owner: false, moderator: false, member: false };
   for (const b of Array.isArray(badges) ? badges : []) {
     const r = b?.liveChatAuthorBadgeRenderer;
     if (!r) continue;
     const icon = r.icon?.iconType;
     if (icon === "OWNER") out.owner = true;
     else if (icon === "MODERATOR") out.moderator = true;
-    else if (icon === "VERIFIED" || icon === "CHECK_CIRCLE_THICK") out.verified = true;
-    else if (r.customThumbnail) out.member = { src: absUrl(lastThumb(r.customThumbnail)), title: r.tooltip || "Member" };
+    else if (r.customThumbnail) out.member = true;
   }
   return out;
-}
-
-function badgesFor(r) {
-  const b = [];
-  if (r.owner) b.push({ src: "/img/youtube/owner.svg", title: "Owner" });
-  if (r.moderator) b.push({ src: "/img/youtube/moderator.svg", title: "Moderator" });
-  if (r.verified) b.push({ src: "/img/youtube/verified.svg", title: "Verified" });
-  if (r.member?.src) b.push(r.member);
-  return b;
 }
 
 // YouTube has no name colours: owner, mods and members get youtube.com's role colours,
@@ -73,8 +63,7 @@ function author(item) {
     user: name || "?",
     login: name,
     color: colorFor(r),
-    badges: badgesFor(r),
-    roles: { sub: !!r.member, vip: false, mod: r.moderator },
+    roles: { sub: r.member, vip: false, mod: r.moderator },
   };
 }
 
