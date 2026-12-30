@@ -63,24 +63,6 @@ function alertImage(row) {
   return img;
 }
 
-// Sounds are fetched ahead the same way, and play from a blob: URL or the plain link. The setup
-// page's preview is silent (its Play buttons play them).
-const soundUrls = new Map(); // link -> blob: URL
-if (!config.demo) for (const src of new Set(Object.values(ALERT_TYPES).filter(alerts.on).map(alerts.sound))) {
-  if (!src) continue;
-  fetch(src).then(async (r) => { if (r.ok) soundUrls.set(src, URL.createObjectURL(await r.blob())); }).catch(() => {});
-}
-let sound = null; // the one playing; it can outlast its alert, but not run into the next one
-function playSound(row) {
-  sound?.pause();
-  const type = ALERT_TYPES[row.dataset.kind];
-  const src = alerts.sound(type);
-  sound = src && !config.demo ? new Audio(soundUrls.get(src) || src) : null;
-  if (!sound) return;
-  sound.volume = alerts.volume(type);
-  sound.play().catch((e) => console.warn("[alerts] couldn't play", src, e));
-}
-
 // Bits and announcements.
 function messageRow(m) {
   const row = el("div", `msg ${m.platform} hl hl-${m.highlight}`);
@@ -145,7 +127,6 @@ function next() {
   stage.classList.toggle("with-image", !!image);
   if (image) stage.append(image);
   stage.append(row);
-  playSound(row);
   timer = setTimeout(() => {
     for (const e of stage.children) e.classList.add("out", "expire"); // the 600ms fade in overlay.css
     timer = setTimeout(() => { stage.replaceChildren(); next(); }, 650);
@@ -161,7 +142,6 @@ function drop(test) {
   for (let i = queue.length - 1; i >= 0; i--) if (test(queue[i])) queue.splice(i, 1);
   if (showing && test(showing)) {
     clearTimeout(timer);
-    sound?.pause();
     stage.replaceChildren();
     next();
   }

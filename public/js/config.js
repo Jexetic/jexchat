@@ -90,9 +90,6 @@ export const ALERT_DEFAULTS = {
   sub: false, gift: false, raid: false, bits: false, streak: false, announcement: false, charity: false, follow: false,
   // Image or GIF links shown above the box, one per type of alert ("" = none)
   imgsub: "", imggift: "", imgraid: "", imgbits: "", imgstreak: "", imgannouncement: "", imgcharity: "", imgfollow: "",
-  // Sound links played with the alert ("" = none), and how loud (0 to 100)
-  sndsub: "", sndgift: "", sndraid: "", sndbits: "", sndstreak: "", sndannouncement: "", sndcharity: "", sndfollow: "",
-  volsub: 50, volgift: 50, volraid: 50, volbits: 50, volstreak: 50, volannouncement: 50, volcharity: 50, volfollow: 50,
 };
 const A = ALERT_DEFAULTS;
 export const alerts = {
@@ -102,8 +99,6 @@ export const alerts = {
   minKicks: Math.max(0, int("minkicks", A.minkicks)),
   on: (type) => !!type && bool(type, A[type]),
   image: (type) => (p.get("img" + type) || "").trim(),
-  sound: (type) => (p.get("snd" + type) || "").trim(),
-  volume: (type) => Math.min(100, Math.max(0, int("vol" + type, A["vol" + type]))) / 100,
 };
 
 // Emote combos overlay (/combos) options. It also reads twitch, kick, size, emotescale, ignore and demo from below.

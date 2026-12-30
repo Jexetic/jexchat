@@ -67,8 +67,6 @@ It reads `twitch`, `kick` (and the manual Kick ids), `youtube`, `streamerbot`, `
 | `minbits` | 0 | Cheers under this many bits get no alert (0 = all) |
 | `minkicks` | 0 | Kick gifts under this many Kicks get no alert (0 = all) |
 | `imgsub`, `imggift`, `imgraid`, `imgbits`, `imgstreak`, `imgannouncement`, `imgcharity`, `imgfollow` | none | Link to an image or GIF shown above that type of alert, 8 times the font size tall. `imgbits` also covers Kicks and Super Chats. A link that doesn't load leaves just the box. `/img/…` links to files in `public/img` work too |
-| `sndsub`, `sndgift`, `sndraid`, `sndbits`, `sndstreak`, `sndannouncement`, `sndcharity`, `sndfollow` | none | Link to a sound (mp3, ogg, wav…) played when that type of alert appears. It can play on after its alert, but stops when the next one starts or its alert is deleted. Silent with `demo=1` |
-| `volsub`, `volgift`, `volraid`, `volbits`, `volstreak`, `volannouncement`, `volcharity`, `volfollow` | 50 | Volume of that sound, 0 to 100 |
 
 Follows aren't in chat, so `follow=1` gets them from [Streamer.bot](https://streamer.bot), and they only show on the PC running it. In Streamer.bot, connect the account of each channel in the URL (**Platforms → Twitch** or **Kick**) and start its WebSocket server (**Servers/Clients → WebSocket Server**) with authentication off. Add `streamerbot=host:port` by hand if it isn't on `127.0.0.1:8080`. Someone who follows again gets no second alert until the overlay reloads.
 
