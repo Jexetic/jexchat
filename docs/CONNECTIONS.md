@@ -368,4 +368,4 @@ if (config.kick) connectKick();
 </script>
 ```
 
-Set every hook: one left out runs the chat overlay's own code. `public/js/combos.js` is the smallest full example, and `connectYouTube` in `public/js/youtube.js` is the Streamer.bot connection (it handles only the events jexchat uses, so for others copy `streamerbot` from above). More in the "Other overlays" section of `docs/NOTES.md`.
+Set every hook: one left out runs the chat overlay's own code. `public/js/emotewall.js` is the smallest full example, and `connectYouTube` in `public/js/youtube.js` is the Streamer.bot connection (it handles only the events jexchat uses, so for others copy `streamerbot` from above). More in the "Other overlays" section of `docs/NOTES.md`.
