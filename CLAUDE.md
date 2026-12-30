@@ -3,6 +3,7 @@
 Twitch, Kick and YouTube chat overlay for OBS. It's a static site in `public/` with no build step, plus Pages Functions in `functions/api/` and the legacy YouTube relay Worker in `workers/youtube/` (`ytlegacy=`). YouTube chat normally comes from Streamer.bot's local WebSocket server (`youtube=`). See `README.md` for the features and options.
 
 - Verified API facts and hosting gotchas: `docs/NOTES.md`. Keep it current when an API fact changes.
+- Connecting a new overlay to Streamer.bot, Twitch or Kick, with standalone code to copy: `docs/CONNECTIONS.md`. Update its field tables when a real event shows something different.
 - Unfinished task state: `docs/handoffs/<task>.md` (format in `docs/handoffs/README.md`).
 
 ## Tests
