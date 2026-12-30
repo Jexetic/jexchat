@@ -1700,6 +1700,24 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Alerts: a Kick ban removes the text typed with a gift', r[0] === 'bad sent 5 Kicks (Hype): gift text' && r[1] === 'bad sent 5 Kicks (Hype)', JSON.stringify(r));
   await pg.close();
 
+  // The demo's Twitch users have no channel, so every badge has to be one of Twitch's global ones.
+  pg = await browser.newPage({ viewport: { width: 520, height: 2000 } });
+  pg.on('pageerror', (e) => errors.push('demo: ' + e.message));
+  const globalSets = { subscriber: ['0', '1', '2', '3', '4', '5', '6'], premium: ['1'], moderator: ['1'], bits: ['1', '100', '1000'] };
+  await pg.route('https://api.ivr.fi/v2/twitch/badges/global', (rt) => rt.fulfill({
+    headers: { 'access-control-allow-origin': '*' },
+    json: Object.entries(globalSets).map(([set_id, ids]) => ({ set_id, versions: ids.map((id) => ({ id, title: set_id, image_url_1x: '/img/twitch.svg', image_url_2x: '/img/twitch.svg', image_url_4x: '/img/twitch.svg' })) })),
+  }));
+  await pg.addInitScript(() => { const every = window.setInterval; window.setInterval = (fn, ms, ...a) => every(fn, ms === 2200 ? 50 : ms, ...a); });
+  await pg.goto(`${BASE}/overlay.html?demo=1&fade=0`);
+  await pg.waitForFunction(() => document.body.textContent.includes('what game is next?'), null, { timeout: 15000 }); // the last sample message
+  r = await pg.evaluate(() => ({
+    sub: [...document.querySelectorAll('.msg')].filter((m) => m.textContent.includes('a whole year already')).map((m) => m.querySelectorAll('img.badge').length),
+    pills: [...document.querySelectorAll('.badge.pill')].map((b) => b.closest('.msg')?.textContent),
+  }));
+  ok('Demo messages use real badge images, not text badges', r.sub.length > 0 && r.sub.every((c) => c === 1) && r.pills.length === 0, JSON.stringify(r));
+  await pg.close();
+
   ok('No page errors', errors.length === 0, errors.join(' || '));
   await browser.close();
   for (const t of results) console.log(`${t.pass ? 'PASS' : 'FAIL'}  ${t.name}${t.info && !t.pass ? '  -- ' + t.info : ''}`);

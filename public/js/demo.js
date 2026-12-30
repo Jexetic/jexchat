@@ -15,7 +15,8 @@ const kappa = (id, user, color) => tw(id, user, color, "", "Kappa", "", "25:0-4"
 
 let n = 0;
 // The events the alerts overlay shows too.
-const sub = () => feedTwitchLine(`@badges=subscriber/12;color=#FF69B4;display-name=late_night_larry;emotes=;id=demo-n${n};login=late_night_larry;msg-id=resub;msg-param-cumulative-months=12;system-msg=late_night_larry\\ssubscribed\\sat\\sTier\\s1.\\sThey've\\ssubscribed\\sfor\\s12\\smonths!;user-id=9003 :tmi.twitch.tv USERNOTICE #demo :a whole year already`);
+// subscriber/0 is the global sub badge; month badges like subscriber/12 only exist per channel.
+const sub = () => feedTwitchLine(`@badges=subscriber/0;color=#FF69B4;display-name=late_night_larry;emotes=;id=demo-n${n};login=late_night_larry;msg-id=resub;msg-param-cumulative-months=12;system-msg=late_night_larry\\ssubscribed\\sat\\sTier\\s1.\\sThey've\\ssubscribed\\sfor\\s12\\smonths!;user-id=9003 :tmi.twitch.tv USERNOTICE #demo :a whole year already`);
 const gift = () => feedKickEvent("App\\Events\\GiftedSubscriptionsEvent", { gifter_username: "streamfan22", gifted_usernames: ["a", "b", "c", "d", "e"] });
 const streak = () => feedTwitchLine(`@badges=;color=;display-name=qwerty;emotes=;id=demo-w${n};login=qwerty;msg-id=viewermilestone;msg-param-category=watch-streak;msg-param-value=7;system-msg=qwerty\\swatched\\s7\\sconsecutive\\sstreams\\sthis\\smonth\\sand\\ssparked\\sa\\swatch\\sstreak!;user-id=9004 :tmi.twitch.tv USERNOTICE #demo :lets go`);
 const bits = () => feedTwitchLine(tw(9005, "Cheerleader", "#FFD700", "bits/1000", "Cheer100 great stream!", ";bits=100"));
