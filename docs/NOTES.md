@@ -9,7 +9,7 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 - 7TV has no YouTube platform (v3 answers "invalid platform", v4 has no enum value). Never put YouTube users in the batched v4 query.
 
 ## Twitch
-- Badges: `api.ivr.fi/v2/twitch/badges/global` and `/channel?login=` (CORS open, no auth).
+- Badges: `api.ivr.fi/v2/twitch/badges/global` and `/channel?login=` (CORS open, no auth). The global subscriber badges are only versions 0 to 6 (Dec 30), so month badges like `subscriber/12` need the channel lookup; the demo has no channel and must use `subscriber/0`.
 - Built-in cheermotes: `d3aqoihi2n8ty8.cloudfront.net/actions/{prefix}/dark/animated/{tier}/{1|2|4}.gif`, tiers 1/100/1000/5000/10000. Only in messages with a `bits` tag. Custom channel cheermotes would need Helix and app keys.
 - Gift bombs: a `submysterygift` with `msg-param-community-gift-id` covers the `subgift`s carrying the same id. With a mass count of 1, show the `subgift` line instead.
 - Pronouns: `api.pronouns.alejo.io/v1/pronouns` and `/v1/users/{login}` (CORS open, 404 = none set).
