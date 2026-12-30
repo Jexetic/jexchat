@@ -1476,49 +1476,26 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     ok('Alerts: the follow and charity hearts are plain symbols styled like the sub star', !star.img && [heart, charity].every((h) => !h.img && h.text.startsWith('♥') && h.look === star.look), JSON.stringify({ star, heart, charity }));
     await ap.close();
   }
-  // Sounds: each type's own link and volume, cut off by the next alert or a delete, silent in the demo.
+  // Alert sounds were removed: old URLs that carry them still show their alerts, silently, and Load drops them.
   {
     const ap = await browser.newPage();
-    ap.on('pageerror', (e) => errors.push('alert sounds: ' + e.message));
-    await ap.addInitScript(() => {
-      window.played = [];
-      HTMLMediaElement.prototype.play = function () { window.played.push(this); this.going = true; return Promise.resolve(); };
-      HTMLMediaElement.prototype.pause = function () { this.going = false; };
+    ap.on('pageerror', (e) => errors.push('old alert sounds: ' + e.message));
+    const asked = [];
+    await ap.route('https://snd.test/**', (rt) => { asked.push(rt.request().url()); return rt.abort(); });
+    const old = `${BASE}/alerts.html?demo=0&time=300&raid=1&sndraid=https://snd.test/a.mp3&volraid=80`;
+    await ap.goto(old);
+    await ap.waitForTimeout(300);
+    const kind = await ap.evaluate(async () => {
+      (await import('/js/twitch.js')).feedTwitchLine('@display-name=U;id=s1;login=u;msg-id=raid;room-id=1;system-msg=hi;user-id=9 :tmi.twitch.tv USERNOTICE #chan');
+      return document.querySelector('#alerts .msg')?.dataset.kind;
     });
-    await ap.route('https://snd.test/**', (rt) => rt.fulfill({ contentType: 'audio/mpeg', headers: { 'access-control-allow-origin': rt.request().url().includes('cors') ? '*' : 'https://other.test' }, body: 'x' }));
-    const q = `${ALL_ALERTS}&time=1&sndsub=${encodeURIComponent('https://snd.test/cors.mp3?a=1&b=2')}&volsub=25&sndraid=https://snd.test/plain.mp3`;
-    await ap.goto(`${BASE}/alerts.html?demo=0&${q}`);
-    await ap.waitForTimeout(400);
-    const a = await ap.evaluate(async () => {
-      const tw = await import('/js/twitch.js');
-      const wait = (ms) => new Promise((res) => setTimeout(res, ms));
-      const ev = (id, kind) => tw.feedTwitchLine(`@display-name=U;id=${id};login=u;msg-id=${kind};room-id=1;system-msg=hi;user-id=9 :tmi.twitch.tv USERNOTICE #chan`);
-      const look = () => window.played.map((x) => ({ src: x.src.slice(0, 5) === 'blob:' ? 'blob' : x.src, vol: x.volume, going: x.going }));
-      ev('s1', 'resub'); ev('s2', 'raid'); ev('s3', 'viewermilestone'); ev('s4', 'raid');
-      const first = look();
-      await wait(1900); const second = look();
-      await wait(1700); const third = look();
-      await wait(1700); const fourth = look();
-      tw.feedTwitchLine('@room-id=1;target-msg-id=s4 :tmi.twitch.tv CLEARMSG #chan :hi');
-      return { first, second, third, fourth, deleted: look() };
-    });
-    const sub = (going) => ({ src: 'blob', vol: 0.25, going }), raid = (going) => ({ src: 'https://snd.test/plain.mp3', vol: 0.5, going });
-    ok("Alerts: each type plays its own sound at its volume, stopped by the next alert or a delete", JSON.stringify(a) === JSON.stringify({
-      first: [sub(true)], second: [sub(false), raid(true)], third: [sub(false), raid(false)], fourth: [sub(false), raid(false), raid(true)], deleted: [sub(false), raid(false), raid(false)],
-    }), JSON.stringify(a));
-    await ap.goto(`${BASE}/alerts.html?demo=1&${q}`);
-    await ap.waitForSelector('#alerts .msg');
-    ok('Alerts demo is silent', await ap.evaluate(() => window.played.length) === 0);
+    await ap.waitForTimeout(300);
+    ok('Alerts: an old URL with sound links still shows its alert and never loads the sound', kind === 'raid' && !asked.length, JSON.stringify({ kind, asked }));
     await ap.goto(`${BASE}/create/alerts.html`);
-    await ap.check('#raid');
-    await ap.fill('#sndraid', 'https://snd.test/plain.mp3');
-    await ap.fill('#volraid', '80');
-    await ap.click('[data-play=raid]');
-    const g = await ap.evaluate(() => ({ played: window.played.map((x) => [x.src, x.volume]), preview: document.querySelector('#sndsub').checkVisibility() }));
-    await ap.fill('#twitch', 'someone');
-    g.url = await ap.inputValue('#url');
-    ok("Alerts generator plays a sound at its volume, puts both in the URL, and hides unticked alerts' fields",
-      JSON.stringify(g.played) === '[["https://snd.test/plain.mp3",0.8]]' && !g.preview && g.url.endsWith('?twitch=someone&raid=1&sndraid=https%3A%2F%2Fsnd.test%2Fplain.mp3&volraid=80'), JSON.stringify(g));
+    await ap.fill('#load', old + '&twitch=someone');
+    await ap.click('#loadbtn');
+    const g = await ap.evaluate(() => ({ url: document.querySelector('#url').value, ticked: document.querySelector('#imgraid').checkVisibility(), unticked: document.querySelector('#imgsub').checkVisibility() }));
+    ok("Alerts generator drops old sound options and hides unticked alerts' fields", /raid=1/.test(g.url) && !/snd|vol/.test(g.url) && g.ticked && !g.unticked, JSON.stringify(g));
     await ap.close();
   }
   await pg.fill('#twitch', 'Someone');
