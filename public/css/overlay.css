@@ -162,6 +162,13 @@ body.hide-twitch-icon .plat.twitch, body.hide-kick-icon .plat.kick, body.hide-yo
 .combo-label { text-transform: uppercase; font-size: .8em; letter-spacing: .08em; opacity: .9; }
 @keyframes bump { 0% { transform: scale(1.6); } 100% { transform: scale(1); } }
 
+/* One-time emote entrances (ENTRANCES in render.js). Only in chat message text: not in combos, and not
+   in #pins, where moving the row would replay them. Uses `scale`, so the layout never moves.
+   Moving modifiers win, as :where() keeps this at the lowest specificity. */
+:where(#chat .text) > :where(.emote-stack.pop-in) { animation: pop-in 600ms ease-out backwards paused; }
+:where(#chat .text) > :where(.emote-stack.pop-in.ready) { animation-play-state: running; }
+@keyframes pop-in { 0% { scale: 0; } 45% { scale: 1.2; } 65% { scale: .9; } 82% { scale: 1.05; } 100% { scale: 1; } }
+
 /* emote modifiers (BTTV w! h! v! c! l! r! p! s!, FFZ ffzW ffzX ffzY ffzSpin …) */
 .emote { transform: rotate(var(--rot, 0deg)) scale(var(--sx, 1), var(--sy, 1)); }
 .emote.fx-flipx { --sx: -1; }

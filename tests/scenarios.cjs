@@ -1696,6 +1696,65 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Alerts: a Kick ban removes the text typed with a gift', r[0] === 'bad sent 5 Kicks (Hype): gift text' && r[1] === 'bad sent 5 Kicks (Hype)', JSON.stringify(r));
   await pg.close();
 
+  // One-time emote entrance: widepeepoHappy pops in once its image loads, never moves the layout, never replays
+  pg = await open('pin=10');
+  let sendImage;
+  const imageHeld = new Promise((res) => { sendImage = res; });
+  await pg.route('https://files.kick.com/emotes/**', async (rt) => {
+    if (rt.request().url().includes('/777/')) await imageHeld;
+    await rt.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="32"><rect width="96" height="32" fill="red"/></svg>' });
+  });
+  await E(pg, () => {
+    window.pops = () => document.getAnimations().filter((a) => a.animationName === 'pop-in');
+    T.kmsg(1, 'wide', 'hi [emote:777:widepeepoHappy] there [emote:778:KEKW]', { id: 'pop1' });
+  });
+  await pg.waitForTimeout(700);
+  r = await E(pg, () => pops().map((a) => a.playState));
+  ok('Emote entrance waits for the image', r.length === 1 && r[0] === 'paused', JSON.stringify(r));
+  sendImage();
+  await pg.waitForFunction(() => pops().some((a) => a.playState === 'running'));
+  r = await E(pg, async () => {
+    const a = pops()[0], stack = a.effect.target, row = stack.closest('.msg');
+    a.pause();
+    const at = [0, 0.45, 0.65, 1].map((p) => { a.currentTime = p * 599.9; const b = stack.getBoundingClientRect(); return { w: b.width, mid: Math.round(b.left + b.width / 2), row: row.offsetHeight }; });
+    a.play(); a.finish();
+    await T.wait(50);
+    return { at, alt: stack.firstChild.alt, left: pops().length, scale: getComputedStyle(stack).scale };
+  });
+  ok('widepeepoHappy expands from its middle with a bounce, without moving the row',
+    r.alt === 'widepeepoHappy' && r.at[0].w < 1 && r.at[1].w > r.at[3].w * 1.1 && r.at[2].w < r.at[3].w * 0.95 && r.at.every((x) => Math.abs(x.mid - r.at[3].mid) <= 1 && x.row === r.at[3].row), JSON.stringify(r));
+  ok('The entrance plays once and leaves nothing running', r.left === 0 && r.scale === 'none', JSON.stringify(r));
+  r = await E(pg, async () => {
+    const out = {};
+    // the sender's personal emotes arrive after the row has settled, so its text is redrawn
+    const { stv } = await import('/js/seventv.js');
+    const row = document.querySelector('.msg[data-id="pop1"]');
+    const before = row.querySelector('.emote-stack');
+    const real = stv.hasPersonal;
+    stv.hasPersonal = () => true;
+    T.r.refreshUser(row.dataset.user);
+    stv.hasPersonal = real;
+    out.redrawn = row.querySelector('.emote-stack') !== before;
+    out.redraw = pops().length;
+    // pinned rows move to #pins
+    document.getElementById('pins').append(row);
+    out.pinned = pops().length;
+    // a modifier's own movement wins
+    T.msg(5, 'spinner', 'x');
+    const text = T.rows().pop().querySelector('.text');
+    text.replaceChildren(T.r.renderFragments([{ type: 'emote', name: 'widepeepoHappy', src: '/img/kick.svg', effects: ['spin'] }]));
+    out.spin = getComputedStyle(text.firstChild).animationName;
+    // a combo has its own pop
+    T.kmsg(6, 'c1', '[emote:777:widepeepoHappy]');
+    T.kmsg(7, 'c2', '[emote:777:widepeepoHappy]');
+    out.combo = !!document.querySelector('.msg.combo .pop-in');
+    out.comboPops = pops().length;
+    return out;
+  });
+  ok('The entrance does not replay on a redraw, in the pinned area or in a combo, and modifiers win',
+    r.redrawn && r.redraw === 0 && r.pinned === 0 && r.spin === 'fx-spin' && r.combo && r.comboPops === 0, JSON.stringify(r));
+  await pg.close();
+
   // The demo's Twitch users have no channel, so every badge has to be one of Twitch's global ones.
   pg = await browser.newPage({ viewport: { width: 520, height: 2000 } });
   pg.on('pageerror', (e) => errors.push('demo: ' + e.message));
