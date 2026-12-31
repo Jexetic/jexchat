@@ -1,4 +1,4 @@
-# Runs the YouTube relay, scenario and stress tests on every pull request (and on main).
+# Runs the scenario and stress tests on every pull request (and on main).
 name: Tests
 on:
   pull_request:
@@ -25,8 +25,6 @@ jobs:
           sleep 1
       - name: Streamer.bot import is up to date
         run: node streamerbot/build-import.mjs --check
-      - name: YouTube relay tests
-        run: node tests/youtube-relay.mjs
       - name: Scenario tests
         if: ${{ !cancelled() }}
         run: node tests/scenarios.cjs

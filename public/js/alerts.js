@@ -11,7 +11,6 @@ import { appendText, emojiSpan } from "./emoji.js";
 import { connectTwitch } from "./twitch.js";
 import { connectKick } from "./kick.js";
 import { connectYouTube } from "./youtube.js";
-import { connectYouTubeLegacy } from "./youtube-legacy.js";
 import { loadTwitchBadges } from "./twitch-badges.js";
 import { loadThirdPartyGlobal } from "./thirdparty.js";
 
@@ -206,10 +205,8 @@ if (config.demo) {
 } else {
   if (config.twitch) connectTwitch(config.twitch);
   if (config.kick || config.kickChatroom) connectKick();
-  if (config.ytLegacy) connectYouTubeLegacy(config.ytLegacy);
-  // Streamer.bot: YouTube events (unless ytlegacy has them), and new followers, polls and predictions
-  // of the channels in the URL.
-  const youtube = !!config.youtube && !config.ytLegacy;
+  // Streamer.bot: YouTube events, and new followers, polls and predictions of the channels in the URL.
+  const youtube = !!config.youtube;
   const follows = !alerts.on("follow") ? [] : [config.twitch && "Twitch", (config.kick || config.kickChatroom) && "Kick"].filter(Boolean);
   const polls = !alerts.on("poll") ? [] : [config.twitch && "Twitch", youtube && "YouTube"].filter(Boolean);
   const predictions = alerts.on("prediction") && !!config.twitch;
