@@ -379,7 +379,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Kick v2 badges marked not selected are hidden (level always shown)', r.join() === 'lv.png,goat.png,gk.png', r.join());
   await pg.close();
 
-  // 12. Animations: always a 250ms fade-in (old animin/animout/smooth ignored)
+  // 12. Animations: always a 150ms fade-in (old animin/animout/smooth ignored)
   let pg2;
   pg = await open('animin=slideleft&animspeed=2000&animout=fade&smooth=1');
   r = await E(pg, async () => {
@@ -393,7 +393,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     const goneAtOnce = !row.isConnected;
     return { enter, chatAnims, after, goneAtOnce };
   });
-  ok('250ms fade-in plays then clears', r.enter === 'in-fade 0.25s' && !r.after, JSON.stringify(r));
+  ok('150ms fade-in plays then clears', r.enter === 'in-fade 0.15s' && !r.after, JSON.stringify(r));
   ok('Old smooth=1 in the URL does nothing', r.chatAnims === 0);
   ok('Deleted messages vanish at once, even with an old animout in the URL', r.goneAtOnce);
   pg2 = await open('demo=0&fade=1&animspeed=2000');

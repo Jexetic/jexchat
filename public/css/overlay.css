@@ -59,8 +59,8 @@ body.dock .msg a.link { color: inherit; text-decoration: underline; }
   text-shadow: var(--text-outline);
   font-weight: 500;
 }
-/* New messages fade in over 250ms. */
-.msg.enter { animation: in-fade 250ms ease-out both; }
+/* New messages fade in over 150ms. */
+.msg.enter { animation: in-fade 150ms ease-out both; }
 @keyframes in-fade { from { opacity: 0; } }
 
 .msg.out { pointer-events: none; }
