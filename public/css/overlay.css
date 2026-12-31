@@ -168,6 +168,20 @@ body.hide-twitch-icon .plat.twitch, body.hide-kick-icon .plat.kick, body.hide-yo
 :where(#chat .text) > :where(.emote-stack.pop-in) { animation: pop-in 600ms ease-out backwards paused; }
 :where(#chat .text) > :where(.emote-stack.pop-in.ready) { animation-play-state: running; }
 @keyframes pop-in { 0% { scale: 0 1; } 45% { scale: 1.2 1; } 65% { scale: .9 1; } 82% { scale: 1.05 1; } 100% { scale: 1 1; } } /* sideways only (Tyler) */
+/* Cinema: the arms (a second copy of the image in ::after) rise from the bottom edge while the head and
+   body stay still. The clip-paths are cut for that picture. Everything is in the keyframes, so only the
+   plain emote is left afterwards. Moves the background, not the box: Chromium can skip painting a box
+   that starts fully hidden. */
+.emote-stack.hands-up::after { content: ""; grid-area: 1 / 1; visibility: hidden; background: var(--src) 0 0 / 100% 100% no-repeat; }
+#chat .text > .emote-stack.hands-up > .emote:not(.zw) { animation: hands-up-body 900ms backwards paused; }
+#chat .text > .emote-stack.hands-up::after { animation: hands-up-arms 900ms backwards paused; }
+#chat .text > .emote-stack.hands-up.ready > .emote:not(.zw), #chat .text > .emote-stack.hands-up.ready::after { animation-play-state: running; }
+@keyframes hands-up-body { from, to { clip-path: polygon(23% 0, 80% 0, 80% 70%, 87.5% 70%, 87.5% 100%, 13.8% 100%, 13.8% 70%, 23% 70%); } }
+@keyframes hands-up-arms {
+  from, to { visibility: visible; clip-path: polygon(0 0, 23% 0, 23% 100%, 80% 100%, 80% 0, 100% 0, 100% 100%, 0 100%); }
+  0%, 15% { background-position: 0 var(--emote-h); animation-timing-function: cubic-bezier(.4, .4, .3, 1); }
+  100% { background-position: 0 0; }
+}
 
 /* emote modifiers (BTTV w! h! v! c! l! r! p! s!, FFZ ffzW ffzX ffzY ffzSpin …) */
 .emote { transform: rotate(var(--rot, 0deg)) scale(var(--sx, 1), var(--sy, 1)); }

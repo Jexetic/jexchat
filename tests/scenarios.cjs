@@ -1755,6 +1755,44 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     r.redrawn && r.redraw === 0 && r.pinned === 0 && r.spin === 'fx-spin' && r.combo && r.comboPops === 0, JSON.stringify(r));
   await pg.close();
 
+  // Cinema: only the arms rise, from below the emote's bottom edge, then the plain emote is left
+  pg = await open('pin=10&size=40');
+  await pg.route('https://files.kick.com/emotes/**', (rt) => rt.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="260" height="128"><rect width="260" height="128" fill="red"/></svg>' }));
+  await pg.addStyleTag({ content: 'body { background: #000 !important; }' });
+  await E(pg, () => {
+    window.anims = () => document.getAnimations().filter((a) => a.animationName?.startsWith('hands-up'));
+    T.kmsg(1, 'cine', '[emote:779:CINEMA]', { id: 'cine1' });
+  });
+  await pg.waitForFunction(() => anims().length === 2 && anims().every((a) => a.playState === 'running'));
+  const box = await E(pg, () => {
+    anims().forEach((a) => a.pause());
+    document.getAnimations().filter((a) => !anims().includes(a)).forEach((a) => a.finish()); // the row's fade-in
+    const b = document.querySelector('.hands-up').getBoundingClientRect();
+    return { x: b.x, y: b.y, width: b.width, height: b.height + 10 };
+  });
+  // Red pixels at the left hand, head, right hand, seam and below the emote, at a point in the animation
+  const redAt = async (ms) => {
+    await E(pg, (t) => anims().forEach((a) => { a.currentTime = t; }), ms);
+    const png = (await pg.screenshot({ clip: box })).toString('base64');
+    return E(pg, async ([src, h]) => {
+      const img = new Image(); img.src = 'data:image/png;base64,' + src; await img.decode();
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      return [[.1, .3], [.5, .3], [.9, .3], [.05, .9], [.1, 1.05]].map(([x, y]) => +(g.getImageData(x * img.width | 0, y * h | 0, 1, 1).data[0] > 200)).join('');
+    }, [png, box.height - 10]);
+  };
+  r = { start: await redAt(0), mid: await redAt(300), end: await redAt(899) };
+  ok('Cinema raises only its arms, hidden below its bottom edge until then', r.start === '01000' && r.mid === '01010' && r.end === '11110', JSON.stringify(r));
+  r = await E(pg, async () => {
+    const stack = document.querySelector('.hands-up');
+    anims().forEach((a) => a.finish());
+    await T.wait(50);
+    const plain = T.r.renderFragments([{ type: 'emote', name: 'CINEMA', src: '/img/kick.svg', effects: ['flipx'] }]);
+    return { left: anims().length, clip: getComputedStyle(stack.firstChild).clipPath, arms: getComputedStyle(stack, '::after').visibility, mod: !!plain.querySelector('.hands-up') };
+  });
+  ok('Cinema ends as the plain emote, and modifiers skip the entrance', r.left === 0 && r.clip === 'none' && r.arms === 'hidden' && !r.mod, JSON.stringify(r));
+  await pg.close();
+
   // The demo's Twitch users have no channel, so every badge has to be one of Twitch's global ones.
   pg = await browser.newPage({ viewport: { width: 520, height: 2000 } });
   pg.on('pageerror', (e) => errors.push('demo: ' + e.message));
