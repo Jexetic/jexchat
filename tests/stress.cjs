@@ -16,6 +16,17 @@ const FAKE_WS = () => {
     die() { if (this.readyState >= 2) return; this.readyState = 3; this.onerror?.(); setTimeout(() => this.onclose?.({ code: 1006 }), 0); }
   }
   window.WebSocket = FakeWS;
+  // Kick token requests still waiting for their answer (see runKick).
+  window.__tokens = 0;
+  const realFetch = window.fetch;
+  window.fetch = (url, init) => {
+    const res = realFetch(url, init);
+    if (String(url).includes('/api/kick/token')) {
+      window.__tokens++;
+      res.then((r) => r.clone().text()).catch(() => {}).finally(() => { window.__tokens--; });
+    }
+    return res;
+  };
 };
 
 (async () => {
@@ -58,6 +69,15 @@ const FAKE_WS = () => {
     return pg;
   }
   const E = (pg, fn, arg) => pg.evaluate(fn, arg);
+  // Runs the fake clock while Kick reconnects. Token requests take real time, so one big jump would fire
+  // their 10s timeout before they can answer: go in small steps and let each request finish.
+  const runKick = async (pg, ms) => {
+    for (let left = ms; left > 0; left -= 2500) {
+      await pg.clock.runFor(Math.min(2500, left));
+      for (let i = 0; i < 200 && await E(pg, () => window.__tokens > 0); i++) await pg.waitForTimeout(5);
+    }
+    await pg.waitForTimeout(20); // the last answer still has to become a socket
+  };
 
   // 1. Flood: 5,000 messages from 2,000 chatters, both platforms, as fast as possible.
   let pg = await open('twitch=x');
@@ -380,14 +400,14 @@ const FAKE_WS = () => {
     return { n: k.length, texts: T.texts() };
   });
   ok('Kick: pings, junk and broken payloads don\'t stop later messages', r.n >= 1 && r.texts.length === 2 && r.texts.some((t) => t.includes('hello kick')) && r.texts.some((t) => t.includes('still here')), r.texts.join(' / '));
-  await pg.clock.runFor(3 * 60 * 1000);
+  await runKick(pg, 3 * 60 * 1000);
   r = await E(pg, () => window.__ws.filter((w) => w.url.includes('/api/kick/ws')).length);
   ok('Kick: a silent dead socket is noticed and replaced', r >= 2, `${r} sockets`);
   tokenOk = false;
   await E(pg, () => window.__ws.filter((w) => w.url.includes('/api/kick/ws') && w.readyState === 1).forEach((w) => w.die()));
-  await pg.clock.runFor(5 * 60 * 1000);
+  await runKick(pg, 5 * 60 * 1000);
   tokenOk = true;
-  await pg.clock.runFor(65000);
+  await runKick(pg, 65000);
   r = await E(pg, () => ({ open: window.__ws.filter((w) => w.url.includes('/api/kick/ws') && w.readyState <= 1).length }));
   ok('Kick: recovers after the token relay fails for 5 minutes', r.open === 1, `${r.open} open`);
   await pg.close();
@@ -396,7 +416,7 @@ const FAKE_WS = () => {
   pg = await open('kick=chan&kickchatroom=1', { fakeWs: true, clock: true, setup: (p) => p.route(/\/api\/kick\/token/, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ token: 't' }) })) });
   await pg.clock.runFor(1000);
   await E(pg, () => window.__ws.find((w) => w.url.includes('/api/kick/ws')).recv(JSON.stringify({ id: 1, connect: { ttl: 3600 } }) + '\n' + JSON.stringify({ id: 2, error: { code: 100, message: 'internal server error' } })));
-  await pg.clock.runFor(3000);
+  await runKick(pg, 3000);
   r = await E(pg, () => {
     const k = window.__ws.filter((w) => w.url.includes('/api/kick/ws'));
     const notices = () => [...document.querySelectorAll('.notice')].map((n) => n.textContent).join(' | ');

@@ -43,18 +43,22 @@ const exported = {
 };
 
 const gz = gzipSync(Buffer.from(JSON.stringify(exported), "utf8"), { level: 9 });
-gz[9] = 255; // gzip's OS byte, so the output is the same on every machine
+gz[9] = 255; // gzip's OS byte, so machines differ less (the compressed bytes still depend on Node's zlib)
 const out = Buffer.concat([Buffer.from("SBAE"), gz]).toString("base64") + "\n";
 
-// Round trip: the string must decode back to the same JSON.
-const raw = Buffer.from(out.trim(), "base64");
-if (raw.subarray(0, 4).toString() !== "SBAE" || JSON.stringify(JSON.parse(gunzipSync(raw.subarray(4)).toString())) !== JSON.stringify(exported)) {
-  throw new Error("import string doesn't decode");
-}
+// Whether an import string decodes to this export. Compares the content, not the string: different
+// zlib builds (Homebrew's Node, for one) compress the same JSON into different bytes.
+const matches = (str) => {
+  try {
+    const raw = Buffer.from(str.trim(), "base64");
+    return raw.subarray(0, 4).toString() === "SBAE" && gunzipSync(raw.subarray(4)).toString() === JSON.stringify(exported);
+  } catch { return false; }
+};
+if (!matches(out)) throw new Error("import string doesn't decode");
 
 const file = new URL("system-message.sb", dir);
 if (process.argv.includes("--check")) {
-  if (readFileSync(file, "utf8") !== out) { console.error("FAIL  streamerbot/system-message.sb is out of date: run node streamerbot/build-import.mjs"); process.exit(1); }
+  if (!matches(readFileSync(file, "utf8"))) { console.error("FAIL  streamerbot/system-message.sb is out of date: run node streamerbot/build-import.mjs"); process.exit(1); }
   console.log("PASS  streamerbot/system-message.sb matches system-message.cs");
 } else {
   writeFileSync(file, out);
