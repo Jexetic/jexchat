@@ -379,13 +379,13 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Kick v2 badges marked not selected are hidden (level always shown)', r.join() === 'lv.png,goat.png,gk.png', r.join());
   await pg.close();
 
-  // 12. Animations: always a 150ms fade-in (old animin/animout/smooth ignored)
+  // 12. Animations: always a 150ms fade-in after a 50ms delay (old animin/animout/smooth ignored)
   let pg2;
   pg = await open('animin=slideleft&animspeed=2000&animout=fade&smooth=1');
   r = await E(pg, async () => {
     T.msg(130, 'anim', 'hello');
     const row = T.rows().pop();
-    const enter = row.classList.contains('enter') && getComputedStyle(row).animationName + ' ' + getComputedStyle(row).animationDuration;
+    const enter = row.classList.contains('enter') && getComputedStyle(row).animationName + ' ' + getComputedStyle(row).animationDuration + ' ' + getComputedStyle(row).animationDelay + ' ' + getComputedStyle(row).opacity;
     const chatAnims = document.getElementById('chat').getAnimations().length;
     await T.wait(400);
     const after = row.classList.contains('enter');
@@ -393,7 +393,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     const goneAtOnce = !row.isConnected;
     return { enter, chatAnims, after, goneAtOnce };
   });
-  ok('150ms fade-in plays then clears', r.enter === 'in-fade 0.15s' && !r.after, JSON.stringify(r));
+  ok('New line is hidden for 50ms, fades in over 150ms, then clears', r.enter === 'in-fade 0.15s 0.05s 0' && !r.after, JSON.stringify(r));
   ok('Old smooth=1 in the URL does nothing', r.chatAnims === 0);
   ok('Deleted messages vanish at once, even with an old animout in the URL', r.goneAtOnce);
   pg2 = await open('demo=0&fade=1&animspeed=2000');
