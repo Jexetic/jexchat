@@ -23,6 +23,9 @@
   background: rgb(var(--accent)); color: #fff;
 }
 #alerts .kind-charitydonation { --accent: 225, 45, 75; }
+#alerts .kind-pollstart, #alerts .kind-pollend { --accent: 41, 121, 255; }
+#alerts [class*="kind-prediction"] { --accent: 0, 160, 135; }
+.alert-detail { display: block; }
 /* Emoji get the same black outline as the text, so fire still reads on orange. */
 .alert-icon .emoji { height: 1em; width: 1em; margin: 0; filter: drop-shadow(var(--o) 0 0 #000) drop-shadow(calc(-1 * var(--o)) 0 0 #000)
   drop-shadow(0 var(--o) 0 #000) drop-shadow(0 calc(-1 * var(--o)) 0 #000); }

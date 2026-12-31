@@ -1256,7 +1256,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Overlay without dock stays transparent and clipped', r.bg === 'rgba(0, 0, 0, 0)' && r.ov === 'clip', JSON.stringify(r));
   await pg.close();
 
-  const ALL_ALERTS = 'sub=1&gift=1&raid=1&bits=1&streak=1&announcement=1&charity=1&follow=1'; // every type is off by default
+  const ALL_ALERTS = 'sub=1&gift=1&raid=1&bits=1&streak=1&announcement=1&charity=1&follow=1&poll=1&prediction=1'; // every type is off by default
   // Alerts overlay: only pinned-type events, one at a time, full width, queued, top, middle or bottom.
   for (const position of ['top', 'middle', 'bottom']) {
     pg = await browser.newPage({ viewport: { width: 700, height: 400 } });
@@ -1342,12 +1342,15 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
         fire('cheer', () => tw.feedTwitchLine('@badges=;color=;display-name=C;emotes=;id=c1;bits=100;room-id=1;user-id=7 :c!x@x PRIVMSG #chan :Cheer100 hi'));
         fire('kicks', () => kk.feedKickEvent('KicksGifted', { sender: { username: 'kk' }, gift: { amount: 50, name: 'Gift' } }));
         fire('follow', () => yt.feedStreamerbotFollow('Twitch', { targetUser: { id: '1', name: 'F' } }));
+        for (const t of ['PollCreated', 'PollCompleted']) fire(t, () => yt.feedStreamerbotPoll('Twitch', t, { id: 'p1', title: 'Q', choices: [{ title: 'A', votes: 1 }] }));
+        for (const t of ['Created', 'Locked', 'Completed', 'Canceled']) fire(t, () => yt.feedStreamerbotPrediction('Prediction' + t, { id: 'r1', title: 'Q', winning_outcome_id: '1', outcomes: [{ id: '1', title: 'A' }] }));
         fire('superchat', () => yt.feedYouTubeEvent('SuperChat', { eventId: 's1', amount: '$5', message: 'hi', user: { id: 'UC1', name: 'Y' } }));
         return seen;
       });
     }
     ok('Alerts: nothing shows by default, and each option shows only its own type', JSON.stringify(got) === JSON.stringify({
       '': [], sub: ['resub'], gift: ['subgift'], raid: ['raid'], bits: ['cheer', 'kicks', 'superchat'], streak: ['viewermilestone'], announcement: ['announcement'], charity: ['charitydonation'], follow: ['follow'],
+      poll: ['PollCreated', 'PollCompleted'], prediction: ['Created', 'Locked', 'Completed', 'Canceled'],
     }), JSON.stringify(got));
     await ap.goto(`${BASE}/alerts.html?demo=1&time=1&raid=1`);
     await ap.waitForSelector('#alerts .msg');
@@ -1391,6 +1394,77 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     }
     const names = [...(want?.Twitch ? ['Ann', 'Ann', 'Bea'] : []), ...(want?.Kick ? ['Cat'] : [])].map((n) => `${n} is now following!`);
     ok(`Alerts: follows from Streamer.bot (${q})`, JSON.stringify(events) === JSON.stringify(want) && JSON.stringify(seen) === JSON.stringify(names), JSON.stringify({ events, seen }));
+    await ap.close();
+  }
+  // Polls and predictions come over Streamer.bot too: start and result alerts, never one per vote.
+  {
+    const TW_POLL = ['PollCreated', 'PollCompleted', 'PollTerminated'];
+    const PRED = ['PredictionCreated', 'PredictionLocked', 'PredictionCompleted', 'PredictionCanceled'];
+    const subscribed = async (q) => {
+      const ap = await browser.newPage();
+      ap.on('pageerror', (e) => errors.push('polls: ' + e.message));
+      let bot, events = null;
+      await ap.routeWebSocket(/^wss:/, () => {});
+      await ap.routeWebSocket('ws://127.0.0.1:8080/', (ws) => {
+        bot = ws;
+        ws.onMessage((m) => { const d = JSON.parse(m); events = d.events; ws.send(JSON.stringify({ id: d.id, events, status: 'ok' })); });
+      });
+      await ap.goto(`${BASE}/alerts.html?demo=0&time=1&${q}`);
+      await ap.waitForTimeout(400);
+      return { ap, events, send: (source, type, data) => bot.send(JSON.stringify({ event: { source, type }, data })) };
+    };
+    const subs = {};
+    for (const q of ['twitch=chan&poll=1', 'twitch=chan&prediction=1', 'twitch=chan&follow=1&poll=1&prediction=1', 'kickchatroom=1&poll=1&prediction=1', 'youtube=1&poll=1', 'youtube=1&sub=1']) {
+      const s = await subscribed(q);
+      subs[q] = s.events && { tw: s.events.Twitch, yt: s.events.YouTube?.filter((e) => e.startsWith('Poll')) };
+      await s.ap.close();
+    }
+    ok('Alerts: polls and predictions subscribe only when on, and only for channels that have them', JSON.stringify(subs) === JSON.stringify({
+      'twitch=chan&poll=1': { tw: TW_POLL }, 'twitch=chan&prediction=1': { tw: PRED }, 'twitch=chan&follow=1&poll=1&prediction=1': { tw: ['Follow', ...TW_POLL, ...PRED] },
+      'kickchatroom=1&poll=1&prediction=1': null, 'youtube=1&poll=1': { yt: ['PollStarted', 'PollClosed'] }, 'youtube=1&sub=1': { yt: [] },
+    }), JSON.stringify(subs));
+
+    const { ap, send } = await subscribed('twitch=chan&youtube=1&poll=1&prediction=1');
+    // Read each alert as it is added.
+    await ap.evaluate(() => {
+      window.seen = [];
+      new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach((n) => window.seen.push([n.querySelector('.sys-text').textContent, n.querySelector('.alert-detail')?.textContent || ''].join(' | '))))).observe(document.getElementById('alerts'), { childList: true });
+    });
+    const poll = (id, ...votes) => ({ id, title: 'Next game?', choices: votes.map((v, i) => ({ id: String(i), title: ['Hades', 'Celeste', 'Tetris'][i], votes: v, channel_points_votes: 0 })) });
+    const pred = (id, extra) => ({ id, title: 'Win?', outcomes: [{ id: 'y', title: 'Yes', users: 1, channel_points: 30000 }, { id: 'n', title: 'No', users: 5, channel_points: 10000 }], ...extra });
+    send('Twitch', 'PollCreated', poll('1', 0, 0, 0));
+    send('Twitch', 'PollCreated', poll('1', 0, 0, 0)); // repeat
+    send('Twitch', 'PollUpdated', poll('1', 5, 0, 0));
+    send('Twitch', 'PollCompleted', poll('1', 62, 30, 8));
+    send('Twitch', 'PollArchived', poll('1', 62, 30, 8));
+    send('Twitch', 'PollTerminated', poll('2', 2, 2, 1)); // ended early, tied
+    send('Twitch', 'PollCompleted', poll('3', 0, 0));
+    send('Twitch', 'PollCompleted', { id: '4', title: 'No choices sent' });
+    send('Twitch', 'PollCompleted', { id: '5' });         // no title: no alert
+    send('Twitch', 'PollTerminated', null);
+    send('Twitch', 'PredictionCreated', pred('1'));
+    send('Twitch', 'PredictionLocked', pred('1'));
+    send('Twitch', 'PredictionCompleted', pred('1', { winning_outcome_id: 'y' }));
+    send('Twitch', 'PredictionCompleted', pred('2', {})); // no winner: no alert
+    send('Twitch', 'PredictionCanceled', pred('3'));
+    send('YouTube', 'PollStarted', { eventId: 'y1', question: 'Tea?', options: [{ text: 'Yes', votes: 0 }, { text: 'No', votes: 0 }] });
+    send('YouTube', 'PollClosed', { eventId: 'y1', question: 'Tea?', totalVotes: 1, options: [{ text: 'Yes', votes: 1 }, { text: 'No', votes: 0 }] });
+    const want = [
+      'Poll started: Next game? | Hades · Celeste · Tetris',
+      'Poll ended: Hades won with 62% of 100 votes | Next game?',
+      'Poll ended: tie between Hades and Celeste (40% each) | Next game?',
+      'Poll ended: no votes | Next game?',
+      'Poll ended: No choices sent | ',
+      'Prediction started: Win? | Yes · No',
+      'Prediction locked: Win? | 40,000 points in play · Yes 75% · No 25%',
+      'Prediction result: Yes wins! | Win? · 40,000 points to 1 viewer',
+      'Prediction canceled: Win? | Points are refunded',
+      'Poll started: Tea? | Yes · No',
+      'Poll ended: Yes won with 100% of 1 vote | Tea?',
+    ];
+    await ap.waitForTimeout(want.length * 1700 + 1500);
+    const seen = await ap.evaluate(() => window.seen);
+    ok('Alerts: poll and prediction starts and results, once each, none for votes or unusable events', JSON.stringify(seen) === JSON.stringify(want), JSON.stringify(seen));
     await ap.close();
   }
   // The follow and charity hearts are white symbols like the sub star, not red emoji images.

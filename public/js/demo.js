@@ -3,7 +3,7 @@
 import { stv } from "./seventv.js";
 import { feedTwitchLine } from "./twitch.js";
 import { feedKickEvent } from "./kick.js";
-import { feedYouTubeEvent, feedStreamerbotFollow } from "./youtube.js";
+import { feedYouTubeEvent, feedStreamerbotFollow, feedStreamerbotPoll, feedStreamerbotPrediction } from "./youtube.js";
 
 const FEELSDANK = "01GCVYQFF00002V2TK95VWTGZJ"; // FeelsDankMan
 const STEER = "01FHPDFPMG000DWASEV07BSCYM";     // SteerR (zero-width)
@@ -74,6 +74,11 @@ const alertEvents = {
   announcement: () => feedTwitchLine(`@badges=moderator/1;color=#00FF7F;display-name=ModSquad;emotes=;id=demo-ann${n};login=modsquad;msg-id=announcement;msg-param-color=PURPLE;system-msg=;user-id=9002 :tmi.twitch.tv USERNOTICE #demo :new video is out tomorrow`),
   charity: () => feedTwitchLine(`@badges=;color=#FFD700;display-name=Cheerleader;emotes=;id=demo-charity${n};login=cheerleader;msg-id=charitydonation;system-msg=Cheerleader:\\sDonated\\s$25\\sto\\ssupport\\sa\\sgood\\scause;user-id=9005 :tmi.twitch.tv USERNOTICE #demo`),
   follow: () => feedStreamerbotFollow("Twitch", { targetUser: { id: "demo" + n, login: "newfriend", name: "NewFriend" } }),
+  poll: () => feedStreamerbotPoll("Twitch", "PollCreated", { id: "demo" + n, title: "Which game next?", choices: [{ title: "Hades" }, { title: "Celeste" }, { title: "Tetris" }] }),
+  prediction: () => feedStreamerbotPrediction("PredictionCompleted", {
+    id: "demo" + n, title: "Will we beat the boss?", winning_outcome_id: "1",
+    outcomes: [{ id: "1", title: "Yes", users: 37, channel_points: 30000 }, { id: "2", title: "No", users: 21, channel_points: 18200 }],
+  }),
 };
 export function startAlertDemo({ time, on, image }) {
   const types = Object.keys(alertEvents).filter(on).sort((a, b) => !!image(b) - !!image(a));

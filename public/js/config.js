@@ -88,8 +88,10 @@ export const ALERT_DEFAULTS = {
   minkicks: 0,      // Kick gifts below this many Kicks are skipped (0 = all)
   // Which alerts show, one per type: all off until ticked
   sub: false, gift: false, raid: false, bits: false, streak: false, announcement: false, charity: false, follow: false,
+  poll: false, prediction: false,
   // Image or GIF links shown above the box, one per type of alert ("" = none)
   imgsub: "", imggift: "", imgraid: "", imgbits: "", imgstreak: "", imgannouncement: "", imgcharity: "", imgfollow: "",
+  imgpoll: "", imgprediction: "",
 };
 const A = ALERT_DEFAULTS;
 export const alerts = {
