@@ -167,7 +167,7 @@ body.hide-twitch-icon .plat.twitch, body.hide-kick-icon .plat.kick, body.hide-yo
    Moving modifiers win, as :where() keeps this at the lowest specificity. */
 :where(#chat .text) > :where(.emote-stack.pop-in) { animation: pop-in 600ms ease-out backwards paused; }
 :where(#chat .text) > :where(.emote-stack.pop-in.ready) { animation-play-state: running; }
-@keyframes pop-in { 0% { scale: 0; } 45% { scale: 1.2; } 65% { scale: .9; } 82% { scale: 1.05; } 100% { scale: 1; } }
+@keyframes pop-in { 0% { scale: 0 1; } 45% { scale: 1.2 1; } 65% { scale: .9 1; } 82% { scale: 1.05 1; } 100% { scale: 1 1; } } /* sideways only (Tyler) */
 
 /* emote modifiers (BTTV w! h! v! c! l! r! p! s!, FFZ ffzW ffzX ffzY ffzSpin …) */
 .emote { transform: rotate(var(--rot, 0deg)) scale(var(--sx, 1), var(--sy, 1)); }

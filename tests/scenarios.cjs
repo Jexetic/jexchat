@@ -1716,13 +1716,13 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   r = await E(pg, async () => {
     const a = pops()[0], stack = a.effect.target, row = stack.closest('.msg');
     a.pause();
-    const at = [0, 0.45, 0.65, 1].map((p) => { a.currentTime = p * 599.9; const b = stack.getBoundingClientRect(); return { w: b.width, mid: Math.round(b.left + b.width / 2), row: row.offsetHeight }; });
+    const at = [0, 0.45, 0.65, 1].map((p) => { a.currentTime = p * 599.9; const b = stack.getBoundingClientRect(); return { w: b.width, h: b.height, mid: Math.round(b.left + b.width / 2), row: row.offsetHeight }; });
     a.play(); a.finish();
     await T.wait(50);
     return { at, alt: stack.firstChild.alt, left: pops().length, scale: getComputedStyle(stack).scale };
   });
-  ok('widepeepoHappy expands from its middle with a bounce, without moving the row',
-    r.alt === 'widepeepoHappy' && r.at[0].w < 1 && r.at[1].w > r.at[3].w * 1.1 && r.at[2].w < r.at[3].w * 0.95 && r.at.every((x) => Math.abs(x.mid - r.at[3].mid) <= 1 && x.row === r.at[3].row), JSON.stringify(r));
+  ok('widepeepoHappy expands only sideways from its middle with a bounce, without moving the row',
+    r.alt === 'widepeepoHappy' && r.at[0].w < 1 && r.at[1].w > r.at[3].w * 1.1 && r.at[2].w < r.at[3].w * 0.95 && r.at.every((x) => Math.abs(x.mid - r.at[3].mid) <= 1 && Math.abs(x.h - r.at[3].h) < 0.1 && x.row === r.at[3].row), JSON.stringify(r));
   ok('The entrance plays once and leaves nothing running', r.left === 0 && r.scale === 'none', JSON.stringify(r));
   r = await E(pg, async () => {
     const out = {};
