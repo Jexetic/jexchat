@@ -279,13 +279,11 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     const still = text('asshole spic');
     T.msg(321, 'replier', 'ok', { tags: ';reply-parent-display-name=Shithead;reply-parent-user-login=shithead;reply-parent-msg-body=hi' });
     const reply = T.rows().pop().querySelector('.reply').textContent;
-    T.msg(322, 'Moddy', '!poll Fuck this? | shit | fine', { tags: ';badges=moderator/1' });
-    const poll = document.querySelector('.poll').textContent;
     T.kick('RewardRedeemedEvent', { reward_title: 'TTS', username: 'u', user_input: 'shit [emote:37226:KEKW]' });
-    return { words, still, reply, poll, redeem: document.querySelector('.kind-redeem').textContent };
+    return { words, still, reply, redeem: document.querySelector('.kind-redeem').textContent };
   });
   ok('Swear filter leaves "ass" and place names alone', r.words === 'kick ass, asses, Fukushima Fukuoka Cumberland Cumbria spiced spicier spiciest' && r.still === '******* ****', JSON.stringify(r));
-  ok('Swear filter covers reply names, polls and redeem text', !/shit|fuck/i.test(r.reply + r.poll + r.redeem) && r.poll.includes('fine'), JSON.stringify(r));
+  ok('Swear filter covers reply names and redeem text', !/shit|fuck/i.test(r.reply + r.redeem), JSON.stringify(r));
   await pg.close();
 
   // 8c. pin=10: events stay on screen for 10 seconds (old pintime=2 ignored)
@@ -1163,32 +1161,29 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   r.back = await E(pg, async () => { const box = document.getElementById('chatbox'); T.msg(1, 'Viewer', 'back down'); await T.wait(200); return box.scrollHeight - box.scrollTop - box.clientHeight < 2; });
   ok('Dock mode: wheel up holds, wheel back down follows again', r.held && r.back, JSON.stringify(r));
   await pg.close();
-  // A poll card or a shorter window shrinks the chat box, not the chat: the newest row must stay in view.
+  // A shorter window shrinks the chat box, not the chat: the newest row must stay in view.
   pg = await open('demo=0&dock=1');
   r = await E(pg, async () => {
     const box = document.getElementById('chatbox');
     const gap = () => Math.round(box.scrollHeight - box.scrollTop - box.clientHeight);
     for (let i = 0; i < 60; i++) T.msg(1, 'Viewer', 'line ' + i);
     await T.wait(200);
-    const h = box.clientHeight;
-    T.msg(2, 'Moddy', '!poll 60 Best map? | Dust | Mirage', { tags: ';badges=moderator/1' });
-    await T.wait(300);
-    return { shrunk: h - box.clientHeight, poll: gap() };
+    return { start: gap() };
   });
   await pg.setViewportSize({ width: 520, height: 400 });
   await pg.waitForTimeout(200);
   r.shorter = await E(pg, () => { const box = document.getElementById('chatbox'); return Math.round(box.scrollHeight - box.scrollTop - box.clientHeight); });
-  // Scrolled up, a new poll must leave the view alone.
-  r.held = await E(pg, async () => {
+  // Scrolled up, a shorter window must leave the view alone.
+  const top = await E(pg, async () => {
     const box = document.getElementById('chatbox');
     box.dispatchEvent(new WheelEvent('wheel', { deltaY: -100 })); box.scrollTop -= 300; box.dispatchEvent(new Event('scroll'));
     await T.wait(100);
-    const top = box.scrollTop;
-    T.msg(2, 'Moddy', '!poll 60 Longer one? | A | B | C | D', { tags: ';badges=moderator/1' });
-    await T.wait(300);
-    return box.scrollTop === top;
+    return box.scrollTop;
   });
-  ok('Dock mode: newest message stays in view when a poll starts or the window gets shorter', r.shrunk > 50 && r.poll < 2 && r.shorter < 2 && r.held, JSON.stringify(r));
+  await pg.setViewportSize({ width: 520, height: 300 });
+  await pg.waitForTimeout(200);
+  r.held = await E(pg, (top) => document.getElementById('chatbox').scrollTop === top, top);
+  ok('Dock mode: newest message stays in view when the window gets shorter', r.start < 2 && r.shorter < 2 && r.held, JSON.stringify(r));
   await pg.close();
   // Dock mode: links in chat are clickable and open in a new tab; the overlay keeps plain text.
   for (const q of ['demo=0&dock=1', 'demo=0']) {
@@ -1596,42 +1591,14 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Alerts generator preview is at most 500px wide and centered', r.w > 0 && r.w <= 500 && Math.abs(r.left - r.right) <= 1, JSON.stringify(r));
   await pg.close();
 
-  // 18. Chat polls: mods and broadcasters start them, number votes count once per person across platforms
+  // 18. Chat polls were removed: !poll and number messages are plain chat, with no poll card
   pg = await open();
-  r = await E(pg, async () => {
-    const out = {};
-    T.msg(30, 'viewer', '!poll 30 Best map? | Dust | Mirage');
-    out.viewerIgnored = !document.querySelector('.poll') && T.texts().some((t) => t.includes('!poll'));
-    T.msg(31, 'Moddy', '!poll 45 Best map? | Dust | Mirage | Inferno', { tags: ';badges=moderator/1' });
-    out.cmdHidden = !T.texts().some((t) => t.includes('Inferno'));
-    T.msg(40, 'a', '1'); T.msg(41, 'b', '2'); T.msg(41, 'b', '3'); T.msg(42, 'c', '9'); T.msg(43, 'd', '2 please');
-    T.kmsg(50, 'kicker', '3');
-    const pct = () => [...document.querySelectorAll('.poll-pct')].map((e) => e.textContent);
-    out.during = pct();
-    out.q = document.querySelector('.poll-q').textContent;
-    out.time = document.querySelector('.poll-time').textContent;
-    out.votesShown = T.texts().filter((t) => /: [123]$/.test(t)).length;
-    out.firstInPins = document.querySelector('#pins').firstElementChild?.classList.contains('poll');
-    T.kmsg(51, 'Streamer', '!endpoll', { badges: [{ type: 'broadcaster', text: 'Broadcaster' }] });
-    out.final = document.querySelector('.poll-time').textContent;
-    out.win = [...document.querySelectorAll('.poll-opt.win .poll-label')].map((e) => e.textContent);
-    T.msg(44, 'late', '1');
-    out.after = pct();
-    await T.wait(600); // pins check runs every 500ms and must leave the poll alone
-    out.stillThere = !!document.querySelector('.poll:not(.out)');
-    T.msg(31, 'Moddy', '!poll Yes or no? | Yes | No', { tags: ';badges=moderator/1' });
-    out.replaced = document.querySelectorAll('.poll:not(.out)').length === 1 && document.querySelector('.poll:not(.out) .poll-time').textContent.startsWith('1:00');
-    T.msg(31, 'Moddy', '!poll 20 Pizza or tacos? // Pizza // Tacos | Both', { tags: ';badges=moderator/1' });
-    out.slashes = [...document.querySelectorAll('.poll:not(.out) .poll-label')].map((e) => e.textContent).join(',') + ' ' + document.querySelector('.poll:not(.out) .poll-q').textContent;
-    T.msg(31, 'Moddy', '!poll just a question', { tags: ';badges=moderator/1' });
-    out.noOptionsShown = T.texts().some((t) => t.includes('!poll just a question'));
-    return out;
+  r = await E(pg, () => {
+    T.msg(31, 'Moddy', '!poll 45 Best map? | Dust | Mirage', { tags: ';badges=moderator/1' });
+    T.msg(40, 'a', '1');
+    return { texts: T.texts(), pins: document.getElementById('pins').children.length };
   });
-  ok("Poll: viewers can't start one; a mod's !poll starts it and is hidden", r.viewerIgnored && r.cmdHidden && r.firstInPins && r.q === 'Best map?' && /^0:4[45] · type 1–3$/.test(r.time), JSON.stringify(r));
-  ok('Poll: one vote per person (last counts), out-of-range and non-number messages ignored, Kick counts', JSON.stringify(r.during) === '["33% (1)","0% (0)","67% (2)"]' && r.votesShown === 4, JSON.stringify(r));
-  ok('Poll: !endpoll from a Kick broadcaster shows final results with the winner; late votes ignored', r.final === 'Final · 3 votes' && JSON.stringify(r.win) === '["Inferno"]' && JSON.stringify(r.after) === JSON.stringify(r.during) && r.stillThere, JSON.stringify(r));
-  ok('Poll: a new !poll replaces the old one (60s default); one without options shows as chat', r.replaced && r.noOptionsShown, JSON.stringify(r));
-  ok('Poll: // separates options like |', r.slashes === 'Pizza,Tacos,Both Pizza or tacos?', JSON.stringify(r));
+  ok('!poll from a mod is a normal message, with no poll card', r.texts.length === 2 && r.texts[0].includes('!poll 45 Best map?') && r.pins === 0, JSON.stringify(r));
   await pg.close();
 
   // 19. Right-to-left names stay left of their message, whatever it starts with
@@ -1692,12 +1659,6 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     return [reply('日本語', 'nihongo', '@日本語 hello'), reply('Alice', 'alice', '@Alice hello'), reply('日本語', 'nihongo', '@nihongo hello')];
   });
   ok('Replies drop the "@name" for display names that differ from the login', r.join() === 'hello,hello,hello', JSON.stringify(r));
-  r = await E(pg, () => {
-    T.msg(81, 'Mod', '!poll Best Kappa ? | Kappa | LUL', { emotes: '25:11-15,21-25/425618:29-31', tags: ';badges=moderator/1' });
-    T.msg(82, 'Voter', '1 Kappa', { emotes: '25:2-6' }); // not just a number: no vote
-    return { q: document.querySelector('.poll-q')?.textContent, o: [...document.querySelectorAll('.poll-label')].map((e) => e.textContent), pct: document.querySelector('.poll-pct')?.textContent };
-  });
-  ok('Poll: Twitch emotes in the question and options show as their names', r.q === 'Best Kappa ?' && r.o.join() === 'Kappa,LUL' && r.pct === '0% (0)', JSON.stringify(r));
   r = await E(pg, () => {
     const kappa = (uid) => T.msg(uid, 'c' + uid, 'Kappa', { emotes: '25:0-4' });
     kappa(83); const second = kappa(84);

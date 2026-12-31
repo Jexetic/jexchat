@@ -5,7 +5,6 @@ import { tokenize } from "./tokenize.js";
 import { cleanText, cleanName, LINK } from "./filter.js";
 import { pronounsFor } from "./pronouns.js";
 import { appendText, emojiSpan } from "./emoji.js";
-import { pollMessage } from "./poll.js";
 
 const chat = document.getElementById("chat");
 const pins = document.getElementById("pins");
@@ -37,7 +36,7 @@ if (config.dock && chat) {
     box.style.overflowAnchor = follow ? "none" : "";
   });
   box.style.overflowAnchor = "none";
-  // The box too: a poll card or a shorter window shrinks it without changing the chat's height.
+  // The box too: a shorter window shrinks it without changing the chat's height.
   const resized = new ResizeObserver(() => { if (follow) toBottom(); });
   resized.observe(chat);
   resized.observe(box);
@@ -422,7 +421,7 @@ function checkPins() {
       pins.append(row);
     }
   }
-  const live = [...pins.children].filter((r) => r.classList.contains("msg") && !r.classList.contains("out")); // not the poll card
+  const live = [...pins.children].filter((r) => !r.classList.contains("out"));
   for (const row of live) if (!pinned(row)) removeRow(row, true);
   const still = live.filter(pinned);
   for (let i = 0; i < still.length - PIN_MAX; i++) removeRow(still[i], true);
@@ -500,7 +499,6 @@ export function addMessage(m) {
   if (m.id && deletedIds.has(m.id)) return;
   if (!firstSighting(m.id)) return;
   if (config.ignore.has((m.login || m.user || "").toLowerCase())) return;
-  if (pollMessage(m)) return; // !poll and !endpoll from mods aren't shown (poll.js)
 
   // Emote-only messages may join a combo instead of getting their own row. Highlighted ones
   // (redeems, bits, announcements…) always keep their own; first-time chatters may join.

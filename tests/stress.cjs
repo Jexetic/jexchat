@@ -251,19 +251,15 @@ const FAKE_WS = () => {
         for (const [i, host] of ['gif.test', 'widegif.test', 'tallgif.test'].entries()) msg(host, 40 + i, 'gifer' + i, '[Wow GIF] nice', { tags: `;gifs=0-8|g${i}|https://${host}/g.gif` });
         for (let i = 0; i < 4; i++) T.msg(50 + i, 'v' + i, 'VeryWide');
         for (let i = 0; i < 4; i++) T.msg(55 + i, 'w' + i, 'Wide');
-        T.msg(60, 'Moddy', '!poll 60 Best map? | Dust | A much longer option label that has to wrap onto a second line here | Inferno', { tags: ';badges=moderator/1' });
-        T.msg(61, 'voter', '2');
         // Until every image and lookup is in, plus a moment for load handlers.
         for (let i = 0; i < 60 && ([...document.images].some((im) => !im.complete) || !document.querySelector('.gif')); i++) await T.wait(50);
         await T.wait(200);
         // The special parts must really be there, or the heights below prove nothing.
-        const has = { redeem: '.hl-redeem', gif: '.gif', bits: '.cheer-img', pronouns: '.pronouns:not(:empty)', 'very wide emote': '.line .emote.capped', 'very wide combo': '.combo .emote.capped', 'w! emote': '.emote.fx-wide', 'zero-width': '.emote-stack > .emote + .zw', 'zero-width on emoji': '.emoji-stack > .emoji + .zw', emoji: '.text > .emoji', 'reply to emoji': '.reply .emoji', poll: '.poll' };
+        const has = { redeem: '.hl-redeem', gif: '.gif', bits: '.cheer-img', pronouns: '.pronouns:not(:empty)', 'very wide emote': '.line .emote.capped', 'very wide combo': '.combo .emote.capped', 'w! emote': '.emote.fx-wide', 'zero-width': '.emote-stack > .emote + .zw', 'zero-width on emoji': '.emoji-stack > .emoji + .zw', emoji: '.text > .emoji', 'reply to emoji': '.reply .emoji' };
         const gone = Object.keys(has).filter((k) => !document.querySelector(has[k]));
-        const measure = (tag) => [...document.querySelectorAll('#chat > .msg, #pins > .msg, #pins > .poll')]
-          .map((row) => [(names[row.dataset.id] || row.className.replace(/\b(msg|enter)\b/g, '').trim()) + tag, row.getBoundingClientRect().height]);
-        const rows = measure('');
-        T.feed('@badges=moderator/1;display-name=Moddy;id=endp;room-id=1;user-id=60 :moddy!x@x PRIVMSG #c :!endpoll');
-        return { gone, rows: [...rows, ...measure(' (ended)').filter(([n]) => n.startsWith('poll'))] };
+        const rows = [...document.querySelectorAll('#chat > .msg, #pins > .msg')]
+          .map((row) => [(names[row.dataset.id] || row.className.replace(/\b(msg|enter)\b/g, '').trim()), row.getBoundingClientRect().height]);
+        return { gone, rows };
       });
       for (const k of r.gone) missing.add(k);
       for (const [cls, h] of r.rows) if (Math.abs(h - Math.round(h)) > 0.01) bad.push(`size ${size} scale ${scale} ${cls}: ${h.toFixed(2)}px`);
