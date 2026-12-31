@@ -156,7 +156,7 @@ export function setNameColor(row, color, fallbackName) {
 const MOVING = new Set(["spin", "slide", "arrive", "leave", "jam", "bounce", "shake", "rainbow"]);
 
 // Emotes that play a one-time animation when their message appears: name -> CSS class on the stack.
-const ENTRANCES = new Map([["widepeepoHappy", "pop-in"], ["Cinema", "hands-up"], ["CINEMA", "hands-up"]]);
+const ENTRANCES = new Map([["widepeepoHappy", "pop-in"], ["Cinema", "hands-up"]]);
 
 // An emote that won't load becomes its name as plain text, outside the emote box, so the
 // line doesn't change height. A zero-width emote that won't load just goes away.
