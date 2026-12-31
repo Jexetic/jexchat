@@ -129,16 +129,74 @@ function handleFollow(source, d) {
   addSystem({ platform, kind: "follow", id: d.isTest ? "" : `follow-${platform}-${u.id || name}`, user: name, text: `${name} is now following!` });
 }
 
+// Polls and predictions (alerts overlay only). Streamer.bot doesn't document the Twitch payloads: the
+// fields are from its npm client's types. YouTube's polls (`question`, `options`) are in its docs.
+// Votes coming in (…Updated) are left out: they would flood the alerts. A poll ended early is
+// "terminated" on Twitch; an archived one was taken down, so it gets no result.
+const POLL_EVENTS = { Twitch: ["PollCreated", "PollCompleted", "PollTerminated"], YouTube: ["PollStarted", "PollClosed"] };
+const PREDICTION_EVENTS = ["PredictionCreated", "PredictionLocked", "PredictionCompleted", "PredictionCanceled"];
+
+const count = (v) => Math.max(0, Number(v) || 0);
+const sum = (list, key) => list.reduce((t, o) => t + o[key], 0);
+const plural = (n, word) => `${n.toLocaleString("en-US")} ${word}${n === 1 ? "" : "s"}`;
+const names = (list) => list.map((o) => o.name).join(" · ");
+
+function handlePoll(source, type, d) {
+  const title = d?.title || d?.question;
+  if (!title) return console.warn("[streamer.bot] poll without a title", type, d);
+  const platform = source.toLowerCase();
+  const choices = (d.choices || d.options || []).filter(Boolean)
+    .map((c) => ({ name: c.title || c.text || "", votes: count(c.votes) })).filter((c) => c.name);
+  const start = type === "PollCreated" || type === "PollStarted";
+  const id = d.id || d.eventId;
+  const alert = { platform, id: id && !d.isTest ? `poll-${platform}-${id}-${start ? "start" : "end"}` : "" };
+  if (start) return addSystem({ ...alert, kind: "pollstart", text: `Poll started: ${title}`, detail: names(choices) });
+  if (!choices.length) return addSystem({ ...alert, kind: "pollend", text: `Poll ended: ${title}` });
+  const total = sum(choices, "votes");
+  const top = Math.max(...choices.map((c) => c.votes));
+  const best = choices.filter((c) => c.votes === top);
+  const share = `${Math.round((top / total) * 100)}%`;
+  const result = !total ? "no votes"
+    : best.length > 1 ? `tie between ${best.map((c) => c.name).join(" and ")} (${share} each)`
+    : `${best[0].name} won with ${share} of ${plural(total, "vote")}`;
+  addSystem({ ...alert, kind: "pollend", text: `Poll ended: ${result}`, detail: title });
+}
+
+function handlePrediction(type, d) {
+  const title = d?.title;
+  if (!title) return console.warn("[streamer.bot] prediction without a title", type, d);
+  const step = type.replace("Prediction", "").toLowerCase();
+  const outcomes = (d.outcomes || []).filter(Boolean)
+    .map((o) => ({ id: o.id, name: o.title || "", users: count(o.users), points: count(o.channel_points) })).filter((o) => o.name);
+  const total = sum(outcomes, "points");
+  const alert = { platform: "twitch", kind: "prediction" + step, id: d.id && !d.isTest ? `prediction-${d.id}-${step}` : "" };
+  if (step === "created") return addSystem({ ...alert, text: `Prediction started: ${title}`, detail: names(outcomes) });
+  if (step === "canceled") return addSystem({ ...alert, text: `Prediction canceled: ${title}`, detail: "Points are refunded" });
+  if (step === "locked") {
+    const shares = outcomes.map((o) => `${o.name} ${Math.round((o.points / total) * 100)}%`).join(" · ");
+    return addSystem({ ...alert, text: `Prediction locked: ${title}`, detail: total ? `${plural(total, "point")} in play · ${shares}` : names(outcomes) });
+  }
+  const winId = d.winning_outcome_id || d.winning_outcome?.id;
+  const won = outcomes.find((o) => o.id === winId);
+  const winner = won?.name || d.winning_outcome?.title;
+  if (!winner) return console.warn("[streamer.bot] prediction result without a winner", d);
+  const paid = won?.users && total ? ` · ${plural(total, "point")} to ${plural(won.users, "viewer")}` : "";
+  addSystem({ ...alert, text: `Prediction result: ${winner} wins!`, detail: title + paid });
+}
+
 // Streamer.bot's WebSocket server: "host:port" from the URL, default 127.0.0.1:8080.
 // `youtube` subscribes to YouTube chat, `system` to system messages and `rewards`
 // to the names of Twitch channel point rewards (both chat overlay only).
-// `follows` lists the platforms ("Twitch", "Kick") to get new followers from (alerts overlay only).
-export function connectYouTube(addr, { youtube = true, system = false, rewards = false, follows = [] } = {}) {
+// `follows` lists the platforms ("Twitch", "Kick") to get new followers from, `polls` those
+// ("Twitch", "YouTube") to get polls from; `predictions` is Twitch's (all alerts overlay only).
+export function connectYouTube(addr, { youtube = true, system = false, rewards = false, follows = [], polls = [], predictions = false } = {}) {
   const events = {};
-  if (youtube) events.YouTube = EVENTS;
+  if (youtube) events.YouTube = [...EVENTS];
   if (system) events.General = ["Custom"];
   if (rewards) events.Twitch = ["RewardRedemption"];
   for (const source of follows) (events[source] ||= []).push("Follow");
+  for (const source of polls) (events[source] ||= []).push(...POLL_EVENTS[source]);
+  if (predictions) (events.Twitch ||= []).push(...PREDICTION_EVENTS);
   const url = "ws://" + addr + "/";
   let attempt = 0;
   let refused = false; // the server wants a password: retrying won't help
@@ -175,6 +233,10 @@ export function connectYouTube(addr, { youtube = true, system = false, rewards =
         } else if (d.id === "jexchat") {
           if (d.status === "ok") { attempt = 0; setStatus("Streamer.bot", "connected to " + addr); }
           else setStatus("Streamer.bot", "refused the subscription: " + (d.error || "unknown error"), true);
+        } else if (polls.includes(d.event?.source) && POLL_EVENTS[d.event.source].includes(d.event.type)) {
+          handlePoll(d.event.source, d.event.type, d.data);
+        } else if (predictions && d.event?.source === "Twitch" && PREDICTION_EVENTS.includes(d.event.type)) {
+          handlePrediction(d.event.type, d.data);
         } else if (d.event?.source === "YouTube") {
           if (youtube) handleEvent(d.event.type, d.data);
         } else if (system && d.event?.source === "General" && d.event.type === "Custom") {
@@ -198,4 +260,6 @@ export function connectYouTube(addr, { youtube = true, system = false, rewards =
 // Lets the tests and the demo feed Streamer.bot events through the real handler.
 export const feedYouTubeEvent = (type, data) => handleEvent(type, data);
 export const feedStreamerbotFollow = (source, data) => handleFollow(source, data);
+export const feedStreamerbotPoll = (source, type, data) => handlePoll(source, type, data);
+export const feedStreamerbotPrediction = (type, data) => handlePrediction(type, data);
 export const feedStreamerbotCustom = (data) => handleCustom(data);

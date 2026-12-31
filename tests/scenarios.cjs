@@ -585,57 +585,18 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('YouTube logo hidden by default, no 7TV lookup for YouTube users', r.hidden && r.sent === 0, JSON.stringify(r));
   await pg.close();
 
-  // 14a3. Legacy YouTube chat (ytlegacy) (actions as the relay forwards them from YouTube)
-  pg = await open('demo=0&fade=0&youtubeicon=1');
-  r = await E(pg, async () => {
-    const { feedYouTubeActions: yt, feedYouTubeStatus: st } = await import('/js/youtube-legacy.js');
-    // A real (1px) image, so a failed load can't swap the sticker for its text fallback.
-    const STICKER = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
-    const item = (id, ch, name, runs, badges = []) => ({ addChatItemAction: { item: { liveChatTextMessageRenderer: { id, authorName: { simpleText: name }, authorExternalChannelId: ch, authorBadges: badges, message: { runs } } } } });
-    yt([
-      item('y1', 'UCaaaaaaaaaaaaaaaaaaaaaa', '@Alice', [{ text: 'hi ' }, { emoji: { emojiId: 'UCx/abc', shortcuts: [':chan_emote:'], isCustomEmoji: true, image: { thumbnails: [{ url: 'https://yt3.ggpht.com/e1' }] } } }, { text: ' ' }, { emoji: { emojiId: '😀', shortcuts: [':grin:'] } }],
-        [{ liveChatAuthorBadgeRenderer: { icon: { iconType: 'MODERATOR' } } }, { liveChatAuthorBadgeRenderer: { customThumbnail: { thumbnails: [{ url: 'https://yt3.ggpht.com/m1' }] }, tooltip: 'Member (6 months)' } }]),
-      item('y2', 'UCbbbbbbbbbbbbbbbbbbbbbb', '@Bob', [{ text: 'delete me' }]),
-      item('y3', 'UCcccccccccccccccccccccc', '@Carl', [{ text: 'ban me 1' }]),
-      item('y4', 'UCcccccccccccccccccccccc', '@Carl', [{ text: 'ban me 2' }]),
-      { addChatItemAction: { item: { liveChatPaidMessageRenderer: { id: 'y5', authorName: { simpleText: '@Rich' }, authorExternalChannelId: 'UCdddddddddddddddddddddd', purchaseAmountText: { simpleText: '$20.00' }, bodyBackgroundColor: 4294953512, message: { runs: [{ text: 'great stream' }] } } } } },
-      { addChatItemAction: { item: { liveChatMembershipItemRenderer: { id: 'y6', authorName: { simpleText: '@Newbie' }, authorExternalChannelId: 'UCeeeeeeeeeeeeeeeeeeeeee', headerSubtext: { runs: [{ text: 'Welcome to Chan!' }] } } } } },
-      { addChatItemAction: { item: { liveChatMembershipItemRenderer: { id: 'y7', authorName: { simpleText: '@Vet' }, authorExternalChannelId: 'UCffffffffffffffffffffff', headerPrimaryText: { runs: [{ text: 'Member for ' }, { text: '12' }, { text: ' months' }] }, headerSubtext: { simpleText: 'Gold' }, message: { runs: [{ text: 'a year!' }] } } } } },
-      { addChatItemAction: { item: { liveChatSponsorshipsGiftPurchaseAnnouncementRenderer: { id: 'y8', authorExternalChannelId: 'UCgggggggggggggggggggggg', header: { liveChatSponsorshipsHeaderRenderer: { authorName: { simpleText: '@Giver' }, primaryText: { runs: [{ text: 'Gifted ' }, { text: '5' }, { text: ' Chan memberships' }] } } } } } } },
-      { addChatItemAction: { item: { liveChatPaidStickerRenderer: { id: 'y9', authorName: { simpleText: '@Sticky' }, authorExternalChannelId: 'UChhhhhhhhhhhhhhhhhhhhhh', purchaseAmountText: { simpleText: '$5.00' }, backgroundColor: 4280150454, sticker: { thumbnails: [{ url: STICKER }] } } } } },
-      { addChatItemAction: { item: { weirdNewRenderer: {} } } }, null, { addChatItemAction: { item: { liveChatTextMessageRenderer: { id: 'y10' } } } },
-    ]);
-    const first = T.rows().find((r) => r.dataset.id === 'y1');
-    const r1 = {
-      emote: first?.querySelector('img.emote')?.getAttribute('src'), emoji: !!first?.querySelector('img.emoji[alt="😀"], .emoji') || first?.textContent.includes('😀'),
-      badges: [...(first?.querySelectorAll('img.badge') || [])].map((i) => i.getAttribute('src')),
-      icon: getComputedStyle(first?.querySelector('img.plat.youtube') || document.body).display !== 'none' && first?.querySelector('img.plat.youtube')?.getAttribute('src'),
-      name: first?.querySelector('.name')?.textContent,
-    };
-    yt([{ removeChatItemAction: { targetItemId: 'y2' } }, { markChatItemsByAuthorAsDeletedAction: { externalChannelId: 'UCcccccccccccccccccccccc' } }]);
-    await T.wait(50);
-    const t = T.texts().join('|');
-    r1.del = !t.includes('delete me'); r1.ban = !t.includes('ban me');
-    const sc = [...document.querySelectorAll('.msg')].find((r) => r.dataset.id === 'y5');
-    r1.sc = sc?.textContent; r1.accent = sc?.style.getPropertyValue('--accent');
-    const row = (id) => [...document.querySelectorAll('.msg')].find((r) => r.dataset.id === id)?.textContent;
-    r1.member = row('y6'); r1.vet = row('y7'); r1.gift = row('y8');
-    const stick = [...document.querySelectorAll('.msg')].find((r) => r.dataset.id === 'y9');
-    r1.sticker = stick?.querySelector('img.emote')?.getAttribute('src'); r1.stickText = stick?.textContent;
-    const live = [...document.querySelectorAll('.msg')].find((r) => r.dataset.id === 'LCC.live1');
-    r1.live = live?.textContent; r1.liveBadge = live?.querySelector('img.badge')?.getAttribute('src');
-    r1.empty = row('y10');
-    st({ state: 'live' }, '@chan');
-    r1.notice = [...document.querySelectorAll('.msg.notice')].map((n) => n.textContent).join('|');
-    return r1;
-  });
-  ok('YouTube legacy message with custom emoji, emoji, logo, no mod or member badges', r.emote === 'https://yt3.ggpht.com/e1' && r.emoji && r.badges.length === 0 && r.icon === '/img/youtube.svg' && r.name === 'Alice', JSON.stringify(r));
-  ok('YouTube legacy deletion and ban', r.del && r.ban);
-  ok('YouTube legacy Super Chat with its own colour', r.sc?.includes('$20.00') && r.sc?.includes('great stream') && r.accent === '255, 202, 40', `${r.sc} / ${r.accent}`);
-  ok('YouTube legacy memberships and gifts', r.member?.includes('Newbie became a member') && r.vet?.includes('Member for 12 months') && r.vet?.includes('a year!') && r.gift?.includes('Gifted 5 Chan memberships'), `${r.member} | ${r.vet} | ${r.gift}`);
-  ok('YouTube legacy Super Sticker shows the sticker', r.sticker?.startsWith('data:image/gif') && r.stickText?.includes('$5.00 Super Sticker'), `${r.sticker} ${r.stickText}`);
-  ok('YouTube legacy relay status becomes a connect notice', r.notice.includes('Connected to YouTube chat (@chan)'), r.notice);
-  await pg.close();
+  // 14a3. The relay behind ytlegacy= was removed: old URLs load, never ask for it, and still get their other chat.
+  for (const [q, notice] of [['ytlegacy=@chan', /no channel set/], ['twitch=chan&ytlegacy=@chan', null]]) {
+    pg = await browser.newPage();
+    pg.on('pageerror', (e) => errors.push('ytlegacy: ' + e.message));
+    const sockets = [];
+    await pg.routeWebSocket(/.*/, (ws) => { sockets.push(ws.url()); });
+    await pg.goto(`${BASE}/overlay.html?${q}`);
+    await pg.waitForTimeout(500);
+    const text = await pg.evaluate(() => document.body.textContent);
+    ok(`An old ytlegacy URL opens no relay socket (${q})`, !sockets.some((u) => u.includes('/api/youtube')) && sockets.some((u) => u.includes('irc-ws')) === !notice && (!notice || notice.test(text)), JSON.stringify({ sockets, text }));
+    await pg.close();
+  }
 
   // 14b. Connection notices: connect once, quick drops are silent, real outages show and recover.
   pg = await open('demo=0&fade=0');
@@ -1256,7 +1217,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Overlay without dock stays transparent and clipped', r.bg === 'rgba(0, 0, 0, 0)' && r.ov === 'clip', JSON.stringify(r));
   await pg.close();
 
-  const ALL_ALERTS = 'sub=1&gift=1&raid=1&bits=1&streak=1&announcement=1&charity=1&follow=1'; // every type is off by default
+  const ALL_ALERTS = 'sub=1&gift=1&raid=1&bits=1&streak=1&announcement=1&charity=1&follow=1&poll=1&prediction=1'; // every type is off by default
   // Alerts overlay: only pinned-type events, one at a time, full width, queued, top, middle or bottom.
   for (const position of ['top', 'middle', 'bottom']) {
     pg = await browser.newPage({ viewport: { width: 700, height: 400 } });
@@ -1342,12 +1303,15 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
         fire('cheer', () => tw.feedTwitchLine('@badges=;color=;display-name=C;emotes=;id=c1;bits=100;room-id=1;user-id=7 :c!x@x PRIVMSG #chan :Cheer100 hi'));
         fire('kicks', () => kk.feedKickEvent('KicksGifted', { sender: { username: 'kk' }, gift: { amount: 50, name: 'Gift' } }));
         fire('follow', () => yt.feedStreamerbotFollow('Twitch', { targetUser: { id: '1', name: 'F' } }));
+        for (const t of ['PollCreated', 'PollCompleted']) fire(t, () => yt.feedStreamerbotPoll('Twitch', t, { id: 'p1', title: 'Q', choices: [{ title: 'A', votes: 1 }] }));
+        for (const t of ['Created', 'Locked', 'Completed', 'Canceled']) fire(t, () => yt.feedStreamerbotPrediction('Prediction' + t, { id: 'r1', title: 'Q', winning_outcome_id: '1', outcomes: [{ id: '1', title: 'A' }] }));
         fire('superchat', () => yt.feedYouTubeEvent('SuperChat', { eventId: 's1', amount: '$5', message: 'hi', user: { id: 'UC1', name: 'Y' } }));
         return seen;
       });
     }
     ok('Alerts: nothing shows by default, and each option shows only its own type', JSON.stringify(got) === JSON.stringify({
       '': [], sub: ['resub'], gift: ['subgift'], raid: ['raid'], bits: ['cheer', 'kicks', 'superchat'], streak: ['viewermilestone'], announcement: ['announcement'], charity: ['charitydonation'], follow: ['follow'],
+      poll: ['PollCreated', 'PollCompleted'], prediction: ['Created', 'Locked', 'Completed', 'Canceled'],
     }), JSON.stringify(got));
     await ap.goto(`${BASE}/alerts.html?demo=1&time=1&raid=1`);
     await ap.waitForSelector('#alerts .msg');
@@ -1391,6 +1355,77 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     }
     const names = [...(want?.Twitch ? ['Ann', 'Ann', 'Bea'] : []), ...(want?.Kick ? ['Cat'] : [])].map((n) => `${n} is now following!`);
     ok(`Alerts: follows from Streamer.bot (${q})`, JSON.stringify(events) === JSON.stringify(want) && JSON.stringify(seen) === JSON.stringify(names), JSON.stringify({ events, seen }));
+    await ap.close();
+  }
+  // Polls and predictions come over Streamer.bot too: start and result alerts, never one per vote.
+  {
+    const TW_POLL = ['PollCreated', 'PollCompleted', 'PollTerminated'];
+    const PRED = ['PredictionCreated', 'PredictionLocked', 'PredictionCompleted', 'PredictionCanceled'];
+    const subscribed = async (q) => {
+      const ap = await browser.newPage();
+      ap.on('pageerror', (e) => errors.push('polls: ' + e.message));
+      let bot, events = null;
+      await ap.routeWebSocket(/^wss:/, () => {});
+      await ap.routeWebSocket('ws://127.0.0.1:8080/', (ws) => {
+        bot = ws;
+        ws.onMessage((m) => { const d = JSON.parse(m); events = d.events; ws.send(JSON.stringify({ id: d.id, events, status: 'ok' })); });
+      });
+      await ap.goto(`${BASE}/alerts.html?demo=0&time=1&${q}`);
+      await ap.waitForTimeout(400);
+      return { ap, events, send: (source, type, data) => bot.send(JSON.stringify({ event: { source, type }, data })) };
+    };
+    const subs = {};
+    for (const q of ['twitch=chan&poll=1', 'twitch=chan&prediction=1', 'twitch=chan&follow=1&poll=1&prediction=1', 'kickchatroom=1&poll=1&prediction=1', 'youtube=1&poll=1', 'youtube=1&sub=1']) {
+      const s = await subscribed(q);
+      subs[q] = s.events && { tw: s.events.Twitch, yt: s.events.YouTube?.filter((e) => e.startsWith('Poll')) };
+      await s.ap.close();
+    }
+    ok('Alerts: polls and predictions subscribe only when on, and only for channels that have them', JSON.stringify(subs) === JSON.stringify({
+      'twitch=chan&poll=1': { tw: TW_POLL }, 'twitch=chan&prediction=1': { tw: PRED }, 'twitch=chan&follow=1&poll=1&prediction=1': { tw: ['Follow', ...TW_POLL, ...PRED] },
+      'kickchatroom=1&poll=1&prediction=1': null, 'youtube=1&poll=1': { yt: ['PollStarted', 'PollClosed'] }, 'youtube=1&sub=1': { yt: [] },
+    }), JSON.stringify(subs));
+
+    const { ap, send } = await subscribed('twitch=chan&youtube=1&poll=1&prediction=1');
+    // Read each alert as it is added.
+    await ap.evaluate(() => {
+      window.seen = [];
+      new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach((n) => window.seen.push([n.querySelector('.sys-text').textContent, n.querySelector('.alert-detail')?.textContent || ''].join(' | '))))).observe(document.getElementById('alerts'), { childList: true });
+    });
+    const poll = (id, ...votes) => ({ id, title: 'Next game?', choices: votes.map((v, i) => ({ id: String(i), title: ['Hades', 'Celeste', 'Tetris'][i], votes: v, channel_points_votes: 0 })) });
+    const pred = (id, extra) => ({ id, title: 'Win?', outcomes: [{ id: 'y', title: 'Yes', users: 1, channel_points: 30000 }, { id: 'n', title: 'No', users: 5, channel_points: 10000 }], ...extra });
+    send('Twitch', 'PollCreated', poll('1', 0, 0, 0));
+    send('Twitch', 'PollCreated', poll('1', 0, 0, 0)); // repeat
+    send('Twitch', 'PollUpdated', poll('1', 5, 0, 0));
+    send('Twitch', 'PollCompleted', poll('1', 62, 30, 8));
+    send('Twitch', 'PollArchived', poll('1', 62, 30, 8));
+    send('Twitch', 'PollTerminated', poll('2', 2, 2, 1)); // ended early, tied
+    send('Twitch', 'PollCompleted', poll('3', 0, 0));
+    send('Twitch', 'PollCompleted', { id: '4', title: 'No choices sent' });
+    send('Twitch', 'PollCompleted', { id: '5' });         // no title: no alert
+    send('Twitch', 'PollTerminated', null);
+    send('Twitch', 'PredictionCreated', pred('1'));
+    send('Twitch', 'PredictionLocked', pred('1'));
+    send('Twitch', 'PredictionCompleted', pred('1', { winning_outcome_id: 'y' }));
+    send('Twitch', 'PredictionCompleted', pred('2', {})); // no winner: no alert
+    send('Twitch', 'PredictionCanceled', pred('3'));
+    send('YouTube', 'PollStarted', { eventId: 'y1', question: 'Tea?', options: [{ text: 'Yes', votes: 0 }, { text: 'No', votes: 0 }] });
+    send('YouTube', 'PollClosed', { eventId: 'y1', question: 'Tea?', totalVotes: 1, options: [{ text: 'Yes', votes: 1 }, { text: 'No', votes: 0 }] });
+    const want = [
+      'Poll started: Next game? | Hades · Celeste · Tetris',
+      'Poll ended: Hades won with 62% of 100 votes | Next game?',
+      'Poll ended: tie between Hades and Celeste (40% each) | Next game?',
+      'Poll ended: no votes | Next game?',
+      'Poll ended: No choices sent | ',
+      'Prediction started: Win? | Yes · No',
+      'Prediction locked: Win? | 40,000 points in play · Yes 75% · No 25%',
+      'Prediction result: Yes wins! | Win? · 40,000 points to 1 viewer',
+      'Prediction canceled: Win? | Points are refunded',
+      'Poll started: Tea? | Yes · No',
+      'Poll ended: Yes won with 100% of 1 vote | Tea?',
+    ];
+    await ap.waitForTimeout(want.length * 1700 + 1500);
+    const seen = await ap.evaluate(() => window.seen);
+    ok('Alerts: poll and prediction starts and results, once each, none for votes or unusable events', JSON.stringify(seen) === JSON.stringify(want), JSON.stringify(seen));
     await ap.close();
   }
   // The follow and charity hearts are white symbols like the sub star, not red emoji images.

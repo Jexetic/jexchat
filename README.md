@@ -6,7 +6,7 @@ A single chat overlay for **Twitch**, **Kick** and **YouTube**, built for OBS br
 
 - **Twitch** chat through anonymous read-only IRC (no login, no keys)
 - **Kick** chat through Kick's chat socket, via a small relay on the site (`functions/api/kick/`) because Kick only accepts connections from kick.com
-- **YouTube** live chat through [Streamer.bot](https://streamer.bot) running on the streaming PC (see below): messages, channel emojis, Super Chats and Stickers, memberships, milestones and gifted memberships, deletions, timeouts and bans. 7TV doesn't know YouTube accounts, so YouTube chat uses the Twitch (else Kick) channel's 7TV, BTTV and FFZ emotes, and YouTube chatters get no 7TV paints or badges (`ytlegacy=` keeps the older relay Worker as a URL-only fallback that works on any PC, see below)
+- **YouTube** live chat through [Streamer.bot](https://streamer.bot) running on the streaming PC (see below): messages, channel emojis, Super Chats and Stickers, memberships, milestones and gifted memberships, deletions, timeouts and bans. 7TV doesn't know YouTube accounts, so YouTube chat uses the Twitch (else Kick) channel's 7TV, BTTV and FFZ emotes, and YouTube chatters get no 7TV paints or badges
 - **7TV**
   - global, channel and personal emotes
   - zero-width emotes stacked on the emote before them
@@ -42,7 +42,7 @@ It reads `twitch`, `kick` (and the manual Kick ids), `youtube`, `ignore` and `de
 
 ## Alerts
 
-`/alerts` is a separate overlay for the bigger events: subs, resubs, gifts, raids, watch streaks, bits, announcements, follows, Kick gifts and YouTube Super Chats. First-time chatters, channel point redeems (Highlight My Message included), 7TV emote changes and plain chat are left out. Each type is off until the URL turns it on (a checkbox each in the generator). Each alert is a standalone box in chat's colours: a solid block with the event's icon at the left, then what happened in larger bold text with the message under it. It fills the full width of the Browser Source and stays on screen for a set time; alerts that arrive while one is showing wait in a queue and play in order. Deleted messages, timeouts, bans and clears take their alerts out of the queue (or off screen), as in chat. Build its URL on `/create/alerts`.
+`/alerts` is a separate overlay for the bigger events: subs, resubs, gifts, raids, watch streaks, bits, announcements, follows, polls, predictions, Kick gifts and YouTube Super Chats. First-time chatters, channel point redeems (Highlight My Message included), 7TV emote changes and plain chat are left out. Each type is off until the URL turns it on (a checkbox each in the generator). Each alert is a standalone box in chat's colours: a solid block with the event's icon at the left, then what happened in larger bold text with the message under it. It fills the full width of the Browser Source and stays on screen for a set time; alerts that arrive while one is showing wait in a queue and play in order. Deleted messages, timeouts, bans and clears take their alerts out of the queue (or off screen), as in chat. Build its URL on `/create/alerts`.
 
 It reads `twitch`, `kick` (and the manual Kick ids), `youtube`, `streamerbot`, `size`, `emotescale`, `ignore` and `demo` from the options below. Its own options:
 
@@ -50,12 +50,14 @@ It reads `twitch`, `kick` (and the manual Kick ids), `youtube`, `streamerbot`, `
 | --- | --- | --- |
 | `time` | 6 | Seconds each alert stays on screen (1 to 300), then a 600ms fade |
 | `position` | top | `top`, `middle` (centered) or `bottom` of the Browser Source |
-| `sub`, `gift`, `raid`, `bits`, `streak`, `announcement`, `charity`, `follow` | 0 | Set to 1 to show that type of alert. None show by default. `sub` covers resubs and YouTube memberships, `gift` gifted subs and memberships, `raid` Kick hosts, `bits` Kicks and Super Chats. `charity` is donations to a Twitch charity campaign, `follow` new Twitch and Kick followers (see below) |
+| `sub`, `gift`, `raid`, `bits`, `streak`, `announcement`, `charity`, `follow`, `poll`, `prediction` | 0 | Set to 1 to show that type of alert. None show by default. `sub` covers resubs and YouTube memberships, `gift` gifted subs and memberships, `raid` Kick hosts, `bits` Kicks and Super Chats. `charity` is donations to a Twitch charity campaign, `follow` new Twitch and Kick followers, `poll` when a Twitch or YouTube poll starts and its result, `prediction` when a Twitch prediction starts, locks, and is decided or canceled (all three: see below) |
 | `minbits` | 0 | Cheers under this many bits get no alert (0 = all) |
 | `minkicks` | 0 | Kick gifts under this many Kicks get no alert (0 = all) |
-| `imgsub`, `imggift`, `imgraid`, `imgbits`, `imgstreak`, `imgannouncement`, `imgcharity`, `imgfollow` | none | Link to an image or GIF shown above that type of alert, 8 times the font size tall. `imgbits` also covers Kicks and Super Chats. A link that doesn't load leaves just the box. `/img/…` links to files in `public/img` work too |
+| `imgsub`, `imggift`, `imgraid`, `imgbits`, `imgstreak`, `imgannouncement`, `imgcharity`, `imgfollow`, `imgpoll`, `imgprediction` | none | Link to an image or GIF shown above that type of alert, 8 times the font size tall. `imgbits` also covers Kicks and Super Chats. A link that doesn't load leaves just the box. `/img/…` links to files in `public/img` work too |
 
 Follows aren't in chat, so `follow=1` gets them from [Streamer.bot](https://streamer.bot), and they only show on the PC running it. In Streamer.bot, connect the account of each channel in the URL (**Platforms → Twitch** or **Kick**) and start its WebSocket server (**Servers/Clients → WebSocket Server**) with authentication off. Add `streamerbot=host:port` by hand if it isn't on `127.0.0.1:8080`. Someone who follows again gets no second alert until the overlay reloads.
+
+Polls and predictions work the same way: `poll=1` and `prediction=1` get the ones made on Twitch from Streamer.bot, which must be connected to the Twitch account in the URL. With `youtube=1` in the URL as well, `poll=1` also shows YouTube's polls. Kick's aren't available. There is no alert for each vote, only for the start and the result (and a prediction's lock). These are the platforms' own polls; the chat overlay's `!poll` is separate and never makes an alert.
 
 The code is `alerts.html`, `js/alerts.js` (queue and row building, through the `hooks` in render.js, so the chat overlay's code paths are untouched), `css/alerts.css`, `create/alerts.html` and `js/alertsetup.js`.
 
@@ -80,7 +82,6 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `kickchatroom`, `kickchannel`, `kickuser` | | Manual Kick ids, only if the channel lookup is blocked |
 | `youtube` | 0 | YouTube chat from Streamer.bot (`youtube=1`, the "YouTube chat" box on the setup page; old `youtube=@handle` URLs still work, the value is ignored) |
 | `streamerbot` | 127.0.0.1:8080 | Streamer.bot WebSocket server `host:port`, if not the default. On its own (`streamerbot=1` for the default address) it connects the chat overlay to Streamer.bot for [system messages](#system-messages-from-streamerbot) and Twitch reward names without YouTube chat. URL-only |
-| `ytlegacy` | | Legacy YouTube source: our relay Worker reads the chat for this `@handle` (or channel ID, or a video ID for one stream), so it works on any PC. Waits for the channel to go live. Only channels in `YOUTUBE_CHANNELS` work. Used instead of `youtube` when both are set. URL-only |
 | `size` | 20 | Font size in px. Emotes, badges and GIFs (up to 7× the font size tall) scale with it |
 | `emotescale` | 1 | Emote size relative to the text (2 = twice as big). Lines with bigger emotes grow to fit them |
 | `fade` | 30 | Seconds before a message fades out (0 = never) |
@@ -128,18 +129,15 @@ public/
   js/twitch-badges.js
   js/kick.js        Kick chat (Centrifugo, via the relay)
   js/youtube.js     YouTube chat (from Streamer.bot's WebSocket server)
-  js/youtube-legacy.js  legacy YouTube chat (`ytlegacy`, from the YouTube relay)
   js/net.js         fetch helpers: timeouts, retrying failed loads
   js/demo.js        sample messages for the preview
 functions/api/
   kick/[slug].js    Kick channel lookup fallback
   kick/token.js     Kick chat guest token (relay; only for pages from this site)
   kick/ws.js        Kick chat socket pass-through (relay; only for pages from this site)
-  youtube/ws.js     hands the overlay's socket to the legacy YouTube relay (only for pages from this site)
-workers/youtube/    the legacy YouTube relay Worker (its own deploy, see below)
 ```
 
-Data sources: Twitch IRC, Kick's chat and channel API, YouTube chat via Streamer.bot (or YouTube's web live chat for `ytlegacy`), 7TV REST/GraphQL/EventAPI, BetterTTV, FrankerFaceZ, and api.ivr.fi for Twitch badges.
+Data sources: Twitch IRC, Kick's chat and channel API, YouTube chat via Streamer.bot, 7TV REST/GraphQL/EventAPI, BetterTTV, FrankerFaceZ, and api.ivr.fi for Twitch badges.
 
 ## YouTube chat (Streamer.bot)
 
@@ -181,33 +179,6 @@ The action's C# is in `streamerbot/system-message.cs`. It broadcasts
 `{"jexchat": "system", "text": "..."}` with `CPH.WebsocketBroadcastJson`; the overlay ignores
 broadcasts without `"jexchat": "system"`. After changing the C#, run
 `node streamerbot/build-import.mjs` to rebuild the import string.
-
-## Legacy YouTube relay (`ytlegacy`)
-
-The older YouTube source, kept as a URL-only option for overlays that aren't on the PC running Streamer.bot.
-
-YouTube's chat can't be read from the overlay directly (no cross-origin access), and polling
-it through Pages Functions cost ~1,800 requests an hour. Instead a separate Worker,
-`jexchat-youtube` in `workers/youtube/`, holds one Durable Object per YouTube channel. It
-finds the live stream, polls the chat every 2 seconds in alarm batches (about 60 billed
-requests an hour, all on the free plan), and pushes new chat to every overlay connected for
-that channel. When no overlay is connected it stops. It stores nothing.
-
-The Pages site binds to it in `wrangler.toml` (`YOUTUBE_CHAT`, `script_name = "jexchat-youtube"`).
-A Pages deploy fails while that binding names a Worker that doesn't exist, so **the Worker
-must be deployed before the binding is added** (on a fresh setup):
-
-- Dashboard: **Workers & Pages → Create → Import a repository**, pick this repo, set the root
-  directory to `workers/youtube` (Settings → Build), deploy command `npx wrangler deploy`. It redeploys on each push to `main`.
-- Or from a terminal: `cd workers/youtube && npx wrangler deploy`.
-
-To keep the free allowance for your own stream, `YOUTUBE_CHANNELS` in `wrangler.toml` lists
-the allowed `@handles` (or channel IDs), comma-separated. Other
-channels then get a one-time "only works for its owner's channels" notice and the overlay stops
-trying. Empty, any channel can use it.
-
-Without the Worker, `/api/youtube/ws` answers 503 and the overlay keeps retrying; Twitch and
-Kick are unaffected. `node tests/youtube-relay.mjs` tests the relay with a fake YouTube.
 
 ## Tests
 

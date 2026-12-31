@@ -11,7 +11,6 @@ import { appendText, emojiSpan } from "./emoji.js";
 import { connectTwitch } from "./twitch.js";
 import { connectKick } from "./kick.js";
 import { connectYouTube } from "./youtube.js";
-import { connectYouTubeLegacy } from "./youtube-legacy.js";
 import { loadTwitchBadges } from "./twitch-badges.js";
 import { loadThirdPartyGlobal } from "./thirdparty.js";
 
@@ -30,7 +29,8 @@ function textSpan(row, fragments, platform) {
 
 // The event's icon, in the coloured block at the left of the box.
 const MESSAGE_ICONS = { bits: ICONS.kicks, announcement: ICONS.announcement };
-const SYSTEM_ICONS = { ...ICONS, charitydonation: "♥\uFE0E", follow: "♥\uFE0E" };
+const SYSTEM_ICONS = { ...ICONS, charitydonation: "♥\uFE0E", follow: "♥\uFE0E",
+  pollstart: "📊", pollend: "📊", predictioncreated: "🔮", predictionlocked: "🔮", predictioncompleted: "🔮", predictioncanceled: "🔮" };
 // One ending in U+FE0E stays a plain white symbol, like the sub star, instead of a colour emoji image.
 const iconBlock = (icon) => (icon?.endsWith("\uFE0E") ? el("span", "alert-icon", icon) : emojiSpan("alert-icon", icon || "★"));
 
@@ -40,7 +40,8 @@ const ALERT_TYPES = {
   subgift: "gift", anonsubgift: "gift", submysterygift: "gift", communitypayforward: "gift", standardpayforward: "gift",
   raid: "raid", bits: "bits", bitsbadgetier: "bits", kicks: "bits", superchat: "bits",
   viewermilestone: "streak", announcement: "announcement", charitydonation: "charity",
-  follow: "follow",
+  follow: "follow", pollstart: "poll", pollend: "poll",
+  predictioncreated: "prediction", predictionlocked: "prediction", predictioncompleted: "prediction", predictioncanceled: "prediction",
 };
 // Fetch the images now, so the first alert of each type doesn't wait for its own. A GIF that
 // plays once only plays again from a new address, so each alert gets its own blob: URL. Hosts
@@ -103,6 +104,7 @@ function systemRow(n) {
   if (n.topFragments) top.append(renderFragments(n.topFragments));
   if (n.typed) top.append(textSpan(row, n.typed, n.platform));
   row.append(top);
+  if (n.detail) row.append(emojiSpan("alert-detail", cleanText(n.detail))); // a poll's choices, a prediction's points…
   if (n.fragments?.some((f) => f.type === "emote" || f.text.trim())) {
     const line = el("div", "name-line");
     line.append(...nameLine(n, "meta").childNodes);
@@ -203,9 +205,12 @@ if (config.demo) {
 } else {
   if (config.twitch) connectTwitch(config.twitch);
   if (config.kick || config.kickChatroom) connectKick();
-  if (config.ytLegacy) connectYouTubeLegacy(config.ytLegacy);
-  // Streamer.bot: YouTube events (unless ytlegacy has them), and new followers of the channels in the URL.
-  const youtube = !!config.youtube && !config.ytLegacy;
+  // Streamer.bot: YouTube events, and new followers, polls and predictions of the channels in the URL.
+  const youtube = !!config.youtube;
   const follows = !alerts.on("follow") ? [] : [config.twitch && "Twitch", (config.kick || config.kickChatroom) && "Kick"].filter(Boolean);
-  if (youtube || follows.length) connectYouTube(config.streamerbot || "127.0.0.1:8080", { youtube, follows });
+  const polls = !alerts.on("poll") ? [] : [config.twitch && "Twitch", youtube && "YouTube"].filter(Boolean);
+  const predictions = alerts.on("prediction") && !!config.twitch;
+  if (youtube || follows.length || polls.length || predictions) {
+    connectYouTube(config.streamerbot || "127.0.0.1:8080", { youtube, follows, polls, predictions });
+  }
 }
