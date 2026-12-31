@@ -155,6 +155,9 @@ export function setNameColor(row, color, fallbackName) {
 // stack so a zero-width emote on top moves with it.
 const MOVING = new Set(["spin", "slide", "arrive", "leave", "jam", "bounce", "shake", "rainbow"]);
 
+// Emotes that play a one-time animation when their message appears: name -> CSS class on the stack.
+const ENTRANCES = new Map([["widepeepoHappy", "pop-in"]]);
+
 // An emote that won't load becomes its name as plain text, outside the emote box, so the
 // line doesn't change height. A zero-width emote that won't load just goes away.
 function emoteFailed(img, name) {
@@ -263,7 +266,14 @@ export function renderFragments(fragments) {
       }
       const stack = el("span", "emote-stack");
       for (const fx of f.effects || []) if (MOVING.has(fx)) stack.classList.add("fx-" + fx);
-      stack.append(emoteImg(f, { onStack: true }));
+      const img = emoteImg(f, { onStack: true });
+      const entrance = ENTRANCES.get(f.name);
+      if (entrance) {
+        // Starts once the image is there, or a first-time download would hide it.
+        stack.classList.add(entrance);
+        for (const ev of ["load", "error"]) img.addEventListener(ev, () => stack.classList.add("ready"), { once: true });
+      }
+      stack.append(img);
       out.append(stack);
       lastStack = stack;
       pendingSpace = null;
@@ -364,7 +374,10 @@ export function refreshUser(key) {
     if (!stv.hasPersonal(key)) return;
     row.querySelectorAll(".text").forEach((span) => {
       const raw = rawText.get(span);
-      if (raw && !raw.personal) setText(row, span, raw.fragments, raw.platform);
+      if (!raw || raw.personal) return;
+      setText(row, span, raw.fragments, raw.platform);
+      // Redrawing an older row mustn't replay its emotes' entrance.
+      if (!row.classList.contains("enter")) span.querySelectorAll(".emote-stack").forEach((s) => s.classList.remove(...ENTRANCES.values()));
     });
   });
 }
