@@ -54,7 +54,7 @@ Facts the code depends on that aren't obvious from the code. Each was checked li
 - Redeems without text stay hidden (Tyler, Dec 23).
 
 ## YouTube relay (removed Dec 30, Tyler)
-- `ytlegacy=`, its Pages Function and the Worker's code (`workers/youtube/`) are gone from the repo; Streamer.bot is the only YouTube source. The deployed `jexchat-youtube` Worker is separate: delete it in Cloudflare only after a Pages deploy without the `YOUTUBE_CHAT` binding is live, because a deploy fails while a binding names a missing Worker. Old URLs that still carry `ytlegacy` load without YouTube chat. The code is in git history before that date.
+- `ytlegacy=`, its Pages Function and the Worker's code (`workers/youtube/`) are gone from the repo; Streamer.bot is the only YouTube source. The deployed `jexchat-youtube` Worker, its Durable Object storage and its Git build were deleted from Cloudflare the same day. Old URLs that still carry `ytlegacy` load without YouTube chat. The code is in git history before that date.
 
 ## Hosting
 - Cloudflare Pages from main with no build step; the output directory is `public`.
