@@ -1697,7 +1697,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   await pg.close();
 
   // One-time emote entrance: widepeepoHappy pops in once its image loads, never moves the layout, never replays
-  pg = await open('pin=10');
+  pg = await open('jexmotes=1&pin=10');
   let sendImage;
   const imageHeld = new Promise((res) => { sendImage = res; });
   await pg.route('https://files.kick.com/emotes/**', async (rt) => {
@@ -1756,7 +1756,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   await pg.close();
 
   // Cinema: only the arms rise, from below the emote's bottom edge, then the plain emote is left
-  pg = await open('pin=10&size=40');
+  pg = await open('jexmotes=1&pin=10&size=40');
   await pg.route('https://files.kick.com/emotes/**', (rt) => rt.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="260" height="128"><rect width="260" height="128" fill="red"/></svg>' }));
   await pg.addStyleTag({ content: 'body { background: #000 !important; }' });
   await E(pg, () => {
@@ -1833,6 +1833,15 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   });
   ok('True ends as the plain emote, and modifiers skip the entrance', r.left === 0 && r.clip === 'nonenone' && r.hand === 'hidden' && !r.mod, JSON.stringify(r));
   await pg.close();
+
+  // Without jexmotes=1 every emote in the entrance list is a plain emote
+  for (const [q, want] of [['', 0], ['jexmotes=0', 0], ['jexmotes=1', 3]]) {
+    pg = await open(q);
+    r = await E(pg, () => ['widepeepoHappy', 'Cinema', 'True'].filter((name) =>
+      T.r.renderFragments([{ type: 'emote', name, src: '/img/kick.svg' }]).firstChild.className !== 'emote-stack').length);
+    ok(`Emote entrances need jexmotes=1 (${q || 'not set'})`, r === want, String(r));
+    await pg.close();
+  }
 
   // The demo's Twitch users have no channel, so every badge has to be one of Twitch's global ones.
   pg = await browser.newPage({ viewport: { width: 520, height: 2000 } });

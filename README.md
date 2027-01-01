@@ -21,7 +21,7 @@ A single chat overlay for **Twitch**, **Kick** and **YouTube**, built for OBS br
 - **Moderation**: messages are removed when deleted, and all of a user's messages are removed on a timeout or ban, on both platforms (a sub or other event of theirs stays, without the text they typed with it)
 - **Twitch chat GIFs** from Tier 2/3 subs (Twitch's built-in GIF picker)
 - **Cheermotes**: Twitch's built-in cheermotes (Cheer100, Kappa500 …) show as animated images with the amount in the tier colour; a channel's own custom cheermotes stay as text
-- **Emote entrances**: widepeepoHappy expands sideways from its middle with a bounce and Cinema raises its hands, once, when their message appears (chat only; the list is `ENTRANCES` in `js/render.js`)
+- **Emote entrances** (with `jexmotes=1` in the URL): widepeepoHappy expands sideways from its middle with a bounce, Cinema raises its hands and True raises its hand, once, when their message appears (chat only; the list is `ENTRANCES` in `js/render.js`)
 - **Emote combos**: when several people send the same emote-only message in a row, they collapse into one "KEKW ×5 combo" row (highlighted messages such as redeems keep their own row)
 - Replies, first-time chatters, highlighted messages and Twitch shared chat
 
@@ -95,6 +95,7 @@ All settings live in the overlay URL, so you can keep several overlays with diff
 | `demo` | 0 | Sample messages instead of live chat |
 | `pin` | 0 | Seconds an event stays pinned above the chat when chat would push it off sooner, e.g. `pin=10` (`0` = never pin, events scroll away like normal chat). URL-only |
 | `combos` | 1 | Emote combos. `combos=0` gives every emote-only message its own row. URL-only |
+| `jexmotes` | 0 | One-time entry animations for certain emotes, such as widepeepoHappy, Cinema and True. URL-only |
 | `dock` | 0 | For reading chat in a browser or OBS dock: dark background, scrollable, keeps up to 500 messages, nothing pinned, no fade unless `fade` is set. Follows new messages unless you scroll up. Links in chat are clickable and open in a new tab (unless `hidelinks` is on). URL-only |
 
 Everything else is fixed, and old URLs that still set removed options keep working (those options are ignored):
