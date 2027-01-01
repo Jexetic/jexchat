@@ -1761,7 +1761,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   await pg.addStyleTag({ content: 'body { background: #000 !important; }' });
   await E(pg, () => {
     window.anims = () => document.getAnimations().filter((a) => a.animationName?.startsWith('hands-up'));
-    T.kmsg(1, 'cine', '[emote:779:CINEMA]', { id: 'cine1' });
+    T.kmsg(1, 'cine', '[emote:779:Cinema]', { id: 'cine1' });
   });
   await pg.waitForFunction(() => anims().length === 2 && anims().every((a) => a.playState === 'running'));
   const box = await E(pg, () => {
@@ -1787,7 +1787,7 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     const stack = document.querySelector('.hands-up');
     anims().forEach((a) => a.finish());
     await T.wait(50);
-    const plain = T.r.renderFragments([{ type: 'emote', name: 'CINEMA', src: '/img/kick.svg', effects: ['flipx'] }]);
+    const plain = T.r.renderFragments([{ type: 'emote', name: 'Cinema', src: '/img/kick.svg', effects: ['flipx'] }]);
     return { left: anims().length, clip: getComputedStyle(stack.firstChild).clipPath, arms: getComputedStyle(stack, '::after').visibility, mod: !!plain.querySelector('.hands-up') };
   });
   ok('Cinema ends as the plain emote, and modifiers skip the entrance', r.left === 0 && r.clip === 'none' && r.arms === 'hidden' && !r.mod, JSON.stringify(r));
