@@ -182,6 +182,21 @@ body.hide-twitch-icon .plat.twitch, body.hide-kick-icon .plat.kick, body.hide-yo
   0%, 15% { background-position: 0 var(--emote-h); animation-timing-function: cubic-bezier(.4, .4, .3, 1); }
   100% { background-position: 0 0; }
 }
+/* True: the hand (::after again) swings up from behind the face, turning around a point just below the
+   wrist. The stack's clip-path hides it below the emote's bottom edge, and puts it behind the face. */
+.emote-stack.hand-raise::after { content: ""; grid-area: 1 / 1; visibility: hidden; background: var(--src) 0 0 / 100% 100% no-repeat; transform-origin: 5% 110%; }
+#chat .text > .emote-stack.hand-raise { animation: hand-raise-clip 900ms backwards paused; }
+#chat .text > .emote-stack.hand-raise > .emote:not(.zw) { animation: hand-raise-face 900ms backwards paused; }
+#chat .text > .emote-stack.hand-raise::after { animation: hand-raise 900ms backwards paused; }
+#chat .text > .emote-stack.hand-raise.ready, #chat .text > .emote-stack.hand-raise.ready > .emote:not(.zw), #chat .text > .emote-stack.hand-raise.ready::after { animation-play-state: running; }
+@keyframes hand-raise-clip { from, to { clip-path: inset(-9em -9em 0); } }
+@keyframes hand-raise-face { from, to { clip-path: inset(0 0 0 40.4%); } }
+@keyframes hand-raise {
+  from, to { visibility: visible; z-index: -1; clip-path: inset(0 59.6% 0 0); }
+  0%, 15% { rotate: 95deg; animation-timing-function: cubic-bezier(.3, .3, .3, 1); }
+  80% { rotate: -4deg; animation-timing-function: ease-in-out; }
+  100% { rotate: 0deg; }
+}
 
 /* emote modifiers (BTTV w! h! v! c! l! r! p! s!, FFZ ffzW ffzX ffzY ffzSpin …) */
 .emote { transform: rotate(var(--rot, 0deg)) scale(var(--sx, 1), var(--sy, 1)); }

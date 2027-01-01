@@ -1793,10 +1793,51 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
   ok('Cinema ends as the plain emote, and modifiers skip the entrance', r.left === 0 && r.clip === 'none' && r.arms === 'hidden' && !r.mod, JSON.stringify(r));
   await pg.close();
 
+  // True: only the hand (red) swings up, behind the face (blue) and never below the emote's bottom edge
+  pg = await open('pin=10&size=40&jexmotes=1');
+  await pg.route('https://files.kick.com/emotes/**', (rt) => rt.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="172" height="128"><rect width="66" height="128" fill="red"/><rect x="73" width="99" height="128" fill="blue"/></svg>' }));
+  await pg.addStyleTag({ content: 'body { background: #000 !important; }' });
+  await E(pg, () => {
+    window.anims = () => document.getAnimations().filter((a) => a.animationName?.startsWith('hand-raise'));
+    T.kmsg(1, 'true', '[emote:780:True]', { id: 'true1' });
+  });
+  await pg.waitForFunction(() => anims().length === 3 && anims().every((a) => a.playState === 'running'));
+  const hand = await E(pg, () => {
+    anims().forEach((a) => a.pause());
+    document.getAnimations().filter((a) => !anims().includes(a)).forEach((a) => a.finish()); // the row's fade-in
+    const b = document.querySelector('.hand-raise').getBoundingClientRect();
+    return { x: b.x, y: b.y, width: b.width, height: b.height + 10 };
+  });
+  // Colours at the raised finger, the gap's bottom, the face (twice) and below the emote
+  const coloursAt = async (ms) => {
+    await E(pg, (t) => anims().forEach((a) => { a.currentTime = t; }), ms);
+    const png = (await pg.screenshot({ clip: hand })).toString('base64');
+    return E(pg, async ([src, h]) => {
+      const img = new Image(); img.src = 'data:image/png;base64,' + src; await img.decode();
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      return [[.08, .2], [.405, .8], [.5, .8], [.9, .2], [.2, 1.08]].map(([x, y]) => {
+        const d = g.getImageData(x * img.width | 0, y * h | 0, 1, 1).data;
+        return d[0] > 150 ? 'r' : d[2] > 150 ? 'b' : '-';
+      }).join('');
+    }, [png, hand.height - 10]);
+  };
+  r = { start: await coloursAt(0), mid: await coloursAt(300), end: await coloursAt(899) };
+  ok('True raises only its hand, from behind the face, hidden below its bottom edge until then', r.start === '--bb-' && r.mid === '-rbb-' && r.end === 'r-bb-', JSON.stringify(r));
+  r = await E(pg, async () => {
+    const stack = document.querySelector('.hand-raise');
+    anims().forEach((a) => a.finish());
+    await T.wait(50);
+    const plain = T.r.renderFragments([{ type: 'emote', name: 'True', src: '/img/kick.svg', effects: ['flipx'] }]);
+    return { left: anims().length, clip: getComputedStyle(stack).clipPath + getComputedStyle(stack.firstChild).clipPath, hand: getComputedStyle(stack, '::after').visibility, mod: !!plain.querySelector('.hand-raise') };
+  });
+  ok('True ends as the plain emote, and modifiers skip the entrance', r.left === 0 && r.clip === 'nonenone' && r.hand === 'hidden' && !r.mod, JSON.stringify(r));
+  await pg.close();
+
   // Without jexmotes=1 every emote in the entrance list is a plain emote
-  for (const [q, want] of [['', 0], ['jexmotes=0', 0], ['jexmotes=1', 2]]) {
+  for (const [q, want] of [['', 0], ['jexmotes=0', 0], ['jexmotes=1', 3]]) {
     pg = await open(q);
-    r = await E(pg, () => ['widepeepoHappy', 'Cinema'].filter((name) =>
+    r = await E(pg, () => ['widepeepoHappy', 'Cinema', 'True'].filter((name) =>
       T.r.renderFragments([{ type: 'emote', name, src: '/img/kick.svg' }]).firstChild.className !== 'emote-stack').length);
     ok(`Emote entrances need jexmotes=1 (${q || 'not set'})`, r === want, String(r));
     await pg.close();
