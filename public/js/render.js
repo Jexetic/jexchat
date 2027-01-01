@@ -155,7 +155,7 @@ export function setNameColor(row, color, fallbackName) {
 // stack so a zero-width emote on top moves with it.
 const MOVING = new Set(["spin", "slide", "arrive", "leave", "jam", "bounce", "shake", "rainbow"]);
 
-// Emotes that play a one-time animation when their message appears: name -> CSS class on the stack.
+// Emotes that play a one-time animation when their message appears (with jexmotes=1): name -> CSS class on the stack.
 const ENTRANCES = new Map([["widepeepoHappy", "pop-in"], ["Cinema", "hands-up"]]);
 
 // An emote that won't load becomes its name as plain text, outside the emote box, so the
@@ -267,7 +267,7 @@ export function renderFragments(fragments) {
       const stack = el("span", "emote-stack");
       for (const fx of f.effects || []) if (MOVING.has(fx)) stack.classList.add("fx-" + fx);
       const img = emoteImg(f, { onStack: true });
-      const entrance = ENTRANCES.get(f.name);
+      const entrance = config.jexmotes && ENTRANCES.get(f.name);
       // hands-up is cut to fit the plain picture, so not with modifiers.
       if (entrance && !(entrance === "hands-up" && f.effects?.length)) {
         // Starts once the image is there, or a first-time download would hide it.
