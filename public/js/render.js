@@ -156,7 +156,7 @@ export function setNameColor(row, color, fallbackName) {
 const MOVING = new Set(["spin", "slide", "arrive", "leave", "jam", "bounce", "shake", "rainbow"]);
 
 // Emotes that play a one-time animation when their message appears: name -> CSS class on the stack.
-const ENTRANCES = new Map([["widepeepoHappy", "pop-in"], ["Cinema", "hands-up"]]);
+const ENTRANCES = new Map([["widepeepoHappy", "pop-in"], ["Cinema", "hands-up"], ["True", "hand-raise"]]);
 
 // An emote that won't load becomes its name as plain text, outside the emote box, so the
 // line doesn't change height. A zero-width emote that won't load just goes away.
@@ -268,12 +268,13 @@ export function renderFragments(fragments) {
       for (const fx of f.effects || []) if (MOVING.has(fx)) stack.classList.add("fx-" + fx);
       const img = emoteImg(f, { onStack: true });
       const entrance = ENTRANCES.get(f.name);
-      // hands-up is cut to fit the plain picture, so not with modifiers.
-      if (entrance && !(entrance === "hands-up" && f.effects?.length)) {
+      // hands-up and hand-raise are cut to fit the plain picture, so not with modifiers.
+      const cut = entrance === "hands-up" || entrance === "hand-raise";
+      if (entrance && !(cut && f.effects?.length)) {
         // Starts once the image is there, or a first-time download would hide it.
         stack.classList.add(entrance);
-        // hands-up draws the arms as a second copy of the same image.
-        if (entrance === "hands-up") img.addEventListener("load", () => stack.style.setProperty("--src", `url("${img.currentSrc}")`), { once: true });
+        // They draw the moving part as a second copy of the same image.
+        if (cut) img.addEventListener("load", () => stack.style.setProperty("--src", `url("${img.currentSrc}")`), { once: true });
         for (const ev of ["load", "error"]) img.addEventListener(ev, () => stack.classList.add("ready"), { once: true });
       }
       stack.append(img);
