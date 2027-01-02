@@ -68,6 +68,8 @@ export const ALERT_DEFAULTS = {
   size: 20, emotescale: 1,
   time: 6,          // seconds each alert stays on screen
   position: "top",  // top, middle or bottom of the browser source
+  theme: "box",     // box, or nobox: only the image, with the text below it
+  font: "",         // a Google Fonts name, "" = Roboto
   minbits: 0,       // cheers below this many bits are skipped (0 = all)
   minkicks: 0,      // Kick gifts below this many Kicks are skipped (0 = all)
   // Which alerts show, one per type: all off until ticked
@@ -81,6 +83,8 @@ const A = ALERT_DEFAULTS;
 export const alerts = {
   time: Math.min(300, Math.max(1, num("time", A.time))),
   position: pick("position", ["top", "middle", "bottom"], A.position),
+  theme: pick("theme", ["box", "nobox"], A.theme),
+  font: (p.get("font") || "").trim(),
   minBits: Math.max(0, int("minbits", A.minbits)),
   minKicks: Math.max(0, int("minkicks", A.minkicks)),
   on: (type) => !!type && bool(type, A[type]),

@@ -1515,6 +1515,56 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
     ok('Alerts: the box fades out when its time is up', a.fade === 'out-fade', JSON.stringify(a));
     await ap.close();
   }
+  // The no-box theme: only the image and the outlined text, in the chosen Google font. The box stays the default.
+  {
+    const ap = await browser.newPage({ viewport: { width: 420, height: 400 } });
+    ap.on('pageerror', (e) => errors.push('alerts nobox: ' + e.message));
+    const fonts = [];
+    await ap.route('https://fonts.googleapis.com/**', (rt) => { fonts.push(rt.request().url()); return rt.fulfill({ contentType: 'text/css', body: '' }); });
+    await ap.route('https://img.test/**', (rt) => rt.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><rect width="50" height="50"/></svg>' }));
+    const look = async (q) => {
+      fonts.length = 0;
+      await ap.goto(`${BASE}/alerts.html?${ALL_ALERTS}&demo=0&time=300&imgsub=https://img.test/a.svg&${q}`);
+      await ap.waitForTimeout(300);
+      const a = await E(ap, async () => {
+        const tw = await import('/js/twitch.js');
+        tw.feedTwitchLine('@badges=moderator/1;display-name=Sub;id=nb1;login=sub;msg-id=resub;room-id=1;system-msg=Sub\\ssubscribed!;user-id=9 :tmi.twitch.tv USERNOTICE #chan :hello');
+        await new Promise((res) => setTimeout(res, 500));
+        const row = document.querySelector('#alerts .msg'), s = getComputedStyle(row), head = row.querySelector('.sys-text');
+        return {
+          box: s.backgroundImage !== 'none' || s.backgroundColor !== 'rgba(0, 0, 0, 0)' || s.boxShadow !== 'none',
+          extras: [...row.querySelectorAll('.alert-icon, .plat, .badges')].filter((e) => e.getClientRects().length).length,
+          text: head.innerText + '|' + row.querySelector('.name-line').innerText,
+          outline: getComputedStyle(head).textShadow.split('rgb').length - 1,
+          below: document.querySelector('.alert-image').getBoundingClientRect().bottom <= head.getBoundingClientRect().top,
+          font: getComputedStyle(head).fontFamily,
+        };
+      });
+      return { ...a, asked: fonts.filter((u) => u.includes('/css?')) };
+    };
+    const plain = await look('theme=nobox&font=Bebas+Neue'), box = await look('');
+    ok('Alerts: theme=nobox shows only the image with outlined text below it', !plain.box && plain.extras === 0 && plain.text === 'Sub subscribed!|hello' && plain.outline === 8 && plain.below, JSON.stringify(plain));
+    ok('Alerts: font= loads that Google font and uses it', plain.font.startsWith('"Bebas Neue"') && plain.asked.length === 1 && plain.asked[0].includes('family=Bebas%20Neue:'), JSON.stringify(plain));
+    ok('Alerts: without theme= and font= the box and Roboto stay', box.box && box.extras > 0 && box.font.startsWith('Roboto') && !box.asked.length, JSON.stringify(box));
+    // Bits and announcements have no name in chat's headline, so this theme must add it.
+    const named = [];
+    for (const line of ['@display-name=Cheerer;id=nb2;bits=100;room-id=1;user-id=7 :c!x@x PRIVMSG #chan :nice one', '@display-name=Modder;id=nb3;login=modder;msg-id=announcement;room-id=1;user-id=8 :tmi.twitch.tv USERNOTICE #chan :news']) {
+      await ap.goto(`${BASE}/alerts.html?${ALL_ALERTS}&demo=0&time=300&theme=nobox`);
+      named.push(await E(ap, async (l) => { (await import('/js/twitch.js')).feedTwitchLine(l); return document.querySelector('#alerts .msg').innerText.replace(/\s*\n\s*/g, '|').trim(); }, line));
+    }
+    ok('Alerts: theme=nobox names the sender once, in the headline, for bits and announcements', named.join() === 'Cheerer cheered 100 bits|nice one,Announcement from Modder|news', JSON.stringify(named));
+    await ap.goto(`${BASE}/create/alerts.html`);
+    await ap.fill('#twitch', 'someone');
+    await ap.selectOption('#theme', 'nobox');
+    await ap.fill('#font', 'Bebas Neue');
+    const url = await ap.inputValue('#url');
+    await ap.reload();
+    await ap.fill('#load', url);
+    await ap.click('#loadbtn');
+    const g = { url, theme: await ap.inputValue('#theme'), font: await ap.inputValue('#font') };
+    ok('Alerts generator writes the theme and font, and loads them back', /theme=nobox&font=Bebas\+Neue$/.test(url) && g.theme === 'nobox' && g.font === 'Bebas Neue', JSON.stringify(g));
+    await ap.close();
+  }
   // Custom images: above the box, shrinking to fit, and a dead link leaves just the box.
   for (const [height, position] of [[500, 'top'], [500, 'bottom'], [180, 'bottom']]) {
     const ap = await browser.newPage({ viewport: { width: 500, height } });

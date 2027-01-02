@@ -40,3 +40,17 @@
 #alerts .msg.enter:not(.out), .alert-image.enter:not(.out) { animation: alert-in 350ms cubic-bezier(.2, .9, .3, 1) both; }
 @keyframes alert-in { from { opacity: 0; transform: translateY(var(--from, -.8em)); } }
 .alerts-bottom #alerts { --from: .8em; }
+
+/* No-box theme (theme=nobox): only the image, with centered text below it. No icon, logo or badges,
+   and no name before the message: the headline already has it (messageRow in alerts.js adds it for bits and announcements),
+   and a thicker outline, in em so the bigger headline gets a bigger one, to read over gameplay. */
+.theme-nobox #alerts .msg {
+  --o: .075em;
+  --text-outline: var(--o) 0 0 #000, var(--o71) var(--o71) 0 #000, 0 var(--o) 0 #000, calc(-1 * var(--o71)) var(--o71) 0 #000,
+    calc(-1 * var(--o)) 0 0 #000, calc(-1 * var(--o71)) calc(-1 * var(--o71)) 0 #000, 0 calc(-1 * var(--o)) 0 #000, var(--o71) calc(-1 * var(--o71)) 0 #000;
+  --o71: calc(var(--o) * .71);
+  padding: .2em .5em; border-radius: 0; background: none; box-shadow: none; overflow: visible;
+  text-align: center; text-wrap: balance;
+}
+.theme-nobox :is(.alert-icon, .plat), .theme-nobox .msg > :is(.line, .name-line) > :not(.text) { display: none; }
+.theme-nobox #alerts :is(.sys-text, .note) { font-size: 1.6em; line-height: 1.2; text-shadow: var(--text-outline); }

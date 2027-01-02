@@ -15,7 +15,20 @@ import { loadTwitchBadges } from "./twitch-badges.js";
 import { loadThirdPartyGlobal } from "./thirdparty.js";
 
 const stage = document.getElementById("alerts");
-document.body.classList.add("alerts-" + alerts.position);
+document.body.classList.add("alerts-" + alerts.position, "theme-" + alerts.theme);
+
+// The chosen Google font. The older css endpoint sends whichever of these weights the font has,
+// where css2 refuses the whole request if one is missing. An unknown name leaves Roboto.
+if (alerts.font) {
+  const family = JSON.stringify(alerts.font);
+  const link = el("link");
+  link.rel = "stylesheet";
+  link.href = `https://fonts.googleapis.com/css?family=${encodeURIComponent(alerts.font)}:300,400,700&display=swap`;
+  // Fetch the files now, so the first alert doesn't start in Roboto.
+  link.onload = () => { for (const weight of [500, 700]) document.fonts.load(`${weight} 20px ${family}`); };
+  document.head.append(link);
+  stage.style.fontFamily = `${family}, Roboto, sans-serif`;
+}
 
 // ---------- building alerts (the same rows the chat overlay draws) ----------
 const rawText = new WeakMap(); // text span -> { fragments, platform, personal }
@@ -74,7 +87,12 @@ function messageRow(m) {
   row.dataset.id = m.id || "";
   row.dataset.user = m.userKey || "";
   setNameColor(row, m.color, m.user);
-  if (m.note) row.append(el("div", "note", m.note));
+  // The no-box theme hides the name before the message, so these headlines name the sender, as the other events' do.
+  if (alerts.theme === "nobox") {
+    const name = el("bdi", "", cleanName(m.user)), note = el("div", "note");
+    note.append(...(m.highlight === "bits" ? [name, ` cheered ${m.bits} bits`] : ["Announcement from ", name]));
+    row.append(note);
+  } else if (m.note) row.append(el("div", "note", m.note));
   if (m.reply) {
     const r = el("div", "reply");
     r.append(el("span", "reply-arrow", "↪ "), el("span", "reply-user", "@" + cleanName(m.reply.user)), emojiSpan("", " " + cleanText(m.reply.text || "")));
