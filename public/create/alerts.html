@@ -36,7 +36,7 @@
 
   <section class="card">
     <h2>Which alerts to show</h2>
-    <p class="hint">Only the ones you tick show up. Each can have an image or GIF above it, 8 times the font size tall, so leave room in the Browser Source. Paste a direct link to the file itself, not the page it's on. Discord links stop working after about a day.</p>
+    <p class="hint">Only the ones you tick show up. Each can have an image or GIF above its text, 8 times the font size tall, so leave room in the Browser Source. Paste a direct link to the file itself, not the page it's on. Discord links stop working after about a day.</p>
     <div class="alert">
       <div class="checks"><label><input autocomplete="off" type="checkbox" id="sub"> Subs <small>and resubs</small></label></div>
       <div class="grid">
@@ -115,6 +115,14 @@
   <section class="card">
     <h2>Look and timing</h2>
     <div class="grid three">
+      <label>Theme
+        <select autocomplete="off" id="theme">
+          <option value="box">Box</option>
+          <option value="nobox">No box</option>
+        </select>
+        <small>no box is just your image with outlined text below it</small>
+      </label>
+      <label>Font <input autocomplete="off" type="text" id="font" placeholder="Roboto"><small>any name from <a href="https://fonts.google.com" target="_blank" rel="noopener">Google Fonts</a>, with the same capitals</small></label>
       <label>Font size (px) <input autocomplete="off" type="number" id="size" value="20" min="10" max="60"><small>emotes and badges scale with it</small></label>
       <label>Emote scale <input autocomplete="off" type="number" id="emotescale" value="1" min="0.5" max="4" step="0.25"><small>1 = normal, 2 = double</small></label>
       <label>Seconds on screen <input autocomplete="off" type="number" id="time" value="6" min="1" max="300"><small>for each alert</small></label>
