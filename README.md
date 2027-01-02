@@ -52,7 +52,7 @@ It reads `twitch`, `kick` (and the manual Kick ids), `youtube`, `streamerbot`, `
 | `time` | 6 | Seconds each alert stays on screen (1 to 300), then a 600ms fade |
 | `position` | top | `top`, `middle` (centered) or `bottom` of the Browser Source |
 | `sub`, `gift`, `raid`, `bits`, `streak`, `announcement`, `charity`, `follow`, `poll`, `prediction` | 0 | Set to 1 to show that type of alert. None show by default. `sub` covers resubs and YouTube memberships, `gift` gifted subs and memberships, `raid` Kick hosts, `bits` Kicks and Super Chats. `charity` is donations to a Twitch charity campaign, `follow` new Twitch and Kick followers, `poll` when a Twitch or YouTube poll starts and its result, `prediction` when a Twitch prediction starts, locks, and is decided or canceled (all three: see below) |
-| `theme` | box | `box`, or `nobox` for only the image with centered, outlined text below it: no box, icon, platform logo or badges |
+| `theme` | box | `box`, or `nobox` for only the image with centered, outlined text below it: no box, icon, platform logo or badges, and the username only in the headline |
 | `font` | Roboto | A [Google Fonts](https://fonts.google.com) name with the same capitals, such as `Bebas Neue`, in either theme. An unknown name leaves Roboto |
 | `minbits` | 0 | Cheers under this many bits get no alert (0 = all) |
 | `minkicks` | 0 | Kick gifts under this many Kicks get no alert (0 = all) |

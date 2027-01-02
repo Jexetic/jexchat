@@ -42,6 +42,7 @@
 .alerts-bottom #alerts { --from: .8em; }
 
 /* No-box theme (theme=nobox): only the image, with centered text below it. No icon, logo or badges,
+   and no name before the message: the headline already has it (messageRow in alerts.js adds it for bits and announcements),
    and a thicker outline, in em so the bigger headline gets a bigger one, to read over gameplay. */
 .theme-nobox #alerts .msg {
   --o: .075em;
@@ -51,5 +52,5 @@
   padding: .2em .5em; border-radius: 0; background: none; box-shadow: none; overflow: visible;
   text-align: center; text-wrap: balance;
 }
-.theme-nobox :is(.alert-icon, .plat, .badges) { display: none; }
+.theme-nobox :is(.alert-icon, .plat), .theme-nobox .msg > :is(.line, .name-line) > :not(.text) { display: none; }
 .theme-nobox #alerts :is(.sys-text, .note) { font-size: 1.6em; line-height: 1.2; text-shadow: var(--text-outline); }

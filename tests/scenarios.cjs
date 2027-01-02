@@ -1543,9 +1543,16 @@ const ok = (name, cond, info = '') => results.push({ name, pass: !!cond, info })
       return { ...a, asked: fonts.filter((u) => u.includes('/css?')) };
     };
     const plain = await look('theme=nobox&font=Bebas+Neue'), box = await look('');
-    ok('Alerts: theme=nobox shows only the image with outlined text below it', !plain.box && plain.extras === 0 && plain.text === 'Sub subscribed!|Sub: hello' && plain.outline === 8 && plain.below, JSON.stringify(plain));
+    ok('Alerts: theme=nobox shows only the image with outlined text below it', !plain.box && plain.extras === 0 && plain.text === 'Sub subscribed!|hello' && plain.outline === 8 && plain.below, JSON.stringify(plain));
     ok('Alerts: font= loads that Google font and uses it', plain.font.startsWith('"Bebas Neue"') && plain.asked.length === 1 && plain.asked[0].includes('family=Bebas%20Neue:'), JSON.stringify(plain));
     ok('Alerts: without theme= and font= the box and Roboto stay', box.box && box.extras > 0 && box.font.startsWith('Roboto') && !box.asked.length, JSON.stringify(box));
+    // Bits and announcements have no name in chat's headline, so this theme must add it.
+    const named = [];
+    for (const line of ['@display-name=Cheerer;id=nb2;bits=100;room-id=1;user-id=7 :c!x@x PRIVMSG #chan :nice one', '@display-name=Modder;id=nb3;login=modder;msg-id=announcement;room-id=1;user-id=8 :tmi.twitch.tv USERNOTICE #chan :news']) {
+      await ap.goto(`${BASE}/alerts.html?${ALL_ALERTS}&demo=0&time=300&theme=nobox`);
+      named.push(await E(ap, async (l) => { (await import('/js/twitch.js')).feedTwitchLine(l); return document.querySelector('#alerts .msg').innerText.replace(/\s*\n\s*/g, '|').trim(); }, line));
+    }
+    ok('Alerts: theme=nobox names the sender once, in the headline, for bits and announcements', named.join() === 'Cheerer cheered 100 bits|nice one,Announcement from Modder|news', JSON.stringify(named));
     await ap.goto(`${BASE}/create/alerts.html`);
     await ap.fill('#twitch', 'someone');
     await ap.selectOption('#theme', 'nobox');
